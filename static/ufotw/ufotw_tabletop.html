@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>UFotW Tabletop</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0d1117;
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Cinzel', serif;
+            user-select: none;
+            touch-action: none;
+            color: #fff;
+        }
+
+        #table-surface {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #map-container {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            z-index: 0;
+        }
+
+        .token {
+            position: absolute;
+            width: 120px;
+            height: 140px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            z-index: 10;
+        }
+
+        .token:active {
+            cursor: grabbing;
+        }
+
+        .token-circle {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            background: #1a202c;
+            border: 3px solid #9d4edd;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6), 0 0 12px rgba(157, 78, 221, 0.4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .token-boxes {
+            font-size: 0.75em;
+            color: #e2e8f0;
+            line-height: 1.2;
+            font-family: system-ui, sans-serif;
+            font-weight: bold;
+        }
+
+        .token-name {
+            margin-top: 8px;
+            font-weight: bold;
+            text-align: center;
+            background: rgba(26, 32, 44, 0.9);
+            border: 1px solid #9d4edd;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            color: #fff;
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Countdown Clocks */
+        .clock-token {
+            position: absolute;
+            width: 130px;
+            height: 150px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            z-index: 5;
+        }
+
+        .clock-svg {
+            width: 80px;
+            height: 80px;
+            cursor: pointer;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5));
+        }
+
+        .clock-label {
+            margin-top: 6px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid #64748b;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75em;
+            color: #e2e8f0;
+            text-align: center;
+        }
+
+        .nav-bar {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 100;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid #9d4edd;
+            padding: 8px 14px;
+            border-radius: 6px;
+            display: flex;
+            gap: 12px;
+            font-family: system-ui, sans-serif;
+            font-size: 0.85em;
+        }
+
+        .nav-bar a {
+            color: #c77dff;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .nav-bar a:hover {
+            color: #fff;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="nav-bar">
+        <a href="/">&larr; Dashboard</a>
+        <a href="/ufotw/select-map">Select Map</a>
+        <a href="/static/ufotw/gm_panel.html">GM Panel</a>
+    </div>
+
+    <div id="table-surface">
+        <div id="map-container"></div>
+        <div id="tokens-layer"></div>
+        <div id="clocks-layer"></div>
+    </div>
+
+    <script>
+        let characters = {};
+        let clocks = {};
+        let mapImage = null;
+        let ws = null;
+
+        const tableSurface = document.getElementById('table-surface');
+        const mapContainer = document.getElementById('map-container');
+        const tokensLayer = document.getElementById('tokens-layer');
+        const clocksLayer = document.getElementById('clocks-layer');
+
+        async function init() {
+            // Load map state
+            try {
+                const rMap = await fetch('/api/ufotw/gamestate');
+                const gData = await rMap.json();
+                if (gData.map_image) {
+                    mapImage = gData.map_image;
+                    mapContainer.style.backgroundImage = `url('/static/maps/${mapImage}')`;
+                }
+            } catch (e) { console.error(e); }
+
+            // Load characters
+            try {
+                const rChars = await fetch('/ufotw/characters');
+                const cData = await rChars.json();
+                cData.forEach(c => characters[c.id] = c);
+                renderCharacters();
+            } catch (e) { console.error(e); }
+
+            // Load clocks
+            try {
+                const rClocks = await fetch('/api/ufotw/clocks');
+                const kData = await rClocks.json();
+                kData.forEach(k => clocks[k.id] = k);
+                renderClocks();
+            } catch (e) { console.error(e); }
+
+            setupWebSocket();
+        }
+
+        function setupWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws/ufotw/tabletop`);
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.type === 'character_update') {
+                    characters[data.payload.id] = data.payload;
+                    renderCharacters();
+                } else if (data.type === 'character_delete') {
+                    delete characters[data.payload.id];
+                    renderCharacters();
+                } else if (data.type === 'clock_update') {
+                    clocks[data.payload.id] = data.payload;
+                    renderClocks();
+                } else if (data.type === 'clock_delete') {
+                    delete clocks[data.payload.id];
+                    renderClocks();
+                } else if (data.type === 'gamestate_update') {
+                    mapImage = data.payload.map_image;
+                    mapContainer.style.backgroundImage = mapImage ? `url('/static/maps/${mapImage}')` : 'none';
+                }
+            };
+
+            ws.onclose = () => {
+                setTimeout(setupWebSocket, 2000);
+            };
+        }
+
+        function renderCharacters() {
+            tokensLayer.innerHTML = '';
+            Object.values(characters).forEach(c => {
+                const token = document.createElement('div');
+                token.className = 'token';
+                token.id = `char-token-${c.id}`;
+
+                const defaultX = 100 + (c.id * 50) % 400;
+                const defaultY = 150 + (c.id * 30) % 300;
+                token.style.left = `${c.x ?? defaultX}px`;
+                token.style.top = `${c.y ?? defaultY}px`;
+
+                let critStatus = c.critical ? ' <span style="color:#ff6b6b">CRIT</span>' : '';
+                if (c.kod) critStatus = ' <span style="color:#e53e3e">KO</span>';
+
+                token.innerHTML = `
+                    <div class="token-circle" ondblclick="window.open('/static/ufotw/ufotw_sheet.html?id=${c.id}', '_blank')" title="Double-click to open character sheet">
+                        <div class="token-boxes">
+                            <div>S: ${c.stress}/6</div>
+                            <div>W: ${c.wounds}/4</div>
+                            ${critStatus ? `<div>${critStatus}</div>` : ''}
+                        </div>
+                    </div>
+                    <div class="token-name">${c.name}</div>
+                `;
+
+                enableDrag(token, (x, y) => {
+                    fetch(`/ufotw/characters/${c.id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ x: Math.round(x), y: Math.round(y) })
+                    });
+                });
+
+                tokensLayer.appendChild(token);
+            });
+        }
+
+        function renderClocks() {
+            clocksLayer.innerHTML = '';
+            Object.values(clocks).forEach(k => {
+                const token = document.createElement('div');
+                token.className = 'clock-token';
+                token.id = `clock-token-${k.id}`;
+
+                const defaultX = 600 + (k.id * 60) % 300;
+                const defaultY = 150 + (k.id * 40) % 300;
+                token.style.left = `${k.x ?? defaultX}px`;
+                token.style.top = `${k.y ?? defaultY}px`;
+
+                token.innerHTML = `
+                    <svg class="clock-svg" viewBox="0 0 100 100" title="Click to advance, double-click to reduce">
+                        <circle cx="50" cy="50" r="45" fill="#1a202c" stroke="#9d4edd" stroke-width="4"/>
+                        ${renderClockSegments(k.filled)}
+                    </svg>
+                    <div class="clock-label">${k.name} (${k.filled}/6)</div>
+                `;
+
+                enableDrag(token, (x, y) => {
+                    fetch(`/api/ufotw/clocks/${k.id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ x: Math.round(x), y: Math.round(y) })
+                    });
+                }, {
+                    onClick: (e) => handleClockClick(e, k.id),
+                    onDblClick: (e) => handleClockDblClick(e, k.id)
+                });
+
+                clocksLayer.appendChild(token);
+            });
+        }
+
+        function renderClockSegments(filled) {
+            // 6-slice pie segments
+            let paths = '';
+            const cx = 50, cy = 50, r = 45;
+            for (let i = 0; i < 6; i++) {
+                const a1 = (i * 60 - 90) * Math.PI / 180;
+                const a2 = ((i + 1) * 60 - 90) * Math.PI / 180;
+                const x1 = cx + r * Math.cos(a1);
+                const y1 = cy + r * Math.sin(a1);
+                const x2 = cx + r * Math.cos(a2);
+                const y2 = cy + r * Math.sin(a2);
+
+                const isFilled = i < filled;
+                const color = isFilled ? '#e53e3e' : 'transparent';
+                paths += `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2} Z" fill="${color}" stroke="#4a5568" stroke-width="1.5" />`;
+            }
+            return paths;
+        }
+
+        let clockClickTimeout = null;
+
+        function handleClockClick(e, id) {
+            // Distinguish single click from double click with a short timer
+            if (clockClickTimeout) {
+                clearTimeout(clockClickTimeout);
+                clockClickTimeout = null;
+            }
+            clockClickTimeout = setTimeout(() => {
+                clockClickTimeout = null;
+                advanceClock(id);
+            }, 250);
+        }
+
+        function handleClockDblClick(e, id) {
+            if (clockClickTimeout) {
+                clearTimeout(clockClickTimeout);
+                clockClickTimeout = null;
+            }
+            reduceClock(id);
+        }
+
+        async function advanceClock(id) {
+            const clock = clocks[id];
+            if (!clock) return;
+            // Advance by 1, cap at 6 (or wrap around if > 6)
+            const newFilled = clock.filled >= 6 ? 0 : clock.filled + 1;
+            await fetch(`/api/ufotw/clocks/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ filled: newFilled })
+            });
+        }
+
+        async function reduceClock(id) {
+            const clock = clocks[id];
+            if (!clock) return;
+            // Reduce by 1, minimum 0
+            const newFilled = Math.max(0, (clock.filled || 0) - 1);
+            await fetch(`/api/ufotw/clocks/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ filled: newFilled })
+            });
+        }
+
+        function enableDrag(element, onDrop, clickOptions = {}) {
+            let isDragging = false;
+            let hasMoved = false;
+            let startX, startY, origX, origY;
+
+            element.addEventListener('mousedown', startDrag);
+            element.addEventListener('touchstart', startDrag, { passive: false });
+
+            if (clickOptions.onDblClick) {
+                element.addEventListener('dblclick', (e) => {
+                    if (hasMoved) return;
+                    clickOptions.onDblClick(e);
+                });
+            }
+
+            function startDrag(e) {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+                isDragging = true;
+                hasMoved = false;
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                startX = clientX;
+                startY = clientY;
+                origX = parseInt(element.style.left) || 0;
+                origY = parseInt(element.style.top) || 0;
+
+                document.addEventListener('mousemove', drag);
+                document.addEventListener('touchmove', drag, { passive: false });
+                document.addEventListener('mouseup', stopDrag);
+                document.addEventListener('touchend', stopDrag);
+            }
+
+            function drag(e) {
+                if (!isDragging) return;
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const dx = clientX - startX;
+                const dy = clientY - startY;
+                if (!hasMoved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
+                    hasMoved = true;
+                }
+                if (hasMoved) {
+                    e.preventDefault();
+                    element.style.left = `${origX + dx}px`;
+                    element.style.top = `${origY + dy}px`;
+                }
+            }
+
+            function stopDrag(e) {
+                if (!isDragging) return;
+                isDragging = false;
+                document.removeEventListener('mousemove', drag);
+                document.removeEventListener('touchmove', drag);
+                document.removeEventListener('mouseup', stopDrag);
+                document.removeEventListener('touchend', stopDrag);
+                
+                if (hasMoved) {
+                    if (onDrop) onDrop(parseInt(element.style.left), parseInt(element.style.top));
+                } else {
+                    // Click without move
+                    if (clickOptions.onClick) {
+                        clickOptions.onClick(e);
+                    }
+                }
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

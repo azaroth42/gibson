@@ -1,0 +1,2 @@
+### Connections
+When the player to your right uses a Move in which they tell a story about their character's past, you may describe how your character was also involved in that story. If you do, then The Group marks XP. If your involvement meets the condition for Connections in your playbook, then you follow those instructions (normally to mark XP). If your character was not involved, the opportunity passes to the player to your left (but no further).

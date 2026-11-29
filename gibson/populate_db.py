@@ -3,10 +3,17 @@ import asyncio
 import asyncpg
 import re
 import os
-from db import DATABASE_URL
+import sys
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+try:
+    from gibson.db import DATABASE_URL
+except ImportError:
+    from db import DATABASE_URL
 
-ADVANCES_FILE_PATH = "rules/advances.md"
-EQUIPMENT_FILE_PATH = "rules/equipment.md"
+ADVANCES_FILE_PATH = os.path.join(BASE_DIR, "rules/advances.md")
+EQUIPMENT_FILE_PATH = os.path.join(BASE_DIR, "rules/equipment.md")
 
 # Helper for slug generation
 def to_slug(text):
@@ -393,7 +400,168 @@ async def populate_db(conn, table_nodes="ability_nodes", table_advances="charact
                 VALUES ($1, $2, $3, $4, $5)
             """, item['name'], item['description'], item['tags'], item['type'], item['stress'])
             
+    # --- Part 3: UFotW Playbooks & Moves ---
+    await populate_ufotw(conn)
+
     print("Database population complete.")
+
+
+async def populate_ufotw(conn):
+    """
+    Parses rules/ufotw/playbooks/ufotw_playbooks.md and rules/ufotw/moves/
+    and populates ufotw_playbooks, ufotw_playbook_advances, and ufotw_reference_moves.
+    """
+    print("Populating UFotW playbooks, advances, and moves...")
+    
+    # 1. Populate basic moves from rules/ufotw/moves/
+    moves_dir = os.path.join(BASE_DIR, 'rules/ufotw/moves')
+    STAT_MAP = {
+        'act-as-one': 'Cohesion',
+        'act-under-pressure': 'Cool',
+        'assess': 'Sharp',
+        'assist': 'Cohesion',
+        'connections': None,
+        'declare-a-contact': None,
+        'defy-fate': 'Gravity',
+        'everything-sucks': 'Gravity',
+        'fast-talk': 'Style',
+        'fight-another-day': 'Tough',
+        'first-aid': 'Cool',
+        'hit-the-streets': 'Style',
+        'i-know-this': None,
+        'ive-got-that': None,
+        'mix-it-up': 'Tough',
+        'research': 'Sharp',
+    }
+    if os.path.exists(moves_dir):
+        for fname in sorted(os.listdir(moves_dir)):
+            if fname == 'index.md' or not fname.endswith('.md'):
+                continue
+            key = fname[:-3]
+            fpath = os.path.join(moves_dir, fname)
+            with open(fpath, 'r', encoding='utf-8') as f:
+                content = f.read().strip()
+            lines = content.splitlines()
+            name = lines[0].replace('###', '').replace('#', '').strip()
+            desc = '\n'.join(lines[1:]).strip()
+            stat = STAT_MAP.get(key)
+
+            await conn.execute("""
+                INSERT INTO ufotw_reference_moves (key, name, description, stat, type, playbook, season)
+                VALUES ($1, $2, $3, $4, 'basic', NULL, NULL)
+                ON CONFLICT (key) DO UPDATE
+                SET name = EXCLUDED.name, description = EXCLUDED.description, stat = EXCLUDED.stat, type = EXCLUDED.type
+            """, key, name, desc, stat)
+
+    # 2. Parse playbooks
+    pb_file_path = os.path.join(BASE_DIR, 'rules/ufotw/playbooks/ufotw_playbooks.md')
+    if not os.path.exists(pb_file_path):
+        print(f"Warning: {pb_file_path} not found. Skipping UFotW playbooks.")
+        return
+
+    pb_descriptions = {}
+    if os.path.exists(os.path.join(BASE_DIR, 'rules/ufotw/playbooks.md')):
+        with open(os.path.join(BASE_DIR, 'rules/ufotw/playbooks.md'), 'r', encoding='utf-8') as f_desc:
+            for line in f_desc:
+                m = re.match(r'^(?:The\s+)?([A-Za-z\s]+):\s*(.*)$', line.strip())
+                if m:
+                    p_name = ("The " + m.group(1).strip()) if not m.group(1).startswith("The") else m.group(1).strip()
+                    pb_descriptions[p_name] = m.group(2).strip()
+
+    with open(pb_file_path, 'r', encoding='utf-8') as f:
+        pb_text = f.read()
+
+    blocks = re.split(r'\n(?=###\s+[0-9\.]*\s*The\s+)', pb_text)
+    
+    for block in blocks:
+        if not block.strip(): continue
+        lines = block.strip().splitlines()
+        header_match = re.match(r'###\s+[0-9\.]*\s*(The\s+[A-Za-z]+)', lines[0])
+        if not header_match: continue
+        pb_name = header_match.group(1).strip()
+        
+        # Framing / Wound track
+        framing_match = re.search(r'#### Character Framing\n(.*?)(?=\n#### )', block, re.DOTALL)
+        wound_track = None
+        if framing_match:
+            wt_match = re.search(r'\* \*\*Wound Track Layout\*\*:\s*(.*)', framing_match.group(1))
+            if wt_match:
+                wound_track = wt_match.group(1).strip()
+
+        desc = pb_descriptions.get(pb_name, "")
+
+        # Upsert into ufotw_playbooks
+        pb_row = await conn.fetchrow("""
+            INSERT INTO ufotw_playbooks (name, description, wound_track)
+            VALUES ($1, $2, $3)
+            ON CONFLICT (name) DO UPDATE
+            SET description = EXCLUDED.description, wound_track = EXCLUDED.wound_track
+            RETURNING id
+        """, pb_name, desc, wound_track)
+        pb_id = pb_row['id']
+
+        # Starting moves
+        sm_match = re.search(r'#### Starting (?:Features & )?Moves\n(.*?)(?=\n#### Season 1 Advances)', block, re.DOTALL)
+        if sm_match:
+            raw_sm = sm_match.group(1).strip()
+            items = re.findall(r'^\*\s+\*\*(.*?)\*\*(?::)?\s*(.*?)(?=\n\*\s+\*\*|\Z)', raw_sm, re.DOTALL | re.MULTILINE)
+            for m_name, m_desc in items:
+                m_name = m_name.strip()
+                m_desc = m_desc.strip()
+                stat = None
+                stat_match = re.search(r'\+(Tough|Cool|Sharp|Style|Gravity|Cohesion)', m_desc)
+                if stat_match:
+                    stat = stat_match.group(1)
+                move_key = to_slug(f"{pb_name}_{m_name}")
+                await conn.execute("""
+                    INSERT INTO ufotw_reference_moves (key, name, description, stat, type, playbook, season)
+                    VALUES ($1, $2, $3, $4, 'starting', $5, NULL)
+                    ON CONFLICT (key) DO UPDATE
+                    SET name = EXCLUDED.name, description = EXCLUDED.description, stat = EXCLUDED.stat,
+                        type = EXCLUDED.type, playbook = EXCLUDED.playbook
+                """, move_key, m_name, m_desc, stat, pb_name)
+
+        # Season advances
+        await conn.execute("DELETE FROM ufotw_playbook_advances WHERE playbook_id = $1", pb_id)
+        for s_num in [1, 2, 3]:
+            pat = rf'#### Season {s_num} Advances\n(.*?)(?=\n#### Season {s_num+1} Advances|\n###|\Z)'
+            adv_match = re.search(pat, block, re.DOTALL)
+            if not adv_match: continue
+            raw_adv = adv_match.group(1).strip()
+            items = re.findall(r'^\*\s+(.*?)(?=\n\*\s+|\Z)', raw_adv, re.DOTALL | re.MULTILINE)
+            for it in items:
+                it = it.strip()
+                m_bold = re.match(r'^\*\*(.*?)\*\*(?::)?\s*(.*)', it, re.DOTALL)
+                if m_bold:
+                    adv_name = m_bold.group(1).strip()
+                    adv_desc = m_bold.group(2).strip()
+                    is_stat = False
+                else:
+                    adv_name = it.split('\n')[0].strip()
+                    adv_desc = it
+                    is_stat = True
+                
+                await conn.execute("""
+                    INSERT INTO ufotw_playbook_advances (playbook_id, season, name, description, is_stat_or_box)
+                    VALUES ($1, $2, $3, $4, $5)
+                """, pb_id, s_num, adv_name, adv_desc, is_stat)
+
+                # If named advance, also add to ufotw_reference_moves as advance move
+                if not is_stat:
+                    adv_key = to_slug(f"{pb_name}_s{s_num}_{adv_name}")
+                    stat = None
+                    stat_match = re.search(r'\+(Tough|Cool|Sharp|Style|Gravity|Cohesion)', adv_desc)
+                    if stat_match:
+                        stat = stat_match.group(1)
+                    await conn.execute("""
+                        INSERT INTO ufotw_reference_moves (key, name, description, stat, type, playbook, season)
+                        VALUES ($1, $2, $3, $4, 'advance', $5, $6)
+                        ON CONFLICT (key) DO UPDATE
+                        SET name = EXCLUDED.name, description = EXCLUDED.description, stat = EXCLUDED.stat,
+                            type = EXCLUDED.type, playbook = EXCLUDED.playbook, season = EXCLUDED.season
+                    """, adv_key, adv_name, adv_desc, stat, pb_name, s_num)
+
+    print("UFotW playbooks population complete.")
 
 
 async def ensure_schema(conn):
@@ -412,11 +580,12 @@ async def ensure_schema(conn):
         
         if not exists:
             print("Tables not found. Creating schema from schema.sql...")
-            if not os.path.exists('schema.sql'):
+            schema_file = os.path.join(BASE_DIR, 'schema.sql')
+            if not os.path.exists(schema_file):
                 print("Error: schema.sql not found.")
                 return False
                 
-            with open('schema.sql', 'r') as f:
+            with open(schema_file, 'r') as f:
                 schema_sql = f.read()
                 
             await conn.execute(schema_sql)

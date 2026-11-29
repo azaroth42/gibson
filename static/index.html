@@ -77,8 +77,14 @@
 
         .dashboard-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 40px;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 1000px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
         }
 
         .panel {
@@ -92,16 +98,22 @@
 <body>
     <h1>Gibson Dashboard</h1>
 
-    <div style="text-align:center; margin-bottom:20px;">
+    <div style="text-align:center; margin-bottom:12px;">
         <span style="color:#00f3ff; font-weight:bold;">SPRAWL:</span>
         <a href="/tabletop" style="margin:0 10px;">Tabletop</a> |
         <a href="/static/sprawl/gm.html" style="margin:0 10px;">GM Panel</a>
     </div>
 
-    <div style="text-align:center; margin-bottom:20px; color:#d4af37;">
+    <div style="text-align:center; margin-bottom:12px; color:#d4af37;">
         <span style="font-weight:bold;">DUNGEON WORLD:</span>
         <a href="/dw/tabletop" style="margin:0 10px; color:#d4af37;">Tabletop</a> |
-        <a href="/static/dw/gm_panel.html" style="margin:0 10px;color:#d4af37;">GM Panel</a>
+        <a href="/static/dw/gm_panel.html" style="margin:0 10px; color:#d4af37;">GM Panel</a>
+    </div>
+
+    <div style="text-align:center; margin-bottom:24px; color:#c77dff;">
+        <span style="font-weight:bold;">UFOTW (Urban Fiction of the Week):</span>
+        <a href="/ufotw/tabletop" style="margin:0 10px; color:#c77dff;">Tabletop</a> |
+        <a href="/static/ufotw/gm_panel.html" style="margin:0 10px; color:#c77dff;">GM Panel</a>
     </div>
 
     <div class="dashboard-grid">
@@ -150,6 +162,33 @@
             </select>
             <button onclick="createDW()" style="background:#d4af37; color:#000;">BEGIN ADVENTURE</button>
         </div>
+
+        <!-- UFotW Section -->
+        <div class="panel" style="border-top: 3px solid #9d4edd;">
+            <h2 style="color:#c77dff">UFotW</h2>
+            <ul id="ufotw-list"></ul>
+
+            <h3>New Protagonist</h3>
+            <input type="text" id="ufotw-name" placeholder="Name">
+            <select id="ufotw-pb">
+                <option value="" disabled selected>Select Playbook</option>
+                <option value="The Chosen">The Chosen</option>
+                <option value="The Vampire">The Vampire</option>
+                <option value="The Werewolf">The Werewolf</option>
+                <option value="The Ghost">The Ghost</option>
+                <option value="The Witch">The Witch</option>
+                <option value="The Psychic">The Psychic</option>
+                <option value="The Divine">The Divine</option>
+                <option value="The Mastermind">The Mastermind</option>
+                <option value="The Scientist">The Scientist</option>
+                <option value="The Hunter">The Hunter</option>
+                <option value="The Investigator">The Investigator</option>
+                <option value="The Grifter">The Grifter</option>
+                <option value="The Thief">The Thief</option>
+                <option value="The Mundane">The Mundane</option>
+            </select>
+            <button onclick="createUFotW()" style="background:#9d4edd; color:#fff;">SUMMON PROTAGONIST</button>
+        </div>
     </div>
 
     <script>
@@ -185,6 +224,22 @@
             } catch (e) { console.error(e); }
         }
 
+        async function loadUFotW() {
+            try {
+                const res = await fetch('/ufotw/characters');
+                const chars = await res.json();
+                const list = document.getElementById('ufotw-list');
+                list.innerHTML = '';
+                chars.forEach(char => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `
+                        <a href="/static/ufotw/ufotw_sheet.html?id=${char.id}" style="color:#c77dff">${char.name} <span style="font-size:0.8em; color:#888">(${char.playbook})</span></a> 
+                        <span class="delete-btn" onclick="deleteUFotW(${char.id})">DELETE</span>`;
+                    list.appendChild(li);
+                });
+            } catch (e) { console.error(e); }
+        }
+
         async function createSprawl() {
             const name = document.getElementById('sprawl-name').value;
             const playbook = document.getElementById('sprawl-pb').value;
@@ -204,16 +259,7 @@
             const hero_class = document.getElementById('dw-class').value;
             if (!name || !hero_class) return;
 
-            // Map "The Bard" -> "The Bard" or "Bard" depends on seed
-            // Seed script uses "The Bard". Select value is "Bard".
-            // Backend query logic: lower(class_name) matches.
-            // If I send "Bard", lower is "bard". Seed has "The Bard". lower "the bard".
-            // Mismatch!
-            // I should verify what seed script put in DB.
-            // "Processing 'The Bard'..." -> "class_name": "The Bard".
-            // So I should send "The Bard".
-
-            const dbClass = "The " + hero_class; // "The Bard", "The Fighter"
+            const dbClass = "The " + hero_class;
 
             await fetch('/dw/characters', {
                 method: 'POST',
@@ -223,6 +269,21 @@
             document.getElementById('dw-name').value = '';
             document.getElementById('dw-class').value = '';
             loadDW();
+        }
+
+        async function createUFotW() {
+            const name = document.getElementById('ufotw-name').value;
+            const playbook = document.getElementById('ufotw-pb').value;
+            if (!name || !playbook) return;
+
+            await fetch('/ufotw/characters', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, playbook })
+            });
+            document.getElementById('ufotw-name').value = '';
+            document.getElementById('ufotw-pb').value = '';
+            loadUFotW();
         }
 
         async function deleteSprawl(id) {
@@ -237,13 +298,21 @@
             loadDW();
         }
 
+        async function deleteUFotW(id) {
+            if (!confirm("Delete UFotW character?")) return;
+            await fetch(`/ufotw/characters/${id}`, { method: 'DELETE' });
+            loadUFotW();
+        }
+
         loadSprawl();
         loadDW();
+        loadUFotW();
 
         // Refresh every 5s in case of updates
         setInterval(() => {
             loadSprawl();
             loadDW();
+            loadUFotW();
         }, 5000);
     </script>
 </body>

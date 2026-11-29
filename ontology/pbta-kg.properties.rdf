@@ -1,0 +1,753 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF
+  xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+  xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+  xmlns:owl="http://www.w3.org/2002/07/owl#"
+  xml:base="http://example.org/pbta-kg/schema#">
+
+
+  <!-- ===================================================================== -->
+  <!-- 1. ENTITY PROPERTIES                                                  -->
+  <!-- ===================================================================== -->
+
+
+  <rdf:Property rdf:ID="name">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#Name"/>
+    <rdfs:label>name</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="identifier">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#Identifier"/>
+    <rdfs:label>identifier</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="note">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#Note"/>
+    <rdfs:label>note</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="dimension">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#NumericState"/>
+    <rdfs:label>dimension</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="classified_as">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#Concept"/>
+    <rdfs:label>classified_as</rdfs:label>
+  </rdf:Property>
+
+
+
+
+  <rdf:Property rdf:ID="part">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#Entity"/>
+    <owl:inverseOf rdf:resource="#part_of"/>
+    <rdfs:label>part</rdfs:label>
+  </rdf:Property>
+
+
+
+
+  <rdf:Property rdf:ID="about">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#Entity"/>
+    <owl:inverseOf rdf:resource="#subject_of"/>
+    <rdfs:label>about</rdfs:label>
+  </rdf:Property>
+
+
+  <!-- ===================================================================== -->
+  <!-- 2. TEMPORALENTITY PROPERTIES                                          -->
+  <!-- ===================================================================== -->
+
+
+  <rdf:Property rdf:ID="timespan">
+    <rdfs:domain rdf:resource="#TemporalEntity"/>
+    <rdfs:range rdf:resource="#Timespan"/>
+    <rdfs:label>timespan</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="before">
+    <rdfs:domain rdf:resource="#TemporalEntity"/>
+    <rdfs:range rdf:resource="#TemporalEntity"/>
+    <owl:inverseOf rdf:resource="#after"/>
+    <rdfs:label>before</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="after">
+    <rdfs:domain rdf:resource="#TemporalEntity"/>
+    <rdfs:range rdf:resource="#TemporalEntity"/>
+    <owl:inverseOf rdf:resource="#before"/>
+    <rdfs:label>after</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="during">
+    <rdfs:domain rdf:resource="#TemporalEntity"/>
+    <rdfs:range rdf:resource="#TemporalEntity"/>
+
+
+    <owl:inverseOf rdf:resource="#encompasses"/>
+    <rdfs:label>during</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="overlaps">
+    <rdfs:domain rdf:resource="#TemporalEntity"/>
+    <rdfs:range rdf:resource="#TemporalEntity"/>
+    <rdfs:label>overlaps</rdfs:label>
+  </rdf:Property>
+
+
+  <!-- ===================================================================== -->
+  <!-- 3. PERSISTENTENTITY PROPERTIES                                        -->
+  <!-- ===================================================================== -->
+
+
+  <rdf:Property rdf:ID="created_by">
+    <rdfs:domain rdf:resource="#PersistentEntity"/>
+    <rdfs:range rdf:resource="#Creation"/>
+    <owl:inverseOf rdf:resource="#created"/>
+    <rdfs:label>created_by</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="modified_by">
+    <rdfs:domain rdf:resource="#PersistentEntity"/>
+    <rdfs:range rdf:resource="#Modification"/>
+    <owl:inverseOf rdf:resource="#modified"/>
+    <rdfs:label>modified_by</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="destroyed_by">
+    <rdfs:domain rdf:resource="#PersistentEntity"/>
+    <rdfs:range rdf:resource="#Destruction"/>
+    <owl:inverseOf rdf:resource="#destroyed"/>
+    <rdfs:label>destroyed_by</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="used_by">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#Activity"/>
+    <owl:inverseOf rdf:resource="#used"/>
+    <rdfs:label>used_by</rdfs:label>
+  </rdf:Property>
+
+
+
+
+  <rdf:Property rdf:ID="location">
+    <rdfs:domain rdf:resource="#PersistentEntity"/>
+    <rdfs:range rdf:resource="#Place"/>
+
+
+    <owl:inverseOf rdf:resource="#located_here"/>
+    <rdfs:label>location</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="held_by">
+    <rdfs:domain rdf:resource="#PersistentEntity"/>
+    <rdfs:range rdf:resource="#Agent"/>
+    <owl:inverseOf rdf:resource="#holds"/>
+    <rdfs:label>held_by</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="owned_by">
+    <rdfs:domain rdf:resource="#PersistentEntity"/>
+    <rdfs:range rdf:resource="#Agent"/>
+    <owl:inverseOf rdf:resource="#owns"/>
+    <rdfs:label>owned_by</rdfs:label>
+  </rdf:Property>
+
+
+
+
+  <rdf:Property rdf:ID="material">
+    <rdfs:domain rdf:resource="#Physical"/>
+    <rdfs:range rdf:resource="#Concept"/>
+    <owl:inverseOf rdf:resource="#material_of"/>
+    <rdfs:label>material</rdfs:label>
+  </rdf:Property>
+
+
+  <!-- ===================================================================== -->
+  <!-- 4. CONTENT PROPERTIES                                                 -->
+  <!-- ===================================================================== -->
+
+
+  <rdf:Property rdf:ID="content">
+    <rdfs:domain rdf:resource="#Content"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdfs:label>content</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="language">
+    <rdfs:domain rdf:resource="#Content"/>
+    <rdfs:range rdf:resource="#Concept"/>
+    <rdfs:label>language</rdfs:label>
+  </rdf:Property>
+
+
+  <!-- ===================================================================== -->
+  <!-- 5. TIMESPAN PROPERTIES                                                -->
+  <!-- ===================================================================== -->
+
+
+  <rdf:Property rdf:ID="earliest_start">
+    <rdfs:domain rdf:resource="#Timespan"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#dateTime"/>
+    <rdfs:label>earliest_start</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="latest_start">
+    <rdfs:domain rdf:resource="#Timespan"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#dateTime"/>
+    <rdfs:label>latest_start</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="earliest_end">
+    <rdfs:domain rdf:resource="#Timespan"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#dateTime"/>
+    <rdfs:label>earliest_end</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="latest_end">
+    <rdfs:domain rdf:resource="#Timespan"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#dateTime"/>
+    <rdfs:label>latest_end</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="duration">
+    <rdfs:domain rdf:resource="#Timespan"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#duration"/>
+    <rdfs:label>duration</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="calendar">
+    <rdfs:domain rdf:resource="#Timespan"/>
+    <rdfs:range rdf:resource="#Concept"/>
+    <rdfs:label>calendar</rdfs:label>
+  </rdf:Property>
+
+
+  <!-- ===================================================================== -->
+  <!-- 6. STATE &amp; NUMERICSTATE PROPERTIES                                    -->
+  <!-- ===================================================================== -->
+
+
+  <rdf:Property rdf:ID="applies_to">
+    <rdfs:domain rdf:resource="#State"/>
+    <rdfs:range rdf:resource="#Entity"/>
+
+
+    <owl:inverseOf rdf:resource="#state"/>
+    <rdfs:label>applies_to</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="initiated_by">
+    <rdfs:domain rdf:resource="#State"/>
+    <rdfs:range rdf:resource="#Event"/>
+
+
+    <owl:inverseOf rdf:resource="#initiated"/>
+    <rdfs:label>initiated_by</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="ended_by">
+    <rdfs:domain rdf:resource="#State"/>
+    <rdfs:range rdf:resource="#Event"/>
+
+
+    <owl:inverseOf rdf:resource="#ended"/>
+    <rdfs:label>ended_by</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="value">
+    <rdfs:domain rdf:resource="#NumericState"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#decimal"/>
+    <rdfs:label>value</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="unit">
+    <rdfs:domain rdf:resource="#NumericState"/>
+    <rdfs:range rdf:resource="#Concept"/>
+    <rdfs:label>unit</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="minimum">
+    <rdfs:domain rdf:resource="#NumericState"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#decimal"/>
+    <rdfs:label>minimum</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="maximum">
+    <rdfs:domain rdf:resource="#NumericState"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#decimal"/>
+    <rdfs:label>maximum</rdfs:label>
+  </rdf:Property>
+
+
+  <!-- ===================================================================== -->
+  <!-- 7. PERIOD PROPERTIES                                                  -->
+  <!-- ===================================================================== -->
+
+
+  <rdf:Property rdf:ID="took_place_at">
+    <rdfs:domain rdf:resource="#Period"/>
+    <rdfs:range rdf:resource="#Place"/>
+    <rdfs:label>took_place_at</rdfs:label>
+  </rdf:Property>
+
+
+
+
+  <rdf:Property rdf:ID="from">
+    <rdfs:domain rdf:resource="#Period"/>
+    <rdfs:range rdf:resource="#Entity"/>
+    <rdfs:label>from</rdfs:label>
+    <rdfs:comment>Source or origin entity of a DirectedState, Movement, Transfer, Removing, or Transformation.</rdfs:comment>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="to">
+    <rdfs:domain rdf:resource="#Period"/>
+    <rdfs:range rdf:resource="#Entity"/>
+    <rdfs:label>to</rdfs:label>
+    <rdfs:comment>Destination or recipient entity of a DirectedState, Movement, Transfer, Adding, or Transformation.</rdfs:comment>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="target">
+    <rdfs:domain rdf:resource="#Period"/>
+    <rdfs:range rdf:resource="#Entity"/>
+    <rdfs:label>target</rdfs:label>
+    <rdfs:comment>The primary entity affected or acted upon by an Activity or Period (e.g., entity moved, transferred, transformed, added, removed, observed, or targeted in conflict).</rdfs:comment>
+  </rdf:Property>
+  <!-- ===================================================================== -->
+  <!-- 7B. EVENT PROPERTIES                                                  -->
+  <!-- ===================================================================== -->
+
+
+  <rdf:Property rdf:ID="caused_by">
+    <rdfs:domain rdf:resource="#Event"/>
+    <rdfs:range rdf:resource="#Event"/>
+    <owl:inverseOf rdf:resource="#caused"/>
+    <rdfs:label>caused_by</rdfs:label>
+  </rdf:Property>
+
+
+  <!-- ===================================================================== -->
+  <!-- 8. ACTIVITY PROPERTIES                                                -->
+  <!-- ===================================================================== -->
+
+
+  <rdf:Property rdf:ID="carried_out_by">
+    <rdfs:domain rdf:resource="#Activity"/>
+    <rdfs:range rdf:resource="#Agent"/>
+    <owl:inverseOf rdf:resource="#carried_out"/>
+    <rdfs:label>carried_out_by</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="participant">
+    <rdfs:domain rdf:resource="#Activity"/>
+    <rdfs:range rdf:resource="#Agent"/>
+    <owl:inverseOf rdf:resource="#participated_in"/>
+    <rdfs:label>participant</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="used">
+    <rdfs:domain rdf:resource="#Activity"/>
+    <rdfs:range rdf:resource="#Entity"/>
+    <owl:inverseOf rdf:resource="#used_by"/>
+    <rdfs:label>used</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="technique">
+    <rdfs:domain rdf:resource="#Activity"/>
+    <rdfs:range rdf:resource="#Concept"/>
+    <owl:inverseOf rdf:resource="#technique_of"/>
+    <rdfs:label>technique</rdfs:label>
+  </rdf:Property>
+
+
+
+
+  <rdf:Property rdf:ID="influenced_by">
+    <rdfs:domain rdf:resource="#Activity"/>
+    <rdfs:range rdf:resource="#Entity"/>
+
+
+    <owl:inverseOf rdf:resource="#influenced"/>
+
+
+    <rdfs:label>influenced_by</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="created">
+    <rdfs:domain rdf:resource="#Creation"/>
+    <rdfs:range rdf:resource="#PersistentEntity"/>
+    <owl:inverseOf rdf:resource="#created_by"/>
+    <rdfs:label>created</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="modified">
+    <rdfs:domain rdf:resource="#Modification"/>
+    <rdfs:range rdf:resource="#PersistentEntity"/>
+    <owl:inverseOf rdf:resource="#modified_by"/>
+    <rdfs:label>modified</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="destroyed">
+    <rdfs:domain rdf:resource="#Destruction"/>
+    <rdfs:range rdf:resource="#PersistentEntity"/>
+    <owl:inverseOf rdf:resource="#destroyed_by"/>
+    <rdfs:label>destroyed</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="encountered">
+    <rdfs:domain rdf:resource="#Encounter"/>
+    <rdfs:range rdf:resource="#Entity"/>
+    <owl:inverseOf rdf:resource="#encountered_by"/>
+    <rdfs:label>encountered</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="learned">
+    <rdfs:domain rdf:resource="#Learning"/>
+    <rdfs:range rdf:resource="#Entity"/>
+    <owl:inverseOf rdf:resource="#learned_by"/>
+    <rdfs:label>learned</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="establishes">
+    <rdfs:domain rdf:resource="#RealWorldActivity"/>
+    <rdfs:range rdf:resource="#FictionalEntity"/>
+    <rdfs:label>establishes</rdfs:label>
+    <rdfs:comment>Links a real-world play activity or utterance to a fictional entity, event, or state it establishes in the fiction.</rdfs:comment>
+
+
+    <owl:inverseOf rdf:resource="#established_by"/>
+  </rdf:Property>
+
+
+
+
+  <rdf:Property rdf:ID="triggers">
+    <rdfs:domain rdf:resource="#Action"/>
+    <rdfs:range rdf:resource="#Move"/>
+    <owl:inverseOf rdf:resource="#triggered_by"/>
+    <rdfs:label>triggers</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="result">
+    <rdfs:domain rdf:resource="#Roll"/>
+    <rdfs:range rdf:resource="#RealWorldNumericState"/>
+    <owl:inverseOf rdf:resource="#result_of"/>
+    <rdfs:label>result</rdfs:label>
+  </rdf:Property>
+
+
+
+
+  <!-- ===================================================================== -->
+  <!-- 9. PLACE PROPERTIES                                                   -->
+  <!-- ===================================================================== -->
+
+
+  <rdf:Property rdf:ID="defined_by">
+    <rdfs:domain rdf:resource="#Place"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdfs:label>defined_by</rdfs:label>
+    <rdfs:comment>Spatial coordinates defining the place (e.g., lat/long, WKT, or map coordinates).</rdfs:comment>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="overlaps_with">
+    <rdfs:domain rdf:resource="#Place"/>
+    <rdfs:range rdf:resource="#Place"/>
+    <rdfs:label>overlaps_with</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="borders">
+    <rdfs:domain rdf:resource="#Place"/>
+    <rdfs:range rdf:resource="#Place"/>
+    <rdfs:label>borders</rdfs:label>
+  </rdf:Property>
+
+
+  <!-- ===================================================================== -->
+  <!-- 10. SET PROPERTIES                                                    -->
+  <!-- ===================================================================== -->
+
+
+  <rdf:Property rdf:ID="member">
+    <rdfs:domain rdf:resource="#Set"/>
+    <rdfs:range rdf:resource="#Entity"/>
+    <owl:inverseOf rdf:resource="#member_of"/>
+    <rdfs:label>member</rdfs:label>
+  </rdf:Property>
+
+
+  <!-- ===================================================================== -->
+  <!-- 10B. CONCEPT &amp; AGENT PROPERTIES                                       -->
+  <!-- ===================================================================== -->
+
+
+  <rdf:Property rdf:ID="broader">
+    <rdfs:domain rdf:resource="#Concept"/>
+    <rdfs:range rdf:resource="#Concept"/>
+    <owl:inverseOf rdf:resource="#narrower"/>
+    <rdfs:label>broader</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="plays">
+    <rdfs:domain rdf:resource="#Agent"/>
+    <rdfs:range rdf:resource="#Agent"/>
+    <owl:inverseOf rdf:resource="#played_by"/>
+    <rdfs:label>plays</rdfs:label>
+    <rdfs:comment>Links a real-world player (Agent) to a fictional character (Agent) they portray.</rdfs:comment>
+  </rdf:Property>
+
+
+
+
+  <!-- ===================================================================== -->
+  <!-- 11. INVERSE PROPERTIES                                                -->
+  <!-- ===================================================================== -->
+
+
+  <rdf:Property rdf:ID="carried_out">
+    <rdfs:domain rdf:resource="#Agent"/>
+    <rdfs:range rdf:resource="#Activity"/>
+    <owl:inverseOf rdf:resource="#carried_out_by"/>
+    <rdfs:label>carried_out</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="participated_in">
+    <rdfs:domain rdf:resource="#Agent"/>
+    <rdfs:range rdf:resource="#Activity"/>
+    <owl:inverseOf rdf:resource="#participant"/>
+    <rdfs:label>participated_in</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="technique_of">
+    <rdfs:domain rdf:resource="#Concept"/>
+    <rdfs:range rdf:resource="#Activity"/>
+    <owl:inverseOf rdf:resource="#technique"/>
+    <rdfs:label>technique_of</rdfs:label>
+  </rdf:Property>
+
+
+
+
+  <rdf:Property rdf:ID="influenced">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#Activity"/>
+
+
+    <owl:inverseOf rdf:resource="#influenced_by"/>
+
+
+    <rdfs:label>influenced</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="caused">
+    <rdfs:domain rdf:resource="#Event"/>
+    <rdfs:range rdf:resource="#Event"/>
+    <owl:inverseOf rdf:resource="#caused_by"/>
+    <rdfs:label>caused</rdfs:label>
+  </rdf:Property>
+
+
+
+
+  <rdf:Property rdf:ID="part_of">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#Entity"/>
+    <owl:inverseOf rdf:resource="#part"/>
+    <rdfs:label>part_of</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="member_of">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#Set"/>
+    <owl:inverseOf rdf:resource="#member"/>
+    <rdfs:label>member_of</rdfs:label>
+  </rdf:Property>
+
+
+
+
+  <rdf:Property rdf:ID="holds">
+    <rdfs:domain rdf:resource="#Agent"/>
+    <rdfs:range rdf:resource="#PersistentEntity"/>
+    <owl:inverseOf rdf:resource="#held_by"/>
+    <rdfs:label>holds</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="owns">
+    <rdfs:domain rdf:resource="#Agent"/>
+    <rdfs:range rdf:resource="#PersistentEntity"/>
+    <owl:inverseOf rdf:resource="#owned_by"/>
+    <rdfs:label>owns</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="encountered_by">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#Encounter"/>
+    <owl:inverseOf rdf:resource="#encountered"/>
+    <rdfs:label>encountered_by</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="learned_by">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#Learning"/>
+    <owl:inverseOf rdf:resource="#learned"/>
+    <rdfs:label>learned_by</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="narrower">
+    <rdfs:domain rdf:resource="#Concept"/>
+    <rdfs:range rdf:resource="#Concept"/>
+    <owl:inverseOf rdf:resource="#broader"/>
+    <rdfs:label>narrower</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="played_by">
+    <rdfs:domain rdf:resource="#Agent"/>
+    <rdfs:range rdf:resource="#Agent"/>
+    <owl:inverseOf rdf:resource="#plays"/>
+    <rdfs:label>played_by</rdfs:label>
+  </rdf:Property>
+
+
+
+
+  <rdf:Property rdf:ID="state">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#State"/>
+    <owl:inverseOf rdf:resource="#applies_to"/>
+    <rdfs:label>state</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="initiated">
+    <rdfs:domain rdf:resource="#Event"/>
+    <rdfs:range rdf:resource="#State"/>
+    <owl:inverseOf rdf:resource="#initiated_by"/>
+    <rdfs:label>initiated</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="ended">
+    <rdfs:domain rdf:resource="#Event"/>
+    <rdfs:range rdf:resource="#State"/>
+    <owl:inverseOf rdf:resource="#ended_by"/>
+    <rdfs:label>ended</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="established_by">
+    <rdfs:domain rdf:resource="#FictionalEntity"/>
+    <rdfs:range rdf:resource="#RealWorldActivity"/>
+    <owl:inverseOf rdf:resource="#establishes"/>
+    <rdfs:label>established_by</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="located_here">
+    <rdfs:domain rdf:resource="#Place"/>
+    <rdfs:range rdf:resource="#PersistentEntity"/>
+    <owl:inverseOf rdf:resource="#location"/>
+    <rdfs:label>located_here</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="encompasses">
+    <rdfs:domain rdf:resource="#TemporalEntity"/>
+    <rdfs:range rdf:resource="#TemporalEntity"/>
+    <owl:inverseOf rdf:resource="#during"/>
+    <rdfs:label>encompasses</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="triggered_by">
+    <rdfs:domain rdf:resource="#Move"/>
+    <rdfs:range rdf:resource="#Action"/>
+    <owl:inverseOf rdf:resource="#triggers"/>
+    <rdfs:label>triggered_by</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="result_of">
+    <rdfs:domain rdf:resource="#RealWorldNumericState"/>
+    <rdfs:range rdf:resource="#Roll"/>
+    <owl:inverseOf rdf:resource="#result"/>
+    <rdfs:label>result_of</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="material_of">
+    <rdfs:domain rdf:resource="#Concept"/>
+    <rdfs:range rdf:resource="#Physical"/>
+    <owl:inverseOf rdf:resource="#material"/>
+    <rdfs:label>material_of</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="subject_of">
+    <rdfs:domain rdf:resource="#Entity"/>
+    <rdfs:range rdf:resource="#Entity"/>
+    <owl:inverseOf rdf:resource="#about"/>
+    <rdfs:label>subject_of</rdfs:label>
+  </rdf:Property>
+</rdf:RDF>

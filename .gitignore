@@ -3,4 +3,5 @@ old
 .venv
 .vscode
 .env
-.DS_Store
+.DS_Storerecordings/
+recordings/

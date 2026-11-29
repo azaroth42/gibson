@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UFotW - GM Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0d1117;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            padding: 20px;
+            margin: 0;
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif;
+            color: #9d4edd;
+            text-align: center;
+            border-bottom: 1px solid #2d3748;
+            padding-bottom: 12px;
+        }
+
+        .nav-links {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .nav-links a {
+            color: #9d4edd;
+            margin: 0 10px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .panel {
+            background: #1a202c;
+            border: 1px solid #2d3748;
+            border-radius: 8px;
+            padding: 18px;
+        }
+
+        .panel h2 {
+            font-family: 'Cinzel', serif;
+            color: #c77dff;
+            margin-top: 0;
+            border-bottom: 1px solid #2d3748;
+            padding-bottom: 8px;
+        }
+
+        .list-item {
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid #2d3748;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-primary {
+            background: #9d4edd;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-primary:hover {
+            background: #c77dff;
+        }
+
+        .btn-delete {
+            color: #e53e3e;
+            cursor: pointer;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        input {
+            width: 100%;
+            background: #11151c;
+            border: 1px solid #2d3748;
+            color: #fff;
+            padding: 8px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+        }
+    
+        /* In-Page Dialog Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(4px);
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+        .modal-content {
+            background: #181d26;
+            border: 1px solid #9d4edd;
+            border-radius: 8px;
+            padding: 20px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.8), 0 0 15px rgba(157,78,221,0.25);
+            animation: fadeIn 0.15s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .btn-dialog-secondary {
+            background: #2d3748;
+            color: #e2e8f0;
+            border: 1px solid #4a5568;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            min-height: 38px;
+            touch-action: manipulation;
+        }
+        .btn-dialog-danger {
+            background: #e53e3e;
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            min-height: 38px;
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body>
+    <h1>UFotW: GM Control Panel</h1>
+
+    <div class="nav-links">
+        <a href="/">&larr; Dashboard</a>
+        <a href="/ufotw/tabletop">Tabletop</a>
+        <a href="/ufotw/select-map">Select Map</a>
+    </div>
+
+    <div class="container">
+        <!-- Countdown Clocks Panel -->
+        <div class="panel">
+            <h2>Countdown Clocks</h2>
+            <div id="clocks-list"></div>
+
+            <h3 style="margin-top:20px; font-size:1em; color:#a0aec0;">Add New Clock</h3>
+            <input type="text" id="new-clock-name" placeholder="Clock Name (e.g. Vampires Strike Back)">
+            <button class="btn-primary" onclick="createClock()">Create Clock (6-Segment)</button>
+        </div>
+
+        <!-- Characters Overview Panel -->
+        <div class="panel">
+            <h2>Active Protagonists</h2>
+            <div id="chars-list"></div>
+        </div>
+    </div>
+
+    <script>
+        async function loadClocks() {
+            try {
+                const res = await fetch('/api/ufotw/clocks');
+                const clocks = await res.json();
+                const container = document.getElementById('clocks-list');
+                container.innerHTML = '';
+                if (clocks.length === 0) {
+                    container.innerHTML = '<div style="color:#a0aec0; font-style:italic;">No countdown clocks active.</div>';
+                    return;
+                }
+                clocks.forEach(k => {
+                    const div = document.createElement('div');
+                    div.className = 'list-item';
+                    div.innerHTML = `
+                        <div>
+                            <strong>${k.name}</strong>
+                            <div style="font-size:0.85em; color:#a0aec0;">Filled: ${k.filled}/6</div>
+                        </div>
+                        <div>
+                            <button class="btn-primary" style="padding:4px 8px; font-size:0.8em;" onclick="adjustClock(${k.id}, ${k.filled}, 1)">+1</button>
+                            <button class="btn-primary" style="padding:4px 8px; font-size:0.8em;" onclick="adjustClock(${k.id}, ${k.filled}, -1)">-1</button>
+                            <span class="btn-delete" onclick="deleteClock(${k.id})">&times;</span>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadCharacters() {
+            try {
+                const res = await fetch('/ufotw/characters');
+                const chars = await res.json();
+                const container = document.getElementById('chars-list');
+                container.innerHTML = '';
+                if (chars.length === 0) {
+                    container.innerHTML = '<div style="color:#a0aec0; font-style:italic;">No characters created yet.</div>';
+                    return;
+                }
+                chars.forEach(c => {
+                    const div = document.createElement('div');
+                    div.className = 'list-item';
+                    div.innerHTML = `
+                        <div>
+                            <a href="/static/ufotw/ufotw_sheet.html?id=${c.id}" style="color:#c77dff; text-decoration:none; font-weight:bold;">
+                                ${c.name} <span style="font-size:0.85em; color:#a0aec0;">(${c.playbook})</span>
+                            </a>
+                            <div style="font-size:0.8em; color:#718096; margin-top:3px;">
+                                Stress: ${c.stress}/6 | Wounds: ${c.wounds}/4 | Intel: ${c.intel} | Gear: ${c.gear}
+                            </div>
+                        </div>
+                        <div>
+                            <a href="/static/ufotw/ufotw_sheet.html?id=${c.id}" class="btn-primary" style="text-decoration:none; font-size:0.8em; padding:4px 8px;">Open Sheet</a>
+                            <span class="btn-delete" onclick="deleteChar(${c.id})">DELETE</span>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        async function createClock() {
+            const name = document.getElementById('new-clock-name').value.trim();
+            if (!name) return;
+            await fetch('/api/ufotw/clocks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, filled: 0 })
+            });
+            document.getElementById('new-clock-name').value = '';
+            loadClocks();
+        }
+
+        async function adjustClock(id, current, delta) {
+            const newFilled = Math.max(0, Math.min(6, current + delta));
+            await fetch(`/api/ufotw/clocks/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ filled: newFilled })
+            });
+            loadClocks();
+        }
+
+        let dialogResolver = null;
+        function showConfirmDialog(message, options = {}) {
+            return new Promise((resolve) => {
+                dialogResolver = resolve;
+                const modal = document.getElementById('dialog-modal');
+                document.getElementById('dialog-title').textContent = options.title || 'Confirm Action';
+                document.getElementById('dialog-body').innerHTML = message;
+                const confirmBtn = document.getElementById('dialog-btn-confirm');
+                confirmBtn.textContent = options.confirmText || 'Confirm';
+                modal.style.display = 'flex';
+                confirmBtn.focus();
+            });
+        }
+        function closeDialog(result = false) {
+            const modal = document.getElementById('dialog-modal');
+            if (modal) modal.style.display = 'none';
+            if (dialogResolver) {
+                const res = dialogResolver;
+                dialogResolver = null;
+                res(result);
+            }
+        }
+        window.addEventListener('click', (e) => {
+            if (e.target.id === 'dialog-modal') closeDialog(false);
+        });
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeDialog(false);
+        });
+
+        async function deleteClock(id) {
+            const confirmed = await showConfirmDialog("Are you sure you want to delete this countdown clock?", { title: "Delete Clock", confirmText: "Delete" });
+            if (!confirmed) return;
+            await fetch(`/api/ufotw/clocks/${id}`, { method: 'DELETE' });
+            loadClocks();
+        }
+
+        async function deleteChar(id) {
+            const confirmed = await showConfirmDialog("Are you sure you want to delete this character? This cannot be undone.", { title: "Delete Character", confirmText: "Delete Character" });
+            if (!confirmed) return;
+            await fetch(`/ufotw/characters/${id}`, { method: 'DELETE' });
+            loadCharacters();
+        }
+
+
+        loadClocks();
+        loadCharacters();
+    </script>
+
+    <!-- In-Page Confirm Modal -->
+    <div id="dialog-modal" class="modal">
+        <div class="modal-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #2d3748; padding-bottom:8px; margin-bottom:12px;">
+                <h3 id="dialog-title" style="margin:0; font-family:'Cinzel', serif; color:#c77dff;">Confirm Action</h3>
+                <span id="dialog-close-x" style="cursor:pointer; font-size:1.4em; font-weight:bold; line-height:1;" onclick="closeDialog(false)">&times;</span>
+            </div>
+            <div id="dialog-body" style="font-size:0.95em; color:#cbd5e0; line-height:1.5; margin-bottom:20px;"></div>
+            <div id="dialog-actions" style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" id="dialog-btn-cancel" class="btn-dialog-secondary" onclick="closeDialog(false)">Cancel</button>
+                <button type="button" id="dialog-btn-confirm" class="btn-dialog-danger" onclick="closeDialog(true)">Confirm</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

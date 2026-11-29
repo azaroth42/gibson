@@ -1,0 +1,2 @@
+### I Know This!
+When you need to know a particular piece of information that your character has learnt and is relevant to the current situation, spend an [intel]. You must say how you learnt the information, either in the current episode or from your character's history. If it comes from your history, this can trigger the Connections move. The GM will either answer a question in detail or let you narrate the answer.

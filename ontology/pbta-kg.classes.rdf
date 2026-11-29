@@ -1,0 +1,903 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF
+  xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+  xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+  xmlns:owl="http://www.w3.org/2002/07/owl#"
+  xml:base="http://example.org/pbta-kg/schema#">
+
+
+  <!-- ===================================================================== -->
+  <!-- 1. ROOT &amp; TOP-LEVEL DISJOINT PARTITIONS                               -->
+  <!-- ===================================================================== -->
+
+
+  <rdfs:Class rdf:ID="Entity">
+    <rdfs:label>Entity</rdfs:label>
+  </rdfs:Class>
+
+
+  <!-- Temporal vs. Persistent (disjoint) -->
+  <rdfs:Class rdf:ID="TemporalEntity">
+    <rdfs:subClassOf rdf:resource="#Entity"/>
+    <owl:disjointWith rdf:resource="#PersistentEntity"/>
+    <rdfs:label>TemporalEntity</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="PersistentEntity">
+    <rdfs:subClassOf rdf:resource="#Entity"/>
+    <owl:disjointWith rdf:resource="#TemporalEntity"/>
+    <rdfs:label>PersistentEntity</rdfs:label>
+  </rdfs:Class>
+
+
+  <!-- Fictional vs. RealWorld (disjoint) -->
+  <rdfs:Class rdf:ID="FictionalEntity">
+    <rdfs:subClassOf rdf:resource="#Entity"/>
+    <owl:disjointWith rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>FictionalEntity</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldEntity">
+    <rdfs:subClassOf rdf:resource="#Entity"/>
+    <owl:disjointWith rdf:resource="#FictionalEntity"/>
+    <rdfs:label>RealWorldEntity</rdfs:label>
+  </rdfs:Class>
+
+
+  <!-- ===================================================================== -->
+  <!-- 2. UNDER PERSISTENTENTITY: SUBSTRATE PARTITION (DISJOINT)             -->
+  <!-- ===================================================================== -->
+
+
+  <rdfs:Class rdf:ID="Digital">
+    <rdfs:subClassOf rdf:resource="#PersistentEntity"/>
+    <rdfs:label>Digital</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Physical">
+    <rdfs:subClassOf rdf:resource="#PersistentEntity"/>
+    <rdfs:label>Physical</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Spiritual">
+    <rdfs:subClassOf rdf:resource="#PersistentEntity"/>
+    <rdfs:label>Spiritual</rdfs:label>
+  </rdfs:Class>
+
+
+  <owl:AllDisjointClasses>
+    <owl:members rdf:parseType="Collection">
+      <rdf:Description rdf:about="#Digital"/>
+      <rdf:Description rdf:about="#Physical"/>
+      <rdf:Description rdf:about="#Spiritual"/>
+    </owl:members>
+  </owl:AllDisjointClasses>
+
+
+  <!-- ===================================================================== -->
+  <!-- 3. UNDER PERSISTENTENTITY: FORM / ROLE PARTITION (DISJOINT)           -->
+  <!-- ===================================================================== -->
+
+
+  <rdfs:Class rdf:ID="Object">
+    <rdfs:subClassOf rdf:resource="#PersistentEntity"/>
+    <rdfs:label>Object</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Place">
+    <rdfs:subClassOf rdf:resource="#PersistentEntity"/>
+    <rdfs:label>Place</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Agent">
+    <rdfs:subClassOf rdf:resource="#PersistentEntity"/>
+    <rdfs:label>Agent</rdfs:label>
+  </rdfs:Class>
+
+
+  <owl:AllDisjointClasses>
+    <owl:members rdf:parseType="Collection">
+      <rdf:Description rdf:about="#Object"/>
+      <rdf:Description rdf:about="#Place"/>
+      <rdf:Description rdf:about="#Agent"/>
+    </owl:members>
+  </owl:AllDisjointClasses>
+
+
+  <!-- ===================================================================== -->
+  <!-- 4. FRAME-NEUTRAL &amp; COLLECTION CLASSES UNDER PERSISTENTENTITY          -->
+  <!-- ===================================================================== -->
+
+
+  <rdfs:Class rdf:ID="Concept">
+    <rdfs:subClassOf rdf:resource="#PersistentEntity"/>
+    <rdfs:label>Concept</rdfs:label>
+    <rdfs:comment>Frame-neutral category, type, tag, or universal concept referenced by either reality frame.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Set">
+    <rdfs:subClassOf rdf:resource="#PersistentEntity"/>
+    <rdfs:label>Set</rdfs:label>
+    <rdfs:comment>Homogeneous or heterogeneous collection of entities.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Group">
+    <rdfs:subClassOf rdf:resource="#Agent"/>
+    <rdfs:subClassOf rdf:resource="#Set"/>
+    <rdfs:label>Group</rdfs:label>
+    <rdfs:comment>Set of agents acting as a collective (organization, family, corporation, party).</rdfs:comment>
+  </rdfs:Class>
+
+
+
+
+  <!-- ===================================================================== -->
+  <!-- 4B. PERSISTENT FICTIONAL / REALWORLD INTERSECTIONS (ORM LEAVES)       -->
+  <!-- ===================================================================== -->
+
+
+  <!-- Fictional Persistent Entities -->
+  <rdfs:Class rdf:ID="FictionalPhysicalObject">
+    <rdfs:subClassOf rdf:resource="#Physical"/>
+    <rdfs:subClassOf rdf:resource="#Object"/>
+    <rdfs:subClassOf rdf:resource="#FictionalEntity"/>
+    <rdfs:label>FictionalPhysicalObject</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalPhysicalPlace">
+    <rdfs:subClassOf rdf:resource="#Physical"/>
+    <rdfs:subClassOf rdf:resource="#Place"/>
+    <rdfs:subClassOf rdf:resource="#FictionalEntity"/>
+    <rdfs:label>FictionalPhysicalPlace</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalPhysicalAgent">
+    <rdfs:subClassOf rdf:resource="#Physical"/>
+    <rdfs:subClassOf rdf:resource="#Agent"/>
+    <rdfs:subClassOf rdf:resource="#FictionalEntity"/>
+    <rdfs:label>FictionalPhysicalAgent</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalDigitalObject">
+    <rdfs:subClassOf rdf:resource="#Digital"/>
+    <rdfs:subClassOf rdf:resource="#Object"/>
+    <rdfs:subClassOf rdf:resource="#FictionalEntity"/>
+    <rdfs:label>FictionalDigitalObject</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalDigitalPlace">
+    <rdfs:subClassOf rdf:resource="#Digital"/>
+    <rdfs:subClassOf rdf:resource="#Place"/>
+    <rdfs:subClassOf rdf:resource="#FictionalEntity"/>
+    <rdfs:label>FictionalDigitalPlace</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalDigitalAgent">
+    <rdfs:subClassOf rdf:resource="#Digital"/>
+    <rdfs:subClassOf rdf:resource="#Agent"/>
+    <rdfs:subClassOf rdf:resource="#FictionalEntity"/>
+    <rdfs:label>FictionalDigitalAgent</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalSpiritualObject">
+    <rdfs:subClassOf rdf:resource="#Spiritual"/>
+    <rdfs:subClassOf rdf:resource="#Object"/>
+    <rdfs:subClassOf rdf:resource="#FictionalEntity"/>
+    <rdfs:label>FictionalSpiritualObject</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalSpiritualPlace">
+    <rdfs:subClassOf rdf:resource="#Spiritual"/>
+    <rdfs:subClassOf rdf:resource="#Place"/>
+    <rdfs:subClassOf rdf:resource="#FictionalEntity"/>
+    <rdfs:label>FictionalSpiritualPlace</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalSpiritualAgent">
+    <rdfs:subClassOf rdf:resource="#Spiritual"/>
+    <rdfs:subClassOf rdf:resource="#Agent"/>
+    <rdfs:subClassOf rdf:resource="#FictionalEntity"/>
+    <rdfs:label>FictionalSpiritualAgent</rdfs:label>
+  </rdfs:Class>
+
+
+  <!-- RealWorld Persistent Entities -->
+  <rdfs:Class rdf:ID="RealWorldPhysicalObject">
+    <rdfs:subClassOf rdf:resource="#Physical"/>
+    <rdfs:subClassOf rdf:resource="#Object"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>RealWorldPhysicalObject</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldPhysicalPlace">
+    <rdfs:subClassOf rdf:resource="#Physical"/>
+    <rdfs:subClassOf rdf:resource="#Place"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>RealWorldPhysicalPlace</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldPhysicalAgent">
+    <rdfs:subClassOf rdf:resource="#Physical"/>
+    <rdfs:subClassOf rdf:resource="#Agent"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>RealWorldPhysicalAgent</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldDigitalObject">
+    <rdfs:subClassOf rdf:resource="#Digital"/>
+    <rdfs:subClassOf rdf:resource="#Object"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>RealWorldDigitalObject</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldDigitalPlace">
+    <rdfs:subClassOf rdf:resource="#Digital"/>
+    <rdfs:subClassOf rdf:resource="#Place"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>RealWorldDigitalPlace</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldDigitalAgent">
+    <rdfs:subClassOf rdf:resource="#Digital"/>
+    <rdfs:subClassOf rdf:resource="#Agent"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>RealWorldDigitalAgent</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldSpiritualObject">
+    <rdfs:subClassOf rdf:resource="#Spiritual"/>
+    <rdfs:subClassOf rdf:resource="#Object"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>RealWorldSpiritualObject</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldSpiritualPlace">
+    <rdfs:subClassOf rdf:resource="#Spiritual"/>
+    <rdfs:subClassOf rdf:resource="#Place"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>RealWorldSpiritualPlace</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldSpiritualAgent">
+    <rdfs:subClassOf rdf:resource="#Spiritual"/>
+    <rdfs:subClassOf rdf:resource="#Agent"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>RealWorldSpiritualAgent</rdfs:label>
+  </rdfs:Class>
+
+
+  <!-- Collections &amp; Groups (substrate-free) -->
+  <rdfs:Class rdf:ID="FictionalSet">
+    <rdfs:subClassOf rdf:resource="#Set"/>
+    <rdfs:subClassOf rdf:resource="#FictionalEntity"/>
+    <rdfs:label>FictionalSet</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldSet">
+    <rdfs:subClassOf rdf:resource="#Set"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>RealWorldSet</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalGroup">
+    <rdfs:subClassOf rdf:resource="#Group"/>
+    <rdfs:subClassOf rdf:resource="#FictionalSet"/>
+    <rdfs:label>FictionalGroup</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldGroup">
+    <rdfs:subClassOf rdf:resource="#Group"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldSet"/>
+    <rdfs:label>RealWorldGroup</rdfs:label>
+  </rdfs:Class>
+
+
+  <!-- ===================================================================== -->
+  <!-- 5. UNDER TEMPORALENTITY: PERIOD, STATE, EVENT, ACTIVITY, ASSERTION    -->
+  <!-- ===================================================================== -->
+
+
+  <rdfs:Class rdf:ID="Period">
+    <rdfs:subClassOf rdf:resource="#TemporalEntity"/>
+    <rdfs:label>Period</rdfs:label>
+    <rdfs:comment>A time frame or era (e.g., the Second Age of Middle-earth, the Cretaceous).</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="State">
+    <rdfs:subClassOf rdf:resource="#Period"/>
+    <rdfs:label>State</rdfs:label>
+    <rdfs:comment>A time-bounded condition holding on an entity (e.g., a box being open).</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="DirectedState">
+    <rdfs:subClassOf rdf:resource="#State"/>
+    <rdfs:label>DirectedState</rdfs:label>
+    <rdfs:comment>A time-bounded state directed from one entity to another (e.g., Person A loving Person B, or an agent&apos;s Goal or Plan).</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="NumericState">
+    <rdfs:subClassOf rdf:resource="#State"/>
+    <rdfs:label>NumericState</rdfs:label>
+    <rdfs:comment>A time-bounded quantitative or numeric state (e.g., statistics, tracks, clocks, or measured quantities).</rdfs:comment>
+  </rdfs:Class>
+
+
+
+
+  <rdfs:Class rdf:ID="Event">
+
+
+    <rdfs:subClassOf rdf:resource="#Period"/>
+
+
+    <rdfs:label>Event</rdfs:label>
+    <rdfs:comment>Something that happens; does not require an agent (e.g., an earthquake).</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Activity">
+    <rdfs:subClassOf rdf:resource="#Event"/>
+    <rdfs:label>Activity</rdfs:label>
+    <rdfs:comment>An event carried out by an agent (has a &apos;who&apos;, e.g., writing a book).</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Assertion">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Assertion</rdfs:label>
+    <rdfs:comment>An activity in which an agent asserts a claim, belief, or state.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Creation">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Creation</rdfs:label>
+    <rdfs:comment>Bringing any entity into existence.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Modification">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Modification</rdfs:label>
+    <rdfs:comment>Altering an existing entity.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Destruction">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Destruction</rdfs:label>
+    <rdfs:comment>Ending the existence of an entity.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Encounter">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Encounter</rdfs:label>
+    <rdfs:comment>An agent coming into contact with or discovering an entity.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Movement">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Movement</rdfs:label>
+    <rdfs:comment>Relocating an entity X from place A to place B.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Transfer">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Transfer</rdfs:label>
+    <rdfs:comment>Transferring possession or ownership of an entity, potentially from one agent to another (or to/from no one).</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Learning">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Learning</rdfs:label>
+    <rdfs:comment>An agent coming to know a Concept or an Assertion.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Interaction">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Interaction</rdfs:label>
+    <rdfs:comment>Communicative or social exchange between agents (talking, emailing, etc.).</rdfs:comment>
+  </rdfs:Class>
+  
+  <rdfs:Class rdf:ID="Use">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Use</rdfs:label>
+    <rdfs:comment>Using or activating an entity such as an object, tool, spell, or resource.</rdfs:comment>
+  </rdfs:Class>
+  
+  <rdfs:Class rdf:ID="Conflict">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Conflict</rdfs:label>
+    <rdfs:comment>A hostile, violent, or adversarial engagement between agents.</rdfs:comment>
+  </rdfs:Class>
+  
+  <rdfs:Class rdf:ID="Transformation">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Transformation</rdfs:label>
+    <rdfs:comment>Changing an entity into a fundamentally different kind or form.</rdfs:comment>
+  </rdfs:Class>
+  
+  <rdfs:Class rdf:ID="Utterance">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Utterance</rdfs:label>
+    <rdfs:comment>A spoken or written statement produced by an agent (e.g., a dialogue turn in a transcript or in-fiction speech).</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Observation">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Observation</rdfs:label>
+    <rdfs:comment>An agent perceiving or witnessing an entity, state, or event.</rdfs:comment>
+  </rdfs:Class>
+
+
+
+
+  <rdfs:Class rdf:ID="Adding">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Adding</rdfs:label>
+    <rdfs:comment>Adding an entity to a Set (including an agent joining a Group).</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Removing">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:label>Removing</rdfs:label>
+    <rdfs:comment>Removing an entity from a Set (including an agent leaving a Group).</rdfs:comment>
+  </rdfs:Class>
+
+
+  <!-- ===================================================================== -->
+  <!-- 6. TEMPORAL FICTIONAL / REALWORLD INTERSECTIONS                       -->
+  <!-- ===================================================================== -->
+
+
+  <rdfs:Class rdf:ID="FictionalPeriod">
+    <rdfs:subClassOf rdf:resource="#Period"/>
+    <rdfs:subClassOf rdf:resource="#FictionalEntity"/>
+    <rdfs:label>FictionalPeriod</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldPeriod">
+    <rdfs:subClassOf rdf:resource="#Period"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>RealWorldPeriod</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalState">
+    <rdfs:subClassOf rdf:resource="#State"/>
+    <rdfs:subClassOf rdf:resource="#FictionalPeriod"/>
+    <rdfs:label>FictionalState</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldState">
+    <rdfs:subClassOf rdf:resource="#State"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldPeriod"/>
+    <rdfs:label>RealWorldState</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalDirectedState">
+    <rdfs:subClassOf rdf:resource="#DirectedState"/>
+    <rdfs:subClassOf rdf:resource="#FictionalState"/>
+    <rdfs:label>FictionalDirectedState</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldDirectedState">
+    <rdfs:subClassOf rdf:resource="#DirectedState"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldState"/>
+    <rdfs:label>RealWorldDirectedState</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalNumericState">
+    <rdfs:subClassOf rdf:resource="#NumericState"/>
+    <rdfs:subClassOf rdf:resource="#FictionalState"/>
+    <rdfs:label>FictionalNumericState</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldNumericState">
+    <rdfs:subClassOf rdf:resource="#NumericState"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldState"/>
+    <rdfs:label>RealWorldNumericState</rdfs:label>
+    <rdfs:comment>Real-world quantitative game state covering character statistics, tracks (HP, Harm, XP, Hold), and countdown clocks.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalEvent">
+    <rdfs:subClassOf rdf:resource="#Event"/>
+
+
+<rdfs:subClassOf rdf:resource="#FictionalPeriod"/>
+    <rdfs:label>FictionalEvent</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldEvent">
+    <rdfs:subClassOf rdf:resource="#Event"/>
+
+
+<rdfs:subClassOf rdf:resource="#RealWorldPeriod"/>
+    <rdfs:label>RealWorldEvent</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalActivity">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:subClassOf rdf:resource="#FictionalEvent"/>
+    <rdfs:label>FictionalActivity</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldActivity">
+    <rdfs:subClassOf rdf:resource="#Activity"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEvent"/>
+    <rdfs:label>RealWorldActivity</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="GameActivity">
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>GameActivity</rdfs:label>
+    <rdfs:comment>Real-world play activity; Game, Season, Episode, and Scene are Concept-typed categories of GameActivity.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Action">
+    <rdfs:subClassOf rdf:resource="#GameActivity"/>
+    <rdfs:label>Action</rdfs:label>
+    <rdfs:comment>A discrete player or GM play beat that can trigger a PbtA Move.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Roll">
+    <rdfs:subClassOf rdf:resource="#GameActivity"/>
+    <rdfs:label>Roll</rdfs:label>
+
+
+    <rdfs:comment>A mechanical dice resolution (nested under an Action via part_of) producing a RealWorldNumericState result.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalAssertion">
+    <rdfs:subClassOf rdf:resource="#Assertion"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalAssertion</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldAssertion">
+    <rdfs:subClassOf rdf:resource="#Assertion"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldAssertion</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalCreation">
+    <rdfs:subClassOf rdf:resource="#Creation"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalCreation</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldCreation">
+    <rdfs:subClassOf rdf:resource="#Creation"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldCreation</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalModification">
+    <rdfs:subClassOf rdf:resource="#Modification"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalModification</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldModification">
+    <rdfs:subClassOf rdf:resource="#Modification"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldModification</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalDestruction">
+    <rdfs:subClassOf rdf:resource="#Destruction"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalDestruction</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldDestruction">
+    <rdfs:subClassOf rdf:resource="#Destruction"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldDestruction</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalEncounter">
+    <rdfs:subClassOf rdf:resource="#Encounter"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalEncounter</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldEncounter">
+    <rdfs:subClassOf rdf:resource="#Encounter"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldEncounter</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalMovement">
+    <rdfs:subClassOf rdf:resource="#Movement"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalMovement</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldMovement">
+    <rdfs:subClassOf rdf:resource="#Movement"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldMovement</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalTransfer">
+    <rdfs:subClassOf rdf:resource="#Transfer"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalTransfer</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldTransfer">
+    <rdfs:subClassOf rdf:resource="#Transfer"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldTransfer</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalLearning">
+    <rdfs:subClassOf rdf:resource="#Learning"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalLearning</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldLearning">
+    <rdfs:subClassOf rdf:resource="#Learning"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldLearning</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalInteraction">
+    <rdfs:subClassOf rdf:resource="#Interaction"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalInteraction</rdfs:label>
+  </rdfs:Class>
+  
+  <rdfs:Class rdf:ID="RealWorldInteraction">
+    <rdfs:subClassOf rdf:resource="#Interaction"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldInteraction</rdfs:label>
+  </rdfs:Class>
+  
+  <rdfs:Class rdf:ID="FictionalUse">
+    <rdfs:subClassOf rdf:resource="#Use"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalUse</rdfs:label>
+  </rdfs:Class>
+  
+  <rdfs:Class rdf:ID="RealWorldUse">
+    <rdfs:subClassOf rdf:resource="#Use"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldUse</rdfs:label>
+  </rdfs:Class>
+  
+  <rdfs:Class rdf:ID="FictionalConflict">
+    <rdfs:subClassOf rdf:resource="#Conflict"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalConflict</rdfs:label>
+  </rdfs:Class>
+  
+  <rdfs:Class rdf:ID="RealWorldConflict">
+    <rdfs:subClassOf rdf:resource="#Conflict"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldConflict</rdfs:label>
+  </rdfs:Class>
+  
+  <rdfs:Class rdf:ID="FictionalTransformation">
+    <rdfs:subClassOf rdf:resource="#Transformation"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalTransformation</rdfs:label>
+  </rdfs:Class>
+  
+  <rdfs:Class rdf:ID="RealWorldTransformation">
+    <rdfs:subClassOf rdf:resource="#Transformation"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldTransformation</rdfs:label>
+  </rdfs:Class>
+  
+  <rdfs:Class rdf:ID="FictionalUtterance">
+    <rdfs:subClassOf rdf:resource="#Utterance"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalUtterance</rdfs:label>
+  </rdfs:Class>
+  
+  <rdfs:Class rdf:ID="RealWorldUtterance">
+    <rdfs:subClassOf rdf:resource="#Utterance"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldUtterance</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalObservation">
+    <rdfs:subClassOf rdf:resource="#Observation"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalObservation</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldObservation">
+    <rdfs:subClassOf rdf:resource="#Observation"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldObservation</rdfs:label>
+  </rdfs:Class>
+
+
+
+
+  <rdfs:Class rdf:ID="FictionalAdding">
+    <rdfs:subClassOf rdf:resource="#Adding"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalAdding</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldAdding">
+    <rdfs:subClassOf rdf:resource="#Adding"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldAdding</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="FictionalRemoving">
+    <rdfs:subClassOf rdf:resource="#Removing"/>
+    <rdfs:subClassOf rdf:resource="#FictionalActivity"/>
+    <rdfs:label>FictionalRemoving</rdfs:label>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="RealWorldRemoving">
+    <rdfs:subClassOf rdf:resource="#Removing"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldActivity"/>
+    <rdfs:label>RealWorldRemoving</rdfs:label>
+  </rdfs:Class>
+
+
+  <!-- ===================================================================== -->
+  <!-- 7. GAME SYSTEM &amp; GM CONSTRUCTS                                        -->
+  <!-- ===================================================================== -->
+
+
+  <rdfs:Class rdf:ID="Rule">
+    <rdfs:subClassOf rdf:resource="#Concept"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>Rule</rdfs:label>
+    <rdfs:comment>A game rule or mechanical procedure.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="GameSystem">
+    <rdfs:subClassOf rdf:resource="#Set"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>GameSystem</rdfs:label>
+    <rdfs:comment>A set of Rules constituting an RPG system (e.g., Dungeon World, The Sprawl, UFotW).</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Move">
+    <rdfs:subClassOf rdf:resource="#Rule"/>
+    <rdfs:label>Move</rdfs:label>
+    <rdfs:comment>A triggered PbtA mechanical move (player move or GM move).</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Playbook">
+    <rdfs:subClassOf rdf:resource="#Rule"/>
+    <rdfs:subClassOf rdf:resource="#Set"/>
+    <rdfs:label>Playbook</rdfs:label>
+    <rdfs:comment>A character archetype rule construct grouping a set of playbook rules and moves.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Front">
+    <rdfs:subClassOf rdf:resource="#Set"/>
+    <rdfs:subClassOf rdf:resource="#RealWorldEntity"/>
+    <rdfs:label>Front</rdfs:label>
+    <rdfs:comment>A GM-side abstraction over a set of in-game threats, monsters, events, and stakes.</rdfs:comment>
+  </rdfs:Class>
+
+
+  <!-- ===================================================================== -->
+  <!-- 8. UTILITY CLASSES                                                    -->
+  <!-- ===================================================================== -->
+
+
+  <rdfs:Class rdf:ID="Content">
+    <rdfs:subClassOf rdf:resource="#Entity"/>
+    <rdfs:label>Content</rdfs:label>
+    <rdfs:comment>Abstract utility class for textual or linguistic content objects (names, identifiers, notes).</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Name">
+    <rdfs:subClassOf rdf:resource="#Content"/>
+    <rdfs:label>Name</rdfs:label>
+    <rdfs:comment>A name or appellation for an entity, typed by Concept (e.g., legal name, alias, title, handle).</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Identifier">
+    <rdfs:subClassOf rdf:resource="#Content"/>
+    <rdfs:label>Identifier</rdfs:label>
+    <rdfs:comment>An identifying code, URI, or reference string for an entity (mostly real-world, but not always).</rdfs:comment>
+  </rdfs:Class>
+
+
+  <rdfs:Class rdf:ID="Note">
+    <rdfs:subClassOf rdf:resource="#Content"/>
+    <rdfs:label>Note</rdfs:label>
+    <rdfs:comment>A short textual statement about an entity such as a description, biography, or annotation.</rdfs:comment>
+  </rdfs:Class>
+
+
+
+
+  <rdfs:Class rdf:ID="Timespan">
+    <rdfs:subClassOf rdf:resource="#Entity"/>
+    <rdfs:label>Timespan</rdfs:label>
+    <rdfs:comment>A structured temporal extent capturing earliest_start, latest_start, earliest_end, latest_end, duration, and calendar.</rdfs:comment>
+  </rdfs:Class>
+</rdf:RDF>

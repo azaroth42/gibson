@@ -1,3 +1,4 @@
+import json
 from fastapi import FastAPI, WebSocket, Request, HTTPException, WebSocketDisconnect, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, FileResponse
@@ -11,10 +12,22 @@ from hypercorn.asyncio import serve
 from hypercorn.config import Config
 import asyncio
 import tempfile
-from parakeet_mlx import from_pretrained
+import concurrent.futures
+from gibson.asr import (
+    load_asr_model,
+    resolve_model_name,
+    AVAILABLE_MODELS_METADATA,
+    SUPPORTED_MODELS,
+    VibeVoiceASR,
+    VibeVoiceResult,
+    Qwen3ASR,
+    Qwen3Result,
+    from_pretrained,
+)
 
-from db import init_db, get_db_pool
-from models import *
+from gibson.db import init_db, get_db_pool
+from gibson.models import *
+from gibson.tunnel import connect_ngrok
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -23,15 +36,61 @@ async def lifespan(app: FastAPI):
     app.state.pool = await get_db_pool()
     app.state.tabletop_connections = []
     app.state.dw_tabletop_connections = []
+    app.state.ufotw_tabletop_connections = []
+    app.state.asr_executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
     
-    # Load parakeet-mlx ASR model
-    print("Loading parakeet-mlx ASR model...")
-    app.state.asr_model = from_pretrained('mlx-community/parakeet-tdt-0.6b-v2')
-    print("ASR model loaded successfully")
+    # Load configured ASR model (configured via ASR_MODEL env var)
+    asr_model_name = resolve_model_name(os.getenv("ASR_MODEL"))
+    print(f"Loading ASR model ({asr_model_name})...")
+    try:
+        app.state.asr_model = load_asr_model(asr_model_name)
+        app.state.asr_model_name = asr_model_name
+        app.state.asr_models = {asr_model_name: app.state.asr_model}
+        print(f"ASR model '{asr_model_name}' loaded successfully")
+    except Exception as e:
+        print(f"Warning: Could not initialize ASR model '{asr_model_name}': {e}")
+        app.state.asr_model = None
+        app.state.asr_model_name = None
+        app.state.asr_models = {}
     
     yield
     # Shutdown
+    if hasattr(app.state, "asr_executor") and app.state.asr_executor:
+        app.state.asr_executor.shutdown(wait=False)
     await app.state.pool.close()
+
+async def run_asr_transcribe(model, path: str):
+    """
+    Offload synchronous ASR transcription to a dedicated worker thread,
+    preventing MLX neural network inference from blocking the asyncio event loop.
+    """
+    executor = getattr(app.state, "asr_executor", None)
+    if executor is not None:
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(executor, model.transcribe, path)
+    return await asyncio.to_thread(model.transcribe, path)
+
+def get_or_load_asr_model(app: FastAPI, model_name: Optional[str] = None):
+    """
+    Get or dynamically load an ASR model by name or identifier.
+    Caches loaded models in app.state.asr_models.
+    """
+    if not hasattr(app.state, "asr_models"):
+        app.state.asr_models = {}
+
+    if not model_name:
+        return getattr(app.state, "asr_model", None)
+
+    canonical = resolve_model_name(model_name)
+    if canonical == getattr(app.state, "asr_model_name", None) and getattr(app.state, "asr_model", None) is not None:
+        return app.state.asr_model
+
+    if canonical in app.state.asr_models:
+        return app.state.asr_models[canonical]
+
+    model = load_asr_model(canonical)
+    app.state.asr_models[canonical] = model
+    return model
 
 async def broadcast_tabletop(app, message: dict):
     for connection in app.state.tabletop_connections:
@@ -47,6 +106,13 @@ async def broadcast_dw_tabletop(app, message: dict):
         except Exception as e:
             print(f"Error broadcasting to DW tabletop: {e}")
 
+async def broadcast_ufotw_tabletop(app, message: dict):
+    for connection in getattr(app.state, "ufotw_tabletop_connections", []):
+        try:
+            await connection.send_json(message)
+        except Exception as e:
+            print(f"Error broadcasting to UFotW tabletop: {e}")
+
 app = FastAPI(lifespan=lifespan)
 
 # Add CORS middleware to allow WebSocket connections from any origin
@@ -58,13 +124,26 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+class CompatibleJinja2Templates(Jinja2Templates):
+    """
+    Jinja2Templates wrapper supporting both Starlette >=0.35 syntax
+    (request, name, context) and legacy syntax (name, context={"request": request}).
+    """
+    def TemplateResponse(self, *args, **kwargs):
+        if len(args) >= 1 and isinstance(args[0], str):
+            name = args[0]
+            context = args[1] if len(args) > 1 else kwargs.pop("context", {})
+            request = kwargs.pop("request", None) or (context.get("request") if isinstance(context, dict) else None)
+            return super().TemplateResponse(request=request, name=name, context=context, **kwargs)
+        return super().TemplateResponse(*args, **kwargs)
+
 # Mount static files
 app.mount("/static", StaticFiles(directory="static"), name="static")
-templates = Jinja2Templates(directory="static")
+templates = CompatibleJinja2Templates(directory="static")
 
 @app.get("/", response_class=HTMLResponse)
 async def read_root(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="index.html")
 
 
 ### Websocket endpoints
@@ -79,7 +158,8 @@ async def websocket_tabletop(websocket: WebSocket):
             # Just keep connection open, maybe handle pings
             await websocket.receive_text()
     except WebSocketDisconnect:
-        app.state.tabletop_connections.remove(websocket)
+        if websocket in app.state.tabletop_connections:
+            app.state.tabletop_connections.remove(websocket)
     except Exception as e:
         print(f"Tabletop WS Error: {e}")
         if websocket in app.state.tabletop_connections:
@@ -94,18 +174,36 @@ async def websocket_dw_tabletop(websocket: WebSocket):
             # Just keep connection open
             await websocket.receive_text()
     except WebSocketDisconnect:
-        app.state.dw_tabletop_connections.remove(websocket)
+        if websocket in app.state.dw_tabletop_connections:
+            app.state.dw_tabletop_connections.remove(websocket)
     except Exception as e:
         print(f"DW Tabletop WS Error: {e}")
         if websocket in app.state.dw_tabletop_connections:
             app.state.dw_tabletop_connections.remove(websocket)
-            app.state.tabletop_connections.remove(websocket)
+
+@app.websocket("/ws/ufotw/tabletop")
+async def websocket_ufotw_tabletop(websocket: WebSocket):
+    await websocket.accept()
+    if not hasattr(app.state, "ufotw_tabletop_connections"):
+        app.state.ufotw_tabletop_connections = []
+    app.state.ufotw_tabletop_connections.append(websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        if websocket in app.state.ufotw_tabletop_connections:
+            app.state.ufotw_tabletop_connections.remove(websocket)
+    except Exception as e:
+        print(f"UFotW Tabletop WS Error: {e}")
+        if websocket in app.state.ufotw_tabletop_connections:
+            app.state.ufotw_tabletop_connections.remove(websocket)
 
 @app.websocket("/ws/audio/{char_id}")
-async def websocket_audio_stream(websocket: WebSocket, char_id: int):
+async def websocket_audio_stream(websocket: WebSocket, char_id: int, model: Optional[str] = None):
     """
     WebSocket endpoint for continuous audio streaming with wake word detection.
     State machine: LISTENING -> WAKE_WORD_DETECTED -> COMMAND_MODE -> LISTENING
+    Supports optional ?model= parameter to override ASR model.
     """
     await websocket.accept()
     pool = app.state.pool
@@ -126,9 +224,11 @@ async def websocket_audio_stream(websocket: WebSocket, char_id: int):
                 temp_path = temp_audio.name
             
             try:
-                # Transcribe audio chunk
-                model = app.state.asr_model
-                result = model.transcribe(temp_path)
+                # Transcribe audio chunk (offloaded to thread)
+                selected_model = get_or_load_asr_model(app, model) if model else app.state.asr_model
+                if selected_model is None:
+                    raise RuntimeError("ASR model is not initialized or loaded.")
+                result = await run_asr_transcribe(selected_model, temp_path)
                 text = result.text.strip().lower()
                 
                 print(f"[Audio Stream {char_id}] State: {state}, Transcribed: '{text}'")
@@ -155,21 +255,18 @@ async def websocket_audio_stream(websocket: WebSocket, char_id: int):
                         # Normalize the text
                         text = text.lower().strip()
                         
-                        # Fix kiwi accint
-                        text = text.replace("tin", "ten")
-                        text = text.replace("sit", "set")
+                        # Fix accent phonetic quirks with word boundaries
+                        text = re.sub(r'\btin\b', 'ten', text)
+                        text = re.sub(r'\bsit\b', 'set', text)
 
-                        # replace words with numbers
-                        text = text.replace("one", "1")
-                        text = text.replace("two", "2")
-                        text = text.replace("three", "3")
-                        text = text.replace("four", "4")
-                        text = text.replace("five", "5")
-                        text = text.replace("six", "6")
-                        text = text.replace("seven", "7")
-                        text = text.replace("eight", "8")
-                        text = text.replace("nine", "9")
-                        text = text.replace("ten", "10")
+                        # Replace number words with digits using word boundaries
+                        num_words = {
+                            'zero': '0', 'one': '1', 'two': '2', 'three': '3',
+                            'four': '4', 'five': '5', 'six': '6', 'seven': '7',
+                            'eight': '8', 'nine': '9', 'ten': '10', 'twenty': '20'
+                        }
+                        for word, digit in num_words.items():
+                            text = re.sub(rf'\b{word}\b', digit, text)
 
                         await websocket.send_json({
                             "type": "command_received",
@@ -278,10 +375,16 @@ async def websocket_endpoint(websocket: WebSocket, char_id: int):
                         
                         if exists_row:
                             # Remove
+                            cost = await pool.fetchval("SELECT cost FROM ability_nodes WHERE id = $1", node_id)
                             await pool.execute(
                                 "DELETE FROM character_advances WHERE id = $1", 
                                 exists_row['id']
                             )
+                            async with pool.acquire() as conn:
+                                await conn.execute(
+                                    "UPDATE characters SET points_used = GREATEST(0, points_used - $1) WHERE id = $2",
+                                    cost or 0, char_id
+                                )
                             # Maybe fetch name for response
                             response = f"Removed advance (ID: {node_id})"
                         else:
@@ -489,12 +592,15 @@ async def create_dw_character(char: DWCharacterCreate):
             
         return await get_dw_character_internal(conn, char_id)
 
-@app.delete("/dw/characters/{char_id}")
+@app.delete("/dw/characters/{char_id}", status_code=204)
 async def delete_dw_character(char_id: int):
     pool = app.state.pool
     async with pool.acquire() as conn:
-        await conn.execute("DELETE FROM dw_characters WHERE id = $1", char_id)
-    return {"status": "success"}
+        row = await conn.fetchrow("DELETE FROM dw_characters WHERE id = $1 RETURNING id", char_id)
+        if not row:
+            raise HTTPException(status_code=404, detail="Character not found")
+    await broadcast_dw_tabletop(app, {"type": "character_delete", "payload": {"id": char_id}})
+    return None
 
 
 @app.get("/dw/characters", response_model=List[DWCharacter])
@@ -564,8 +670,8 @@ async def update_dw_item(char_id: int, item_id: int, item: DWItemUpdate):
     update_data = item.model_dump(exclude_unset=True)
     
     if not update_data:
-         return await get_dw_character_internal(pool, char_id) # Should theoretically be conn but helper takes conn.
-         # Actually we need a connection here.
+        async with pool.acquire() as conn:
+            return await get_dw_character_internal(conn, char_id)
          
     set_clauses = []
     values = []
@@ -713,6 +819,379 @@ async def get_dw_character_internal(conn, char_id: int) -> DWCharacter:
 
 
 
+
+# ==========================================
+# UFotW: Urban Fiction of the Week Routes
+# ==========================================
+
+UFOTW_CHARACTER_SELECT_QUERY = """
+    SELECT 
+        c.*,
+        COALESCE((
+            SELECT jsonb_agg(jsonb_build_object(
+                'id', rm.id,
+                'key', rm.key,
+                'name', rm.name,
+                'description', rm.description,
+                'stat', rm.stat,
+                'type', rm.type
+            ) ORDER BY rm.name ASC)
+            FROM ufotw_character_moves cm
+            JOIN ufotw_reference_moves rm ON cm.move_id = rm.id
+            WHERE cm.character_id = c.id
+        ), '[]'::jsonb) AS moves,
+        COALESCE((
+            SELECT jsonb_agg(jsonb_build_object(
+                'id', co.id,
+                'name', co.name,
+                'description', co.description,
+                'timestamp', EXTRACT(EPOCH FROM co.added_at)::int
+            ) ORDER BY co.added_at ASC, co.id ASC)
+            FROM ufotw_contacts co
+            WHERE co.character_id = c.id
+        ), '[]'::jsonb) AS contacts,
+        COALESCE((
+            SELECT jsonb_agg(jsonb_build_object(
+                'id', it.id,
+                'name', it.name,
+                'description', it.description,
+                'tags', to_jsonb(COALESCE(it.tags, ARRAY[]::text[])),
+                'qty', it.qty
+            ) ORDER BY it.name ASC)
+            FROM ufotw_items it
+            WHERE it.character_id = c.id
+        ), '[]'::jsonb) AS items,
+        COALESCE((
+            SELECT jsonb_agg(jsonb_build_object(
+                'id', n.id,
+                'title', n.title,
+                'description', n.description,
+                'timestamp', EXTRACT(EPOCH FROM n.added_at)::int
+            ) ORDER BY n.added_at ASC, n.id ASC)
+            FROM ufotw_notes n
+            WHERE n.character_id = c.id
+        ), '[]'::jsonb) AS notes
+    FROM ufotw_characters c
+"""
+
+def _row_to_ufotw_character(row) -> UFotWCharacter:
+    data = dict(row)
+    for field in ('moves', 'contacts', 'items', 'notes'):
+        val = data.get(field)
+        if isinstance(val, str):
+            data[field] = json.loads(val)
+        elif val is None:
+            data[field] = []
+    options_val = data.get('options')
+    if isinstance(options_val, str):
+        data['options'] = json.loads(options_val)
+    elif options_val is None:
+        data['options'] = {}
+    for json_col in ('stress_types', 'wound_types', 'advances'):
+        jv = data.get(json_col)
+        if isinstance(jv, str):
+            data[json_col] = json.loads(jv)
+        elif jv is None:
+            data[json_col] = []
+    return UFotWCharacter(**data)
+
+async def get_ufotw_character_internal(conn, char_id: int) -> UFotWCharacter:
+    row = await conn.fetchrow(f"{UFOTW_CHARACTER_SELECT_QUERY} WHERE c.id = $1", char_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="UFotW Character not found")
+    return _row_to_ufotw_character(row)
+
+@app.get("/ufotw/playbooks")
+async def list_ufotw_playbooks():
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        rows = await conn.fetch("SELECT * FROM ufotw_playbooks ORDER BY id")
+        return [dict(r) for r in rows]
+
+@app.get("/ufotw/playbooks/{playbook_id}")
+async def get_ufotw_playbook(playbook_id: int):
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        pb = await conn.fetchrow("SELECT * FROM ufotw_playbooks WHERE id = $1", playbook_id)
+        if not pb:
+            raise HTTPException(status_code=404, detail="Playbook not found")
+        advances = await conn.fetch("SELECT * FROM ufotw_playbook_advances WHERE playbook_id = $1 ORDER BY season, id", playbook_id)
+        starting_moves = await conn.fetch("SELECT * FROM ufotw_reference_moves WHERE playbook = $1 AND type = 'starting' ORDER BY id", pb['name'])
+        return {
+            **dict(pb),
+            "starting_moves": [dict(m) for m in starting_moves],
+            "advances": [dict(a) for a in advances]
+        }
+
+@app.get("/ufotw/reference-moves", response_model=List[UFotWReferenceMove])
+async def list_ufotw_reference_moves():
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        rows = await conn.fetch("SELECT * FROM ufotw_reference_moves ORDER BY name")
+        return [UFotWReferenceMove(**dict(r)) for r in rows]
+
+@app.post("/ufotw/characters", response_model=UFotWCharacter)
+async def create_ufotw_character(char: UFotWCharacterCreate):
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        options_json = json.dumps(char.options) if char.options else '{}'
+        row = await conn.fetchrow("""
+            INSERT INTO ufotw_characters (name, playbook, look, options, tough, cool, sharp, style, gravity, cohesion,
+                                          playbook_hold, intel, gear, credit, momentum, xp, stress, wounds, critical, kod)
+            VALUES ($1, $2, $3, $4::jsonb, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, FALSE, FALSE)
+            RETURNING id
+        """, char.name, char.playbook, char.look, options_json)
+        char_id = row['id']
+
+        # Populate basic moves + playbook starting moves
+        moves_to_assign = await conn.fetch("""
+            SELECT id FROM ufotw_reference_moves 
+            WHERE type = 'basic' 
+               OR (type = 'starting' AND playbook = $1)
+        """, char.playbook)
+        if moves_to_assign:
+            records = [(char_id, m['id']) for m in moves_to_assign]
+            await conn.executemany(
+                "INSERT INTO ufotw_character_moves (character_id, move_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+                records
+            )
+
+        new_char = await get_ufotw_character_internal(conn, char_id)
+        await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": new_char.model_dump()})
+        return new_char
+
+@app.get("/ufotw/characters", response_model=List[UFotWCharacter])
+async def list_ufotw_characters():
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(f"{UFOTW_CHARACTER_SELECT_QUERY} ORDER BY c.id DESC")
+        return [_row_to_ufotw_character(r) for r in rows]
+
+@app.get("/ufotw/characters/{char_id}", response_model=UFotWCharacter)
+async def get_ufotw_character(char_id: int):
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        return await get_ufotw_character_internal(conn, char_id)
+
+@app.put("/ufotw/characters/{char_id}", response_model=UFotWCharacter)
+async def update_ufotw_character(char_id: int, update: UFotWCharacterUpdate):
+    pool = app.state.pool
+    update_data = update.model_dump(exclude_unset=True)
+    async with pool.acquire() as conn:
+        if update_data:
+            set_clauses = []
+            values = []
+            for i, (key, value) in enumerate(update_data.items(), start=1):
+                if key in ('options', 'stress_types', 'wound_types', 'advances') and (isinstance(value, (dict, list))):
+                    set_clauses.append(f"{key} = ${i}::jsonb")
+                    values.append(json.dumps(value))
+                else:
+                    set_clauses.append(f"{key} = ${i}")
+                    values.append(value)
+            values.append(char_id)
+            query = f"UPDATE ufotw_characters SET {', '.join(set_clauses)} WHERE id = ${len(values)}"
+            result = await conn.execute(query, *values)
+            if result == "UPDATE 0":
+                raise HTTPException(status_code=404, detail="UFotW Character not found")
+
+        updated_char = await get_ufotw_character_internal(conn, char_id)
+        await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": updated_char.model_dump()})
+        return updated_char
+
+@app.delete("/ufotw/characters/{char_id}", status_code=204)
+async def delete_ufotw_character(char_id: int):
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow("DELETE FROM ufotw_characters WHERE id = $1 RETURNING id", char_id)
+        if not row:
+            raise HTTPException(status_code=404, detail="UFotW Character not found")
+    await broadcast_ufotw_tabletop(app, {"type": "character_delete", "payload": {"id": char_id}})
+    return None
+
+# Contacts
+@app.post("/ufotw/characters/{char_id}/contacts", response_model=UFotWCharacter)
+async def add_ufotw_contact(char_id: int, contact: UFotWContactAdd):
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        char_exists = await conn.fetchval("SELECT 1 FROM ufotw_characters WHERE id = $1", char_id)
+        if not char_exists:
+            raise HTTPException(status_code=404, detail="UFotW Character not found")
+        await conn.execute(
+            "INSERT INTO ufotw_contacts (character_id, name, description) VALUES ($1, $2, $3)",
+            char_id, contact.name, contact.description
+        )
+        updated_char = await get_ufotw_character_internal(conn, char_id)
+        await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": updated_char.model_dump()})
+        return updated_char
+
+@app.delete("/ufotw/characters/{char_id}/contacts/{contact_id}", response_model=UFotWCharacter)
+async def delete_ufotw_contact(char_id: int, contact_id: int):
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        res = await conn.execute("DELETE FROM ufotw_contacts WHERE id = $1 AND character_id = $2", contact_id, char_id)
+        if res == "DELETE 0":
+            raise HTTPException(status_code=404, detail="Contact not found")
+        updated_char = await get_ufotw_character_internal(conn, char_id)
+        await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": updated_char.model_dump()})
+        return updated_char
+
+# Gear / Items
+@app.post("/ufotw/characters/{char_id}/items", response_model=UFotWCharacter)
+async def add_ufotw_item(char_id: int, item: UFotWItemAdd):
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        char_exists = await conn.fetchval("SELECT 1 FROM ufotw_characters WHERE id = $1", char_id)
+        if not char_exists:
+            raise HTTPException(status_code=404, detail="UFotW Character not found")
+        await conn.execute(
+            "INSERT INTO ufotw_items (character_id, name, description, tags, qty) VALUES ($1, $2, $3, $4, $5)",
+            char_id, item.name, item.description, item.tags, item.qty
+        )
+        updated_char = await get_ufotw_character_internal(conn, char_id)
+        await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": updated_char.model_dump()})
+        return updated_char
+
+@app.put("/ufotw/characters/{char_id}/items/{item_id}", response_model=UFotWCharacter)
+async def update_ufotw_item(char_id: int, item_id: int, update: UFotWItemUpdate):
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        update_data = update.model_dump(exclude_unset=True)
+        if update_data:
+            set_clauses = []
+            values = []
+            for i, (k, v) in enumerate(update_data.items(), start=1):
+                set_clauses.append(f"{k} = ${i}")
+                values.append(v)
+            values.extend([item_id, char_id])
+            q = f"UPDATE ufotw_items SET {', '.join(set_clauses)} WHERE id = ${len(values)-1} AND character_id = ${len(values)}"
+            res = await conn.execute(q, *values)
+            if res == "UPDATE 0":
+                raise HTTPException(status_code=404, detail="Item not found")
+        updated_char = await get_ufotw_character_internal(conn, char_id)
+        await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": updated_char.model_dump()})
+        return updated_char
+
+@app.delete("/ufotw/characters/{char_id}/items/{item_id}", response_model=UFotWCharacter)
+async def delete_ufotw_item(char_id: int, item_id: int):
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        res = await conn.execute("DELETE FROM ufotw_items WHERE id = $1 AND character_id = $2", item_id, char_id)
+        if res == "DELETE 0":
+            raise HTTPException(status_code=404, detail="Item not found")
+        updated_char = await get_ufotw_character_internal(conn, char_id)
+        await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": updated_char.model_dump()})
+        return updated_char
+
+# Notes
+@app.post("/ufotw/characters/{char_id}/notes", response_model=UFotWCharacter)
+async def add_ufotw_note(char_id: int, note: UFotWNoteAdd):
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        char_exists = await conn.fetchval("SELECT 1 FROM ufotw_characters WHERE id = $1", char_id)
+        if not char_exists:
+            raise HTTPException(status_code=404, detail="UFotW Character not found")
+        await conn.execute(
+            "INSERT INTO ufotw_notes (character_id, title, description) VALUES ($1, $2, $3)",
+            char_id, note.title, note.description
+        )
+        updated_char = await get_ufotw_character_internal(conn, char_id)
+        await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": updated_char.model_dump()})
+        return updated_char
+
+@app.delete("/ufotw/characters/{char_id}/notes/{note_id}", response_model=UFotWCharacter)
+async def delete_ufotw_note(char_id: int, note_id: int):
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        res = await conn.execute("DELETE FROM ufotw_notes WHERE id = $1 AND character_id = $2", note_id, char_id)
+        if res == "DELETE 0":
+            raise HTTPException(status_code=404, detail="Note not found")
+        updated_char = await get_ufotw_character_internal(conn, char_id)
+        await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": updated_char.model_dump()})
+        return updated_char
+
+# Gamestate & Clocks
+@app.get("/api/ufotw/gamestate", response_model=GameState)
+async def get_ufotw_gamestate():
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow("SELECT map_image FROM ufotw_game_state ORDER BY id LIMIT 1")
+        if not row:
+            await conn.execute("INSERT INTO ufotw_game_state (map_image) VALUES (NULL)")
+            return {"map_image": None}
+        return dict(row)
+
+@app.put("/api/ufotw/gamestate", response_model=GameState)
+async def update_ufotw_gamestate(state: GameStateUpdate):
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow("SELECT id FROM ufotw_game_state ORDER BY id LIMIT 1")
+        if not row:
+            await conn.execute("INSERT INTO ufotw_game_state (map_image) VALUES ($1)", state.map_image)
+        else:
+            await conn.execute("UPDATE ufotw_game_state SET map_image = $1 WHERE id = $2", state.map_image, row['id'])
+        res = {"map_image": state.map_image}
+        await broadcast_ufotw_tabletop(app, {"type": "gamestate_update", "payload": res})
+        return res
+
+@app.get("/api/ufotw/clocks", response_model=List[Clock])
+async def list_ufotw_clocks():
+    pool = app.state.pool
+    rows = await pool.fetch("SELECT * FROM ufotw_countdown_clocks ORDER BY id")
+    return [dict(r) for r in rows]
+
+@app.post("/api/ufotw/clocks", response_model=Clock)
+async def create_ufotw_clock(clock: ClockCreate):
+    pool = app.state.pool
+    row = await pool.fetchrow(
+        "INSERT INTO ufotw_countdown_clocks (name, filled, x, y) VALUES ($1, $2, $3, $4) RETURNING *",
+        clock.name, clock.filled, clock.x, clock.y
+    )
+    res = dict(row)
+    await broadcast_ufotw_tabletop(app, {"type": "clock_update", "payload": res})
+    return res
+
+@app.put("/api/ufotw/clocks/{clock_id}", response_model=Clock)
+async def update_ufotw_clock(clock_id: int, clock: ClockUpdate):
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        update_data = clock.model_dump(exclude_unset=True)
+        if not update_data:
+            row = await conn.fetchrow("SELECT * FROM ufotw_countdown_clocks WHERE id = $1", clock_id)
+        else:
+            set_clauses = []
+            values = []
+            for i, (k, v) in enumerate(update_data.items(), start=1):
+                set_clauses.append(f"{k} = ${i}")
+                values.append(v)
+            values.append(clock_id)
+            query = f"UPDATE ufotw_countdown_clocks SET {', '.join(set_clauses)} WHERE id = ${len(values)} RETURNING *"
+            row = await conn.fetchrow(query, *values)
+        if not row:
+            raise HTTPException(status_code=404, detail="Clock not found")
+        res = dict(row)
+        await broadcast_ufotw_tabletop(app, {"type": "clock_update", "payload": res})
+        return res
+
+@app.delete("/api/ufotw/clocks/{clock_id}", status_code=204)
+async def delete_ufotw_clock(clock_id: int):
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        res = await conn.execute("DELETE FROM ufotw_countdown_clocks WHERE id = $1", clock_id)
+        if res == "DELETE 0":
+            raise HTTPException(status_code=404, detail="Clock not found")
+    await broadcast_ufotw_tabletop(app, {"type": "clock_delete", "payload": {"id": clock_id}})
+    return None
+
+# HTML Page routes for UFotW
+@app.get("/ufotw/tabletop", response_class=HTMLResponse)
+async def ufotw_tabletop_page(request: Request):
+    return templates.TemplateResponse(request=request, name="ufotw/ufotw_tabletop.html")
+
+@app.get("/ufotw/select-map", response_class=HTMLResponse)
+async def ufotw_select_map_page(request: Request):
+    return templates.TemplateResponse(request=request, name="ufotw/ufotw_select_map.html")
+
+
 ### The Sprawl character endpoints
 
 @app.post("/characters", response_model=Character)
@@ -767,15 +1246,76 @@ async def create_character(char: CharacterCreate):
         return new_char
 
 
+CHARACTER_SELECT_QUERY = """
+    SELECT 
+        c.*,
+        COALESCE((
+            SELECT jsonb_agg(jsonb_build_object(
+                'id', an.id,
+                'key', an.key,
+                'name', an.name,
+                'description', an.description,
+                'cost', an.cost,
+                'timestamp', EXTRACT(EPOCH FROM ca.added_at)::int
+            ) ORDER BY ca.added_at ASC, an.id ASC)
+            FROM character_advances ca
+            JOIN ability_nodes an ON ca.advance_id = an.id
+            WHERE ca.character_id = c.id
+        ), '[]'::jsonb) AS advances,
+        COALESCE((
+            SELECT jsonb_agg(jsonb_build_object(
+                'id', ci.id,
+                'item_id', ci.item_id,
+                'name', COALESCE(NULLIF(ci.name, ''), i.name),
+                'description', COALESCE(ci.description, i.description),
+                'tags', to_jsonb(COALESCE(i.tags, ARRAY[]::text[]) || COALESCE(ci.tags, ARRAY[]::text[])),
+                'base_tags', to_jsonb(COALESCE(i.tags, ARRAY[]::text[])),
+                'custom_tags', to_jsonb(COALESCE(ci.tags, ARRAY[]::text[])),
+                'type', i.type,
+                'stress', i.stress
+            ) ORDER BY i.name ASC)
+            FROM character_items ci
+            JOIN items i ON ci.item_id = i.id
+            WHERE ci.character_id = c.id
+        ), '[]'::jsonb) AS items,
+        COALESCE((
+            SELECT jsonb_agg(jsonb_build_object(
+                'id', cl.id,
+                'target_name', cl.target_name,
+                'value', cl.value
+            ) ORDER BY cl.id ASC)
+            FROM character_links cl
+            WHERE cl.character_id = c.id
+        ), '[]'::jsonb) AS links,
+        COALESCE((
+            SELECT jsonb_agg(jsonb_build_object(
+                'id', co.id,
+                'name', co.name,
+                'description', co.description,
+                'timestamp', EXTRACT(EPOCH FROM co.added_at)::int
+            ) ORDER BY co.added_at ASC, co.id ASC)
+            FROM contacts co
+            WHERE co.character_id = c.id
+        ), '[]'::jsonb) AS contacts
+    FROM characters c
+"""
+
+def _row_to_character(row) -> Character:
+    char_data = dict(row)
+    for field in ('advances', 'items', 'links', 'contacts'):
+        val = char_data.get(field)
+        if isinstance(val, str):
+            char_data[field] = json.loads(val)
+        elif val is None:
+            char_data[field] = []
+    return Character(**char_data)
+
 @app.get("/characters", response_model=List[Character])
 async def list_characters():
     pool = app.state.pool
     async with pool.acquire() as conn:
-        rows = await conn.fetch("SELECT id FROM characters ORDER BY id DESC")
-        chars = []
-        for row in rows:
-            chars.append(await get_character_internal(conn, row['id']))
-        return chars
+        rows = await conn.fetch(f"{CHARACTER_SELECT_QUERY} ORDER BY c.id DESC")
+        return [_row_to_character(row) for row in rows]
 
 @app.get("/characters/{char_id}", response_model=Character)
 async def get_character(char_id: int):
@@ -856,7 +1396,7 @@ async def view_advances(request: Request, char_id: int):
     row = await pool.fetchrow("SELECT id FROM characters WHERE id = $1", char_id)
     if not row:
         raise HTTPException(status_code=404, detail="Character not found")
-    return templates.TemplateResponse("sprawl/advances.html", {"request": request, "char_id": char_id})
+    return templates.TemplateResponse(request=request, name="sprawl/advances.html", context={"char_id": char_id})
 
 @app.get("/api/tree")
 async def get_tree_api():
@@ -935,94 +1475,10 @@ async def add_character_advance(char_id: int, advance: AdvanceAdd):
         return await get_character_internal(conn, char_id)
 
 async def get_character_internal(conn, char_id: int) -> Character:
-    # Fetch basic details
-    row = await conn.fetchrow("SELECT * FROM characters WHERE id = $1", char_id)
+    row = await conn.fetchrow(f"{CHARACTER_SELECT_QUERY} WHERE c.id = $1", char_id)
     if not row:
-         raise HTTPException(status_code=404, detail="Character not found")
-    
-    char_data = dict(row)
-    
-    # Fetch advances including ID
-    adv_rows = await conn.fetch("""
-        SELECT an.id, an.key, an.name, an.description, an.cost, ca.added_at 
-        FROM character_advances ca
-        JOIN ability_nodes an ON ca.advance_id = an.id
-        WHERE ca.character_id = $1
-    """, char_id)
-    
-    char_data['advances'] = [{
-        "id": r['id'],
-        "key": r['key'], 
-        "name": r['name'],
-        "description": r['description'],
-        "cost": r['cost'], 
-        "timestamp": int(r['added_at'].timestamp())
-    } for r in adv_rows]
-    
-    # Mapping for frontend compatibility if models.py expects 'key' inside Dict?
-    # models.py says List[Dict[str, Any]]. So keys are flexible.
-    # But sheet.html accesses .key
-    # I will inject 'key' = 'name' to keep it somewhat compatible or just handle it.
-
-    # Fetch items
-    item_rows = await conn.fetch("""
-        SELECT ci.id, ci.item_id, ci.name as custom_name, ci.tags as custom_tags, ci.description as custom_description,
-               i.name as base_name, i.description as base_description, i.tags as base_tags,
-               i.type, i.stress
-        FROM character_items ci
-        JOIN items i ON ci.item_id = i.id
-        WHERE ci.character_id = $1
-        ORDER BY i.name
-    """, char_id)
-    
-    char_data['items'] = []
-    for r in item_rows:
-        name = r['custom_name'] if r['custom_name'] else r['base_name']
-        description = r['custom_description'] if r['custom_description'] is not None else r['base_description']
-        base_tags = r['base_tags'] or []
-        custom_tags = r['custom_tags'] or []
-        
-        # Tags for display are merged, but we keep them separate for the UI logic
-        char_data['items'].append({
-            "id": r['id'], 
-            "item_id": r['item_id'],
-            "name": name,
-            "description": description,
-            "tags": base_tags + custom_tags,
-            "base_tags": base_tags,
-            "custom_tags": custom_tags,
-            "type": r['type'],
-            "stress": r['stress']
-        })
-
-    # Fetch links
-    link_rows = await conn.fetch("""
-        SELECT id, target_name, value
-        FROM character_links
-        WHERE character_id = $1
-        ORDER BY id
-    """, char_id)
-    
-    char_data['links'] = [dict(r) for r in link_rows]
-    
-    # Fetch contacts
-    contact_rows = await conn.fetch("""
-        SELECT id, name, description, added_at
-        FROM contacts
-        WHERE character_id = $1
-        ORDER BY added_at ASC
-    """, char_id)
-    
-    char_data['contacts'] = []
-    for r in contact_rows:
-        char_data['contacts'].append({
-            "id": r['id'],
-            "name": r['name'],
-            "description": r['description'],
-            "timestamp": int(r['added_at'].timestamp())
-        })
-
-    return Character(**char_data)
+        raise HTTPException(status_code=404, detail="Character not found")
+    return _row_to_character(row)
 
 @app.put("/characters/{char_id}/items/{item_id}")
 async def update_character_item(char_id: int, item_id: int, update: CharacterItemUpdate):
@@ -1127,7 +1583,7 @@ async def view_equipment(request: Request, char_id: int):
     char_exists = await pool.fetchval("SELECT 1 FROM characters WHERE id = $1", char_id)
     if not char_exists:
         raise HTTPException(status_code=404, detail="Character not found")
-    return templates.TemplateResponse("equipment.html", {"request": request, "char_id": char_id})
+    return templates.TemplateResponse(request=request, name="equipment.html", context={"char_id": char_id})
 
 @app.post("/characters/{char_id}/links", response_model=Character)
 async def add_character_link(char_id: int, link: LinkAdd):
@@ -1342,27 +1798,90 @@ async def delete_dw_clock(clock_id: int):
     await broadcast_dw_tabletop(app, {"type": "clock_delete", "payload": {"id": clock_id}})
     return None
 
+@app.get("/api/asr/config")
+async def get_asr_config():
+    """
+    Returns current ASR configuration and list of supported models.
+    """
+    return {
+        "current_model": getattr(app.state, "asr_model_name", None),
+        "is_loaded": getattr(app.state, "asr_model", None) is not None,
+        "available_models": AVAILABLE_MODELS_METADATA,
+    }
+
+@app.post("/api/asr/config")
+async def set_asr_config(config: ASRConfigRequest):
+    """
+    Dynamically change or load the active ASR model for the server.
+    """
+    canonical = resolve_model_name(config.model)
+    try:
+        model = get_or_load_asr_model(app, canonical)
+        if model is None:
+            model = load_asr_model(canonical)
+            app.state.asr_models[canonical] = model
+        
+        app.state.asr_model = model
+        app.state.asr_model_name = canonical
+        return {
+            "status": "success",
+            "current_model": canonical,
+            "message": f"Active ASR model set to {canonical}",
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Failed to configure ASR model '{config.model}': {e}")
+
 @app.post("/api/transcribe")
-async def transcribe_audio(audio: UploadFile = File(...)):
+async def transcribe_audio(
+    audio: UploadFile = File(...),
+    model: Optional[str] = None,
+):
     """
-    Accepts an audio file (WAV format) and returns the transcribed text using parakeet-mlx.
+    Accepts an audio file (WAV format) and returns the transcribed text.
+    Supports 'Qwen/Qwen3-ASR-1.7B-hf', 'microsoft/VibeVoice-ASR-HF', and 'mlx-community/parakeet-tdt-0.6b-v2'.
     """
-    # Create a temporary file to store the uploaded audio
+    asr_model = get_or_load_asr_model(app, model)
+    if asr_model is None:
+        raise HTTPException(
+            status_code=503,
+            detail="ASR model is not loaded or configured. Ensure dependencies are installed or set ASR_MODEL."
+        )
+
     with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as temp_audio:
         content = await audio.read()
         temp_audio.write(content)
         temp_path = temp_audio.name
 
-        # Transcribe using parakeet-mlx
-        model = app.state.asr_model
-        result = model.transcribe(temp_path)
+    try:
+        # Transcribe offloaded to thread
+        result = await run_asr_transcribe(asr_model, temp_path)
         
         # Extract text from result
         text = result.text.strip()
+        response_data = {"text": text}
+        if hasattr(result, "parsed") and result.parsed is not None:
+            response_data["parsed"] = result.parsed
+        if hasattr(result, "language") and result.language is not None:
+            response_data["language"] = result.language
+    finally:
+        if os.path.exists(temp_path):
+            os.unlink(temp_path)
         
-    return {"text": text.strip()}
+    return response_data
+
+
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="Gibson Web Server")
+    parser.add_argument("--ngrok", action="store_true", help="Start ngrok tunnel")
+    parser.add_argument("--port", type=int, default=8000, help="Port to bind (default: 8000)")
+    args, _ = parser.parse_known_args()
+
+    port = int(os.environ.get("PORT", args.port))
+    if args.ngrok or os.environ.get("USE_NGROK", "").lower() in ("1", "true", "yes"):
+        connect_ngrok(port=port)
+
     config = Config()
-    config.bind = ["0.0.0.0:8000"]
+    config.bind = [f"0.0.0.0:{port}"]
     asyncio.run(serve(app, config))

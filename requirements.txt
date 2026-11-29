@@ -6,3 +6,12 @@ jinja2
 python-multipart
 websockets
 parakeet-mlx
+transformers
+torch
+accelerate
+soundfile
+librosa
+sounddevice
+soxr
+mlx-audio>=0.6.8
+rdflib

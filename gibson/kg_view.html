@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KG viewer</title>
+<style>
+  :root { --bg:#f6f5f2; --panel:#fff; --ink:#222; --muted:#777; --line:#e3e0da; --accent:#2c6db5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg);
+         display:grid; grid-template-rows:auto 1fr; grid-template-columns:330px 1fr; height:100vh; }
+  header { grid-column:1/3; display:flex; align-items:center; gap:16px; padding:8px 16px; background:#23272e; color:#eee; }
+  header h1 { font-size:15px; margin:0; font-weight:600; }
+  header .tabs a { color:#bbb; text-decoration:none; margin-right:12px; }
+  header .tabs a.on { color:#fff; border-bottom:2px solid #fff; }
+  header .stats { margin-left:auto; color:#999; font-size:12px; }
+  aside { border-right:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; min-height:0; }
+  aside .controls { padding:10px; border-bottom:1px solid var(--line); }
+  aside input[type=search] { width:100%; padding:6px 8px; border:1px solid #ccc; border-radius:6px; font-size:14px; }
+  .cats { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
+  .cats button { border:1px solid var(--line); background:#fafafa; border-radius:12px; padding:1px 8px; font-size:12px; cursor:pointer; color:#999; }
+  .cats button.on { color:var(--ink); background:#fff; border-color:#bbb; }
+  .cats button .dot { margin-right:4px; }
+  aside select { margin-top:8px; width:100%; }
+  .frames { display:flex; margin-top:8px; border:1px solid #ccc; border-radius:6px; overflow:hidden; }
+  .frames button { flex:1; border:0; border-right:1px solid #ccc; background:#fafafa; padding:3px 0; font-size:12px; cursor:pointer; color:#666; }
+  .frames button:last-child { border-right:0; }
+  .frames button.on { background:#23272e; color:#fff; }
+  .frames button[data-f=fiction].on { background:#6a3fa0; } .frames button[data-f=real].on { background:#2e7d43; }
+  #list { overflow:auto; flex:1; }
+  #list a { display:flex; gap:8px; align-items:baseline; padding:4px 10px; color:inherit; text-decoration:none; border-bottom:1px solid #f2f0ec; }
+  #list a:hover { background:#f3f6fb; } #list a.sel { background:#e5eefa; }
+  #list .t { margin-left:auto; color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #list .ty { color:var(--muted); font-size:11px; }
+  main { min-height:0; overflow:hidden; display:flex; }
+  #detail { flex:1 1 55%; overflow:auto; padding:16px 20px 60px; }
+  #graphpane { flex:1 1 45%; border-left:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; min-width:0; overflow:auto; }
+  #graphpane .opts { padding:6px 10px; font-size:12px; color:var(--muted); border-bottom:1px solid var(--line); display:flex; gap:12px; flex-wrap:wrap; }
+  #graph { flex:1 0 auto; width:100%; min-height:300px; }
+  #transcript { flex:1; overflow:auto; padding:16px 20px 60px; display:none; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; flex:none; }
+  h2 { margin:0 0 2px; font-size:20px; display:flex; align-items:center; gap:8px; }
+  .id { font-family:ui-monospace, Menlo, monospace; font-size:12px; color:var(--muted); }
+  .badge { display:inline-block; font-size:11px; padding:0 6px; border-radius:4px; background:#eee; color:#555; margin-right:4px; }
+  .badge.fiction { background:#efe6fb; color:#6a3fa0; } .badge.real { background:#e3f1e6; color:#2e7d43; }
+  section { margin-top:16px; } section h3 { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 6px; }
+  .chip { display:inline-block; padding:0 7px; margin:1px 3px 1px 0; border:1px solid #ccc; border-left-width:4px; border-radius:4px; color:inherit; text-decoration:none; background:#fff; font-size:13px; }
+  .chip:hover { background:#f3f6fb; }
+  .chip.concept { border-radius:10px; border-left-width:1px; background:#fbf8ec; font-size:12px; }
+  table.kv { border-collapse:collapse; width:100%; } table.kv td { padding:3px 6px; border-bottom:1px solid #f0eee9; vertical-align:top; }
+  table.kv td.k { color:var(--muted); width:140px; font-size:12px; white-space:nowrap; }
+  .inline { display:inline-block; border:1px dashed #ccc; border-radius:6px; padding:2px 8px; margin:2px 0; background:#fcfcfb; font-size:13px; }
+  .inline .k { color:var(--muted); font-size:11px; }
+  .note { background:#fffdf3; border-left:3px solid #e2cf7c; padding:4px 10px; margin:4px 0; }
+  .utt { border-left:3px solid #b9c3cf; padding:4px 10px; margin:4px 0; background:#f7f9fb; }
+  .utt .when { font-variant-numeric:tabular-nums; color:var(--muted); font-size:12px; margin-right:6px; }
+  .utt .who { font-weight:600; margin-right:6px; }
+  .pred { color:var(--muted); font-size:12px; }
+  .row { margin:3px 0; }
+  .tr-row { display:grid; grid-template-columns:70px 110px 1fr; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); }
+  .tr-row .facts { grid-column:3; }
+  svg text { font-size:11px; pointer-events:none; fill:#333; }
+  svg .edge { stroke:#c8c4bc; stroke-width:1.2; } svg .elabel { fill:#9a958c; font-size:9px; }
+  svg circle { cursor:pointer; stroke:#fff; stroke-width:1.5; } svg circle:hover { stroke:#222; }
+  .empty { color:var(--muted); font-style:italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">KG viewer</h1>
+  <nav class="tabs"><a href="#" id="tab-node" class="on">Nodes</a><a href="#transcript" id="tab-tr">Transcript</a></nav>
+  <span class="stats" id="stats"></span>
+</header>
+<aside>
+  <div class="controls">
+    <input type="search" id="q" placeholder="Search names, notes, ids, categories…" autofocus>
+    <div class="cats" id="cats"></div>
+    <div class="frames" id="frames"><button data-f="" class="on">All</button><button data-f="fiction">Fictional</button><button data-f="real">Real world</button></div>
+    <select id="seg"></select>
+  </div>
+  <div id="list"></div>
+</aside>
+<main>
+  <div id="detail"></div>
+  <div id="graphpane">
+    <div class="opts">
+      <label><input type="checkbox" id="opt-hops"> 2 hops</label>
+      <label><input type="checkbox" id="opt-src"> sources</label>
+      <label><input type="checkbox" id="opt-cls"> categories</label>
+      <span id="graphinfo"></span>
+    </div>
+    <svg id="graph"></svg>
+  </div>
+  <div id="transcript"></div>
+</main>
+<script type="application/json" id="kg-data">/*__KG_DATA__*/null</script>
+<script>
+const DATA = JSON.parse(document.getElementById('kg-data').textContent);
+const CAT = {
+  agent:['Agents','#d9534f'], group:['Groups & sets','#e67e22'], place:['Places','#27ae60'], object:['Objects','#8e44ad'],
+  event:['Events','#2980b9'], state:['States','#16a085'], assertion:['Assertions','#c2185b'], mechanics:['Mechanics','#7f8c8d'],
+  session:['Sessions & scenes','#34495e'], rule:['Rules & moves','#b7950b'], concept:['Categories','#c9b458'],
+  utterance:['Utterances','#9fb0c0'], aux:['Other','#bbb'], other:['Other','#bbb'], stub:['Other','#bbb'],
+};
+const DEFAULT_OFF = new Set(['utterance', 'concept', 'aux', 'other', 'stub']);
+const HIDE_IN_RELATIONS = new Set(['name', 'note', 'classified_as', 'established_by']);
+
+// ---------------------------------------------------------------- index
+const nodes = new Map(DATA.nodes.map(n => [n.id, n]));
+const incoming = new Map();   // id -> [{pred, src}]
+function walk(src, props, path) {
+  for (const [p, v] of props) {
+    const pred = path ? `${path} › ${p}` : p;
+    if (v.ref) { if (!incoming.has(v.ref)) incoming.set(v.ref, []); incoming.get(v.ref).push({pred, src}); }
+    else if (v.bn) walk(src, v.bn.props, pred);
+  }
+}
+DATA.nodes.forEach(n => walk(n.id, n.props, ''));
+// category concepts (c:...) and other referenced-but-undescribed IRIs become stub nodes
+for (const id of incoming.keys()) if (!nodes.has(id)) {
+  const local = id.replace(/^[^:]*:/, '');
+  nodes.set(id, {id, label: local.replace(/([a-z])([A-Z])/g, '$1 $2'), cat: id.startsWith('c:') ? 'concept' : 'stub',
+                 types: [], props: [], frame: '', seg: '', t: null, stub: true});
+}
+const all = [...nodes.values()];
+function textOf(n) {
+  if (n._text) return n._text;
+  const out = [n.id, n.label, ...(n.types || [])];
+  const rec = props => { for (const [p, v] of props) { if (v.lit) out.push(v.lit); else if (v.ref) out.push(v.ref); else if (v.bn) rec(v.bn.props); } };
+  rec(n.props); if (n.utt && n.utt.text) out.push(n.utt.text);
+  return (n._text = out.join(' \u0001 ').toLowerCase());
+}
+const color = n => (CAT[n.cat] || CAT.other)[1];
+const mmss = t => t == null ? '' : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const get = id => nodes.get(id) || {id, label: id, cat: 'stub', props: [], types: [], stub: true};
+const vals = (n, p) => n.props.filter(([k]) => k === p).map(([, v]) => v);
+const speakerOf = n => { const r = vals(n, 'carried_out_by')[0]; return r && r.ref ? get(r.ref).label : (n.utt && n.utt.speaker) || ''; };
+
+// ---------------------------------------------------------------- sidebar
+const state = {q: '', cats: new Set(Object.keys(CAT).filter(c => !DEFAULT_OFF.has(c))), seg: '', frame: '', sel: null};
+// frame filter: '' = everything; 'fiction' / 'real' keep only nodes typed under FictionalEntity / RealWorldEntity
+const frameOk = n => !state.frame || n.frame === state.frame;
+const catsEl = document.getElementById('cats');
+function renderCats() {
+  const counts = {}; all.filter(frameOk).forEach(n => counts[n.cat] = (counts[n.cat] || 0) + 1);
+  const shown = Object.keys(CAT).filter(c => counts[c] && !['aux', 'other', 'stub'].includes(c));
+  catsEl.innerHTML = shown.map(c => `<button data-c="${c}" class="${state.cats.has(c) ? 'on' : ''}"><span class="dot" style="background:${CAT[c][1]}"></span>${CAT[c][0]} ${counts[c]}</button>`).join('');
+}
+renderCats();
+document.getElementById('frames').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  state.frame = b.dataset.f;
+  document.querySelectorAll('#frames button').forEach(x => x.classList.toggle('on', x === b));
+  renderCats(); renderList(); renderTranscript(); if (state.sel) renderGraph(state.sel); };
+catsEl.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  const c = b.dataset.c; state.cats.has(c) ? state.cats.delete(c) : state.cats.add(c); b.classList.toggle('on'); renderList(); };
+const segs = [...new Set(all.map(n => n.seg).filter(Boolean))];
+const segEl = document.getElementById('seg');
+segEl.innerHTML = `<option value="">all segments</option>` + segs.map(s => `<option>${s}</option>`).join('');
+segEl.onchange = () => { state.seg = segEl.value; renderList(); renderTranscript(); };
+document.getElementById('q').oninput = e => { state.q = e.target.value.trim().toLowerCase(); renderList(); renderTranscript(); };
+
+function matches(n) {
+  if (state.seg && n.seg !== state.seg) return false;
+  if (!state.q) return true;
+  return state.q.split(/\s+/).every(w => textOf(n).includes(w));
+}
+function renderList() {
+  const items = all.filter(n => state.cats.has(n.cat) && frameOk(n) && matches(n))
+    .sort((a, b) => (a.t ?? 1e9) - (b.t ?? 1e9) || a.label.localeCompare(b.label));
+  document.getElementById('list').innerHTML = items.slice(0, 1500).map(n =>
+    `<a href="#${encodeURIComponent(n.id)}" class="${n.id === state.sel ? 'sel' : ''}" title="${esc(n.id)}">
+       <span class="dot" style="background:${color(n)}"></span>
+       <span>${esc(n.label)} <span class="ty">${esc((n.types[0] || '').replace(/^(Fictional|RealWorld)/, ''))}</span></span>
+       <span class="t">${mmss(n.t)}</span></a>`).join('') || '<p class="empty" style="padding:10px">No matches</p>';
+}
+
+// ---------------------------------------------------------------- detail
+const chip = id => { const n = get(id);
+  return `<a class="chip ${n.cat === 'concept' ? 'concept' : ''}" href="#${encodeURIComponent(id)}" style="border-left-color:${color(n)}" title="${esc(id)}">${esc(n.label)}</a>`; };
+function renderValue(v) {
+  if (v.ref) return chip(v.ref);
+  if (v.bn) return renderInline(v.bn);
+  return `<span>${esc(v.lit)}</span>${v.dt && !/string$/.test(v.dt) ? ` <span class="id">${esc(v.dt.replace(/^xsd:/, ''))}</span>` : ''}`;
+}
+function renderInline(bn) {
+  const parts = bn.props.map(([p, v]) => p === 'content' ? `<b>${esc(v.lit)}</b>` : `<span class="k">${esc(p)}</span> ${renderValue(v)}`);
+  return `<span class="inline"><span class="badge">${esc(bn.types.join(', ') || 'node')}</span> ${parts.join(' · ')}</span>`;
+}
+function uttBlock(n) {
+  const u = n.utt || {};
+  return `<div class="utt"><a href="#${encodeURIComponent(n.id)}" class="when">${mmss(u.start ?? n.t)}</a><span class="who">${esc(speakerOf(n))}</span>${esc(u.text || '(no transcript text)')}</div>`;
+}
+function renderDetail(id) {
+  const n = get(id), el = document.getElementById('detail');
+  const h = [];
+  h.push(`<h2><span class="dot" style="background:${color(n)};width:13px;height:13px"></span>${esc(n.label)}</h2>`);
+  h.push(`<div class="id">${esc(n.id)}</div><div style="margin-top:4px">` +
+    n.types.map(t => `<span class="badge">${esc(t)}</span>`).join('') +
+    (n.frame ? `<span class="badge ${n.frame}">${n.frame}</span>` : '') +
+    (n.cat === 'concept' ? `<span class="badge">category</span>` : '') +
+    (n.seg ? `<span class="badge">${esc(n.seg)}</span>` : '') + (n.t != null ? `<span class="badge">${mmss(n.t)}</span>` : '') + `</div>`);
+  if (n.utt) h.push(`<section>${uttBlock(n)}</section>`);
+
+  const cls = vals(n, 'classified_as');
+  if (cls.length) h.push(`<section><h3>Classified as</h3>${cls.map(renderValue).join('')}</section>`);
+
+  const names = vals(n, 'name');
+  if (names.length) h.push(`<section><h3>Names</h3><table class="kv">` + names.map(v => {
+    if (!v.bn) return `<tr><td colspan="3">${renderValue(v)}</td></tr>`;
+    const b = v.bn, content = b.props.find(([p]) => p === 'content');
+    const rest = b.props.filter(([p]) => p !== 'content');
+    return `<tr><td><b>${esc(content ? content[1].lit : '')}</b></td><td>${rest.map(([p, x]) => renderValue(x)).join(' ')}</td></tr>`;
+  }).join('') + `</table></section>`);
+
+  const notes = vals(n, 'note');
+  if (notes.length) h.push(`<section><h3>Notes</h3>` + notes.map(v => {
+    if (!v.bn) return renderValue(v);
+    const c = v.bn.props.find(([p]) => p === 'content'); const rest = v.bn.props.filter(([p]) => p !== 'content');
+    return `<div class="note">${esc(c ? c[1].lit : '')} ${rest.map(([, x]) => renderValue(x)).join(' ')}</div>`;
+  }).join('') + `</section>`);
+
+  const rel = n.props.filter(([p]) => !HIDE_IN_RELATIONS.has(p));
+  if (rel.length) {
+    const byP = {}; rel.forEach(([p, v]) => (byP[p] = byP[p] || []).push(v));
+    h.push(`<section><h3>Properties</h3><table class="kv">` + Object.entries(byP).map(([p, vs]) =>
+      `<tr><td class="k">${esc(p)}</td><td>${vs.map(renderValue).join(' ')}</td></tr>`).join('') + `</table></section>`);
+  }
+
+  const src = vals(n, 'established_by');
+  if (src.length) h.push(`<section><h3>Established by</h3>` + src.map(v => {
+    const s = get(v.ref); return s.cat === 'utterance' ? uttBlock(s) : `<div class="row">${chip(v.ref)} <span class="pred">${esc(s.types[0] || '')}</span></div>`;
+  }).join('') + `</section>`);
+
+  const inc = incoming.get(id) || [];
+  if (inc.length) {
+    const byP = {}; inc.forEach(({pred, src}) => (byP[pred] = byP[pred] || new Set()).add(src));
+    const title = n.cat === 'utterance' ? 'Facts sourced here, and other references' : n.cat === 'concept' ? 'Classified with this category' : 'Referenced by';
+    h.push(`<section><h3>${title}</h3><table class="kv">` + Object.entries(byP).sort().map(([p, ss]) =>
+      `<tr><td class="k">← ${esc(p)}</td><td>${[...ss].sort((a, b) => (get(a).t ?? 1e9) - (get(b).t ?? 1e9)).map(chip).join(' ')}</td></tr>`).join('') + `</table></section>`);
+  }
+  if (n.stub && !inc.length) h.push(`<p class="empty">Not described in this graph.</p>`);
+  el.innerHTML = h.join('');
+  el.scrollTop = 0;
+}
+
+// ---------------------------------------------------------------- ego graph
+const opt = {hops: document.getElementById('opt-hops'), src: document.getElementById('opt-src'), cls: document.getElementById('opt-cls')};
+Object.values(opt).forEach(o => o.onchange = () => state.sel && renderGraph(state.sel));
+function neighbours(id) {
+  const n = get(id), out = [];
+  const skip = p => (/established_by$/.test(p) && !opt.src.checked) || (/classified_as$/.test(p) && !opt.cls.checked);
+  const rec = (props, path) => { for (const [p, v] of props) { const pred = path ? `${path} › ${p}` : p;
+    if (v.ref && !skip(pred)) out.push({a: id, b: v.ref, pred}); else if (v.bn) rec(v.bn.props, pred); } };
+  rec(n.props, '');
+  for (const {pred, src} of incoming.get(id) || []) if (!skip(pred)) out.push({a: src, b: id, pred});
+  return out;
+}
+function renderGraph(id) {
+  const svg = document.getElementById('graph'); svg.style.height = '';
+  const W = svg.clientWidth || 600, H = svg.clientHeight || 500;
+  const keep = new Map([[id, 0]]), edges = [], seen = new Set();
+  let frontier = [id];
+  const hops = opt.hops.checked ? 2 : 1, CAP = 90;
+  for (let d = 1; d <= hops; d++) {
+    const next = [];
+    for (const f of frontier) for (const e of neighbours(f)) {
+      const other = e.a === f ? e.b : e.a;
+      if (!keep.has(other) && !frameOk(get(other))) continue;
+      if (!keep.has(other)) { if (keep.size >= CAP) continue; keep.set(other, d); next.push(other); }
+      const k = `${e.a}|${e.pred}|${e.b}`; if (!seen.has(k)) { seen.add(k); edges.push(e); }
+    }
+    frontier = next;
+  }
+  const ids = [...keep.keys()], idx = new Map(ids.map((x, i) => [x, i]));
+  const E = edges.filter(e => idx.has(e.a) && idx.has(e.b));
+  const P = ids.map((x, i) => i === 0 ? {x: 0, y: 0} : {x: Math.cos(i * 2.4) * (60 + 40 * keep.get(x)) + Math.random(), y: Math.sin(i * 2.4) * (60 + 40 * keep.get(x))});
+  let X, Y, anchor, extra = '', noEdgeLabels = false;
+  if (hops === 1) {
+    // two columns: things pointing at the centre on the left, things it points to on the right,
+    // grouped under a heading per property; the pane scrolls if a column is long
+    const sides = {in: new Map(), out: new Map()};
+    const placed = new Set();   // a node linked by several properties is listed under the first only
+    for (const e of [...E].sort((p, q) => p.pred.localeCompare(q.pred))) {
+      const side = e.b === id ? 'in' : 'out', other = side === 'in' ? e.a : e.b;
+      if (other === id || placed.has(other)) continue;
+      placed.add(other);
+      const g = sides[side]; if (!g.has(e.pred)) g.set(e.pred, []);
+      g.get(e.pred).push(other); }
+    const ROW = 17, HEAD = 18, colX = {in: W * 0.33, out: W * 0.67};
+    const height = side => [...sides[side].values()].reduce((h, xs) => h + HEAD + xs.length * ROW, 0);
+    const Ht = Math.max(H, height('in') + 40, height('out') + 40);
+    svg.style.height = Ht + 'px';
+    const pos = new Map([[id, {x: W / 2, y: Ht / 2}]]), heads = [];
+    for (const side of ['in', 'out']) {
+      let y = Ht / 2 - height(side) / 2 + HEAD;
+      for (const [pred, xs] of [...sides[side].entries()].sort()) {
+        heads.push({x: colX[side], y: y - 4, text: (side === 'in' ? '← ' : '') + pred.split(' › ').pop(), side});
+        xs.sort((p, q) => get(p).label.localeCompare(get(q).label));
+        for (const x of xs) { pos.set(x, {x: colX[side], y: y + 8, side}); y += ROW; }
+        y += HEAD;
+      }
+    }
+    ids.forEach((x, i) => P[i] = pos.get(x) || {x: W / 2, y: Ht / 2});
+    X = p => p.x; Y = p => p.y;
+    anchor = p => p.side === 'in' ? 'end' : 'start';
+    extra = heads.map(h => `<text class="elabel" style="font-size:10px;font-style:italic" x="${h.side === 'in' ? h.x - 10 : h.x + 10}" y="${h.y}" text-anchor="${h.side === 'in' ? 'end' : 'start'}">${esc(h.text)}</text>`).join('');
+    noEdgeLabels = true;
+  } else {
+    // force layout: repulsion + springs + gravity, centre pinned
+    for (let it = 0; it < 350; it++) {
+      const F = P.map(() => ({x: 0, y: 0})), cool = 1 - it / 350;
+      for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+        let dx = P[i].x - P[j].x, dy = P[i].y - P[j].y, d2 = dx * dx + dy * dy + 0.01, f = 2200 / d2, d = Math.sqrt(d2);
+        F[i].x += dx / d * f; F[i].y += dy / d * f; F[j].x -= dx / d * f; F[j].y -= dy / d * f;
+      }
+      for (const e of E) { const i = idx.get(e.a), j = idx.get(e.b);
+        let dx = P[j].x - P[i].x, dy = P[j].y - P[i].y, d = Math.sqrt(dx * dx + dy * dy) + 0.01, f = (d - 90) * 0.05;
+        F[i].x += dx / d * f; F[i].y += dy / d * f; F[j].x -= dx / d * f; F[j].y -= dy / d * f; }
+      for (let i = 1; i < P.length; i++) { F[i].x -= P[i].x * 0.01; F[i].y -= P[i].y * 0.01;
+        const m = Math.hypot(F[i].x, F[i].y), lim = 12 * cool + 0.5;
+        if (m > lim) { F[i].x *= lim / m; F[i].y *= lim / m; }
+        P[i].x += F[i].x; P[i].y += F[i].y; }
+    }
+    const xs = P.map(p => p.x), ys = P.map(p => p.y), pad = 70;
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const s = Math.min((W - 2 * pad) / Math.max(1, maxX - minX), (H - 2 * pad) / Math.max(1, maxY - minY), 1.6);
+    X = p => (p.x - (minX + maxX) / 2) * s + W / 2; Y = p => (p.y - (minY + maxY) / 2) * s + H / 2;
+    anchor = () => 'start';
+  }
+  const showLabels = !noEdgeLabels && E.length <= 16;
+  let out = extra;
+  for (const e of E) { const a = P[idx.get(e.a)], b = P[idx.get(e.b)];
+    out += `<line class="edge" x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}"><title>${esc(get(e.a).label)} —${esc(e.pred)}→ ${esc(get(e.b).label)}</title></line>`;
+    if (showLabels) out += `<text class="elabel" x="${X(a) * 0.45 + X(b) * 0.55}" y="${Y(a) * 0.45 + Y(b) * 0.55 - 2}" text-anchor="middle">${esc((e.b === id ? '← ' : '') + e.pred.split(' › ').pop())}</text>`; }
+  ids.forEach((x, i) => { const n = get(x), p = P[i], r = i === 0 ? 10 : 6.5;
+    const maxc = hops === 1 && i ? Math.max(12, Math.floor(W * 0.30 / 6.2)) : 30;
+    const lbl = n.label.length > maxc ? n.label.slice(0, maxc - 1) + '…' : n.label;
+    const anc = i === 0 ? 'middle' : anchor(p), dx = anc === 'end' ? -(r + 3) : anc === 'start' ? r + 3 : 0, dy = i === 0 ? -14 : 4;
+    out += `<circle cx="${X(p)}" cy="${Y(p)}" r="${r}" fill="${color(n)}" data-id="${esc(x)}"><title>${esc(n.label)} (${esc(x)})</title></circle>` +
+           `<text x="${X(p) + dx}" y="${Y(p) + dy}" text-anchor="${anc}" style="${i === 0 ? 'font-weight:600;font-size:13px' : ''}">${esc(lbl)}</text>`; });
+  svg.setAttribute('viewBox', `0 0 ${W} ${svg.style.height ? parseFloat(svg.style.height) : H}`); svg.innerHTML = out;
+  document.getElementById('graphinfo').textContent = `${ids.length} nodes, ${E.length} edges${keep.size >= CAP ? ' (capped)' : ''}`;
+}
+document.getElementById('graph').onclick = e => { const id = e.target.dataset && e.target.dataset.id; if (id) location.hash = encodeURIComponent(id); };
+
+// ---------------------------------------------------------------- transcript tab
+function renderTranscript() {
+  const utts = all.filter(n => n.cat === 'utterance' && matches(n) || (n.cat === 'utterance' && state.q &&
+                 (incoming.get(n.id) || []).some(({src}) => textOf(get(src)).includes(state.q))))
+    .sort((a, b) => (a.t ?? 1e9) - (b.t ?? 1e9));
+  document.getElementById('transcript').innerHTML =
+    (() => { const rows = utts.map(n => [n, [...new Set((incoming.get(n.id) || []).filter(x => x.pred.endsWith('established_by')).map(x => x.src))].filter(id => frameOk(get(id)))])
+               .filter(([, facts]) => facts.length || !state.frame);
+      const what = state.frame ? (state.frame === 'fiction' ? ' fictional' : ' real-world') : '';
+      return `<p class="pred">${rows.length} utterances that are the source of at least one${what} fact. The facts each one established are listed underneath it.</p>` +
+    rows.map(([n, facts]) => {
+      return `<div class="tr-row"><a class="id" href="#${encodeURIComponent(n.id)}">${mmss(n.t)}</a><b>${esc(speakerOf(n))}</b>
+        <div>${esc((n.utt && n.utt.text) || '')}<div class="facts">${facts.map(chip).join(' ')}</div></div></div>`; }).join(''); })();
+}
+
+// ---------------------------------------------------------------- routing
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const tr = h === 'transcript';
+  document.getElementById('tab-tr').classList.toggle('on', tr);
+  document.getElementById('tab-node').classList.toggle('on', !tr);
+  document.getElementById('transcript').style.display = tr ? 'block' : 'none';
+  document.getElementById('detail').style.display = tr ? 'none' : 'block';
+  document.getElementById('graphpane').style.display = tr ? 'none' : 'flex';
+  if (tr) { renderTranscript(); return; }
+  const ep = DATA.nodes.find(n => n.props.some(([p, v]) => p === 'classified_as' && v.ref === 'c:Episode'));
+  const id = h && nodes.has(h) ? h : (ep || DATA.nodes[0]).id;
+  state.sel = id; renderDetail(id); renderList(); renderGraph(id);
+}
+document.getElementById('title').textContent = DATA.title;
+document.title = DATA.title + ' · KG viewer';
+const undescribed = nodes.size - DATA.nodes.length;
+document.getElementById('stats').textContent = `${DATA.nodes.length} nodes` + (undescribed ? ` · ${undescribed} referenced but not described` : '');
+window.onhashchange = route;
+window.onresize = () => state.sel && renderGraph(state.sel);
+route();
+</script>
+</body>
+</html>

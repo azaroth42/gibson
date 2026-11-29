@@ -1,8 +1,16 @@
 import asyncio
 import re
-from db import init_db, get_db_pool
+import os
+import sys
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+try:
+    from gibson.db import init_db, get_db_pool
+except ImportError:
+    from db import init_db, get_db_pool
 
-RULES_FILE = 'rules/DungeonWorld_Rules.md'
+RULES_FILE = os.path.join(BASE_DIR, 'rules/DungeonWorld_Rules.md')
 
 
 async def seed_moves():

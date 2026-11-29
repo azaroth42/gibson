@@ -1,0 +1,2 @@
+### Defy Fate
+At the end of a successful episode, if you have a Dark Fate or other supernatural countdown clock, roll +Gravity. On a 10+, spend 2 XP and reduce your countdown clock by 1, and the GM will reduce another countdown clock by 1. On a 7-9, spend 2 XP and reduce your countdown clock by 1. On a miss, either increase your countdown clock or tell the GM to advance a different countdown clock (their choice). The GM will describe how your actions played a role.

@@ -1,0 +1,2 @@
+### I've Got That!
+When you need to have just the right piece of equipment that your character could have on them, or otherwise have direct access to, spend a [gear]. You must explain where you got it from, and how you can instantly access it. The equipment is as "real" as equipment obtained by any other means. You cannot use [gear] to generate magical or military grade equipment without additional advances.

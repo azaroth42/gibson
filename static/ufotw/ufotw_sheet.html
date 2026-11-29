@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>UFotW Character Sheet</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/ufotw/ufotw_sheet.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.0.2/marked.min.js"></script>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>
+                <span id="char-name" ondblclick="editCharacterName()" title="Double-click or tap icon to edit name" style="cursor:pointer; border-bottom:1px dashed rgba(199,125,255,0.4); padding-bottom:1px;">Character</span>
+                <button type="button" class="btn-edit-name" onclick="editCharacterName()" title="Edit Name" aria-label="Edit Name">&#9998;</button>
+                <span style="font-size:0.5em; color:var(--text-muted); font-weight:normal;" id="char-playbook">(The Chosen)</span>
+            </h1>
+            <div class="nav-links" style="margin-top:5px;">
+                <a href="/">&larr; Dashboard</a> |
+                <a href="/ufotw/tabletop">Tabletop</a> |
+                <a href="/static/ufotw/gm_panel.html">GM Panel</a>
+            </div>
+        </div>
+        <div class="header-meta" style="display:flex; align-items:center; gap:12px;">
+            <div class="tracker-row" style="margin:0; padding:4px 12px; background:rgba(157,78,221,0.15); border-color:var(--accent-color);">
+                <span class="tracker-label" style="color:#d6bcfa;">XP:</span>
+                <div class="tracker-controls">
+                    <button class="btn-mini" onclick="adjustStat('xp', -1)">-</button>
+                    <span class="tracker-val" id="val-xp">0</span>
+                    <button class="btn-mini" onclick="adjustStat('xp', 1)">+</button>
+                </div>
+            </div>
+            <button id="btn-finalize-advance" class="btn-primary" style="padding:6px 14px; font-size:0.9em; font-weight:bold; letter-spacing:0.5px;" onclick="handleFinalizeOrAdvance()">Finalize</button>
+        </div>
+    </div>
+
+    <div class="sheet-container">
+        <!-- LEFT COLUMN: Stats, Vitals, Hold & Boxes -->
+        <div class="panel">
+            <h2>Core Statistics</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-name">Tough</div>
+                    <div class="stat-val" id="stat-tough">0</div>
+                    <div class="stat-controls">
+                        <button class="btn-mini" onclick="adjustStat('tough', -1)">-</button>
+                        <button class="btn-mini" onclick="adjustStat('tough', 1)">+</button>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-name">Cool</div>
+                    <div class="stat-val" id="stat-cool">0</div>
+                    <div class="stat-controls">
+                        <button class="btn-mini" onclick="adjustStat('cool', -1)">-</button>
+                        <button class="btn-mini" onclick="adjustStat('cool', 1)">+</button>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-name">Sharp</div>
+                    <div class="stat-val" id="stat-sharp">0</div>
+                    <div class="stat-controls">
+                        <button class="btn-mini" onclick="adjustStat('sharp', -1)">-</button>
+                        <button class="btn-mini" onclick="adjustStat('sharp', 1)">+</button>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-name">Style</div>
+                    <div class="stat-val" id="stat-style">0</div>
+                    <div class="stat-controls">
+                        <button class="btn-mini" onclick="adjustStat('style', -1)">-</button>
+                        <button class="btn-mini" onclick="adjustStat('style', 1)">+</button>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-name">Gravity</div>
+                    <div class="stat-val" id="stat-gravity">0</div>
+                    <div class="stat-controls">
+                        <button class="btn-mini" onclick="adjustStat('gravity', -1)">-</button>
+                        <button class="btn-mini" onclick="adjustStat('gravity', 1)">+</button>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-name">Cohesion</div>
+                    <div class="stat-val" id="stat-cohesion">0</div>
+                    <div class="stat-controls">
+                        <button class="btn-mini" onclick="adjustStat('cohesion', -1)">-</button>
+                        <button class="btn-mini" onclick="adjustStat('cohesion', 1)">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <h2>Hold Currencies</h2>
+            <div class="tracker-row">
+                <span class="tracker-label">Playbook Hold</span>
+                <div class="tracker-controls">
+                    <button class="btn-mini" onclick="adjustStat('playbook_hold', -1)">-</button>
+                    <span class="tracker-val" id="val-playbook_hold">0</span>
+                    <button class="btn-mini" onclick="adjustStat('playbook_hold', 1)">+</button>
+                </div>
+            </div>
+            <div class="tracker-row">
+                <span class="tracker-label">[Intel]</span>
+                <div class="tracker-controls">
+                    <button class="btn-mini" onclick="adjustStat('intel', -1)">-</button>
+                    <span class="tracker-val" id="val-intel">0</span>
+                    <button class="btn-mini" onclick="adjustStat('intel', 1)">+</button>
+                </div>
+            </div>
+            <div class="tracker-row">
+                <span class="tracker-label">[Gear]</span>
+                <div class="tracker-controls">
+                    <button class="btn-mini" onclick="adjustStat('gear', -1)">-</button>
+                    <span class="tracker-val" id="val-gear">0</span>
+                    <button class="btn-mini" onclick="adjustStat('gear', 1)">+</button>
+                </div>
+            </div>
+            <div class="tracker-row">
+                <span class="tracker-label">Credit</span>
+                <div class="tracker-controls">
+                    <button class="btn-mini" onclick="adjustStat('credit', -1)">-</button>
+                    <span class="tracker-val" id="val-credit">0</span>
+                    <button class="btn-mini" onclick="adjustStat('credit', 1)">+</button>
+                </div>
+            </div>
+            <div class="tracker-row">
+                <span class="tracker-label">Momentum</span>
+                <div class="tracker-controls">
+                    <button class="btn-mini" onclick="adjustStat('momentum', -1)">-</button>
+                    <span class="tracker-val" id="val-momentum">0</span>
+                    <button class="btn-mini" onclick="adjustStat('momentum', 1)">+</button>
+                </div>
+            </div>
+
+            <h2>Damage & Status Boxes</h2>
+            <div class="boxes-container">
+                <div class="box-group">
+                    <div class="box-title">
+                        <span>Stress Boxes</span>
+                        <span id="stress-count">0/6</span>
+                    </div>
+                    <div class="boxes-pips" id="stress-pips">
+                        <!-- 6 stress pips -->
+                    </div>
+                </div>
+
+                <div class="box-group">
+                    <div class="box-title">
+                        <span>Wound Boxes</span>
+                        <span id="wound-count">0/4</span>
+                    </div>
+                    <div class="boxes-pips" id="wound-pips">
+                        <!-- 4 wound pips -->
+                    </div>
+                </div>
+
+                <div class="box-group" style="display:flex; gap:10px; margin-top:14px;">
+                    <div class="box-pip" id="pip-critical" onclick="toggleStatus('critical')">CRITICAL</div>
+                    <div class="box-pip" id="pip-kod" onclick="toggleStatus('kod')">KO'd</div>
+                </div>
+            </div>
+
+            <div style="margin-top:16px;">
+                <label style="font-size:0.85em; color:var(--text-muted); font-weight:bold;">Look / Description</label>
+                <textarea id="look-input" onblur="saveLook(this.value)" rows="3" style="width:100%; background:#11151c; border:1px solid var(--border-color); color:#fff; border-radius:4px; padding:6px; box-sizing:border-box; margin-top:4px; font-family:inherit;"></textarea>
+            </div>
+
+            <div style="margin-top:20px; padding:12px; background:#1a202c; border:1px solid var(--border-color); border-radius:6px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label style="font-size:0.9em; font-family:var(--font-heading); color:#d6bcfa; font-weight:bold;">Current Season</label>
+                    <select id="season-select" style="background:#11151c; border:1px solid var(--accent-color); color:#fff; padding:4px 8px; border-radius:4px;" onchange="changeSeason(parseInt(this.value))">
+                        <option value="1">Season 1</option>
+                        <option value="2">Season 2</option>
+                        <option value="3">Season 3</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTER COLUMN: Basic & Playbook Moves -->
+        <div class="panel">
+            <h2>
+                <span>Moves & Features</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:0.7em; color:var(--text-muted); font-weight:normal;">(2d6 + Stat)</span>
+                    <button class="btn-mini" id="btn-toggle-all-moves" style="width:auto; padding:2px 8px; font-size:0.7em;" onclick="toggleAllMoveBlocks()" title="Expand or collapse all move blocks">Expand All</button>
+                </div>
+            </h2>
+            <div class="moves-list" id="moves-container">
+                <!-- Moves rendered dynamically -->
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Gear & Contacts -->
+        <div class="panel">
+            <h2>
+                <span>Gear & Equipment</span>
+                <button class="btn-primary" style="font-size:0.7em; padding:4px 8px;" onclick="openItemModal()">+ Add</button>
+            </h2>
+            <div id="items-container">
+                <!-- Items list -->
+            </div>
+
+            <h2 style="margin-top:24px;">
+                <span>Contacts</span>
+                <button class="btn-primary" style="font-size:0.7em; padding:4px 8px;" onclick="openContactModal()">+ Add</button>
+            </h2>
+            <div id="contacts-container">
+                <!-- Contacts list -->
+            </div>
+
+            <h2 style="margin-top:24px;">
+                <span>Notes</span>
+                <button class="btn-primary" style="font-size:0.7em; padding:4px 8px;" onclick="openNoteModal()">+ Add</button>
+            </h2>
+            <div id="notes-container">
+                <!-- Notes list -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Item Modal -->
+    <div id="item-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add Gear / Equipment</h3>
+                <span style="cursor:pointer; font-weight:bold; font-size:1.2em;" onclick="closeItemModal()">&times;</span>
+            </div>
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" id="item-name" placeholder="e.g. Lockpicks, 9mm Pistol">
+            </div>
+            <div class="form-group">
+                <label>Tags (comma separated)</label>
+                <input type="text" id="item-tags" placeholder="e.g. concealed, loud, 2-harm">
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="item-desc" rows="3" placeholder="Notes, special qualities..."></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button class="btn-primary" onclick="saveItem()">Add Gear</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Contact Modal -->
+    <div id="contact-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Declare a Contact</h3>
+                <span style="cursor:pointer; font-weight:bold; font-size:1.2em;" onclick="closeContactModal()">&times;</span>
+            </div>
+            <div class="form-group">
+                <label>Contact Name</label>
+                <input type="text" id="contact-name" placeholder="e.g. Detective Miller">
+            </div>
+            <div class="form-group">
+                <label>Description & Background</label>
+                <textarea id="contact-desc" rows="3" placeholder="Who they are, connection, relationship..."></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button class="btn-primary" onclick="saveContact()">Save Contact</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Advance Selection Modal -->
+    <div id="advance-modal" class="modal">
+        <div class="modal-content" style="max-width:650px; max-height:85vh; display:flex; flex-direction:column;">
+            <div class="modal-header">
+                <div>
+                    <h3 style="margin:0;">Select Season Advance</h3>
+                    <div style="font-size:0.8em; color:var(--text-muted); margin-top:2px;">Cost: 7 XP &bull; Available for Season <span id="modal-max-season">1</span> or earlier</div>
+                </div>
+                <span style="cursor:pointer; font-weight:bold; font-size:1.2em;" onclick="closeAdvanceModal()">&times;</span>
+            </div>
+            <div id="advance-options-list" style="overflow-y:auto; flex:1; margin:14px 0; display:flex; flex-direction:column; gap:10px; padding-right:4px;">
+                <!-- Dynamically populated advance options -->
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button class="btn-mini" style="padding:6px 12px;" onclick="closeAdvanceModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Note Modal -->
+    <div id="note-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add Note</h3>
+                <span style="cursor:pointer; font-weight:bold; font-size:1.2em;" onclick="closeNoteModal()">&times;</span>
+            </div>
+            <div class="form-group">
+                <label>Title</label>
+                <input type="text" id="note-title" placeholder="e.g. Clue about the warehouse, Ritual chant">
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="note-desc" rows="4" placeholder="Detailed note text..."></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button class="btn-primary" onclick="saveNote()">Save Note</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- In-Page Confirmation & Alert Modal -->
+    <div id="dialog-modal" class="modal" style="z-index: 2000;">
+        <div class="modal-content" style="max-width: 440px;">
+            <div class="modal-header">
+                <h3 id="dialog-title" style="margin: 0; color: #fff;">Confirmation</h3>
+                <span id="dialog-close-x" style="cursor: pointer; font-weight: bold; font-size: 1.3em; padding: 2px 8px; line-height: 1;" onclick="closeDialog(false)">&times;</span>
+            </div>
+            <div id="dialog-body" style="font-size: 0.95em; color: var(--text-color); line-height: 1.5; margin: 16px 0 20px 0; word-break: break-word;">
+            </div>
+            <div id="dialog-actions" style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" id="dialog-btn-cancel" class="btn-dialog-secondary" onclick="closeDialog(false)">Cancel</button>
+                <button type="button" id="dialog-btn-confirm" class="btn-primary" onclick="closeDialog(true)">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let dialogResolver = null;
+
+        function showConfirmDialog(message, options = {}) {
+            return new Promise((resolve) => {
+                dialogResolver = resolve;
+                const modal = document.getElementById('dialog-modal');
+                const titleEl = document.getElementById('dialog-title');
+                const bodyEl = document.getElementById('dialog-body');
+                const confirmBtn = document.getElementById('dialog-btn-confirm');
+                const cancelBtn = document.getElementById('dialog-btn-cancel');
+
+                titleEl.textContent = options.title || 'Confirm Action';
+                bodyEl.innerHTML = typeof message === 'string' ? message.replace(/\n/g, '<br>') : message;
+
+                cancelBtn.style.display = 'inline-flex';
+                cancelBtn.textContent = options.cancelText || 'Cancel';
+
+                confirmBtn.textContent = options.confirmText || 'Confirm';
+                confirmBtn.className = options.isDanger ? 'btn-dialog-danger' : 'btn-primary';
+
+                modal.style.display = 'flex';
+                confirmBtn.focus();
+            });
+        }
+
+        function showAlertDialog(message, options = {}) {
+            return new Promise((resolve) => {
+                dialogResolver = resolve;
+                const modal = document.getElementById('dialog-modal');
+                const titleEl = document.getElementById('dialog-title');
+                const bodyEl = document.getElementById('dialog-body');
+                const confirmBtn = document.getElementById('dialog-btn-confirm');
+                const cancelBtn = document.getElementById('dialog-btn-cancel');
+
+                titleEl.textContent = options.title || 'Notice';
+                bodyEl.innerHTML = typeof message === 'string' ? message.replace(/\n/g, '<br>') : message;
+
+                cancelBtn.style.display = 'none';
+
+                confirmBtn.textContent = options.confirmText || 'OK';
+                confirmBtn.className = 'btn-primary';
+
+                modal.style.display = 'flex';
+                confirmBtn.focus();
+            });
+        }
+
+        function closeDialog(result = false) {
+            const modal = document.getElementById('dialog-modal');
+            if (modal) modal.style.display = 'none';
+            if (dialogResolver) {
+                const res = dialogResolver;
+                dialogResolver = null;
+                res(result);
+            }
+        }
+
+        window.addEventListener('click', (e) => {
+            const dialogModal = document.getElementById('dialog-modal');
+            if (e.target === dialogModal) {
+                closeDialog(false);
+            }
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const dialogModal = document.getElementById('dialog-modal');
+                if (dialogModal && dialogModal.style.display === 'flex') {
+                    closeDialog(false);
+                }
+            }
+        });
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const charId = urlParams.get('id');
+        let currentChar = null;
+
+        async function loadCharacter() {
+            if (!charId) return;
+            try {
+                const res = await fetch(`/ufotw/characters/${charId}`);
+                if (!res.ok) throw new Error("Character not found");
+                currentChar = await res.json();
+                renderCharacter();
+            } catch (err) {
+                console.error("Failed to load character:", err);
+            }
+        }
+
+        function renderCharacter() {
+            if (!currentChar) return;
+            document.getElementById('char-name').textContent = currentChar.name;
+            document.getElementById('char-playbook').textContent = `(${currentChar.playbook})`;
+            document.getElementById('look-input').value = currentChar.look || '';
+
+            // Update Finalize / Advance button
+            const btnFinalize = document.getElementById('btn-finalize-advance');
+            if (currentChar.finalized) {
+                btnFinalize.textContent = 'Advance (7 XP)';
+                btnFinalize.style.background = '#48bb78';
+                btnFinalize.style.borderColor = '#38a169';
+                btnFinalize.title = 'Spend 7 XP to select a Season Advance';
+            } else {
+                btnFinalize.textContent = 'Finalize';
+                btnFinalize.style.background = 'var(--accent-color)';
+                btnFinalize.style.borderColor = '#c77dff';
+                btnFinalize.title = 'Lock starting stats (+2, +1, +1, 0, -1) and configure stress types';
+            }
+
+            // Season select
+            const seasonSelect = document.getElementById('season-select');
+            if (seasonSelect) {
+                seasonSelect.value = currentChar.season || 1;
+            }
+
+            // Core Stats & Lock state
+            const isLocked = !!currentChar.finalized;
+            ['tough', 'cool', 'sharp', 'style', 'gravity', 'cohesion'].forEach(stat => {
+                const val = currentChar[stat] || 0;
+                document.getElementById(`stat-${stat}`).textContent = (val > 0 ? `+${val}` : `${val}`);
+            });
+
+            // Lock or unlock core stat +/- buttons (allow hold/currencies to still be adjusted)
+            document.querySelectorAll('.stat-card .btn-mini').forEach(btn => {
+                btn.disabled = isLocked;
+                btn.style.opacity = isLocked ? '0.35' : '1';
+                btn.style.cursor = isLocked ? 'not-allowed' : 'pointer';
+            });
+
+            // Currencies
+            ['playbook_hold', 'intel', 'gear', 'credit', 'momentum', 'xp'].forEach(cur => {
+                document.getElementById(`val-${cur}`).textContent = currentChar[cur] || 0;
+            });
+
+            // Damage boxes
+            renderBoxes();
+
+            // Moves
+            renderMoves();
+
+            // Gear, Contacts & Notes
+            renderGear();
+            renderContacts();
+            renderNotes();
+        }
+
+        async function changeSeason(newSeason) {
+            if (!currentChar) return;
+            await updateCharacter({ season: newSeason });
+            renderMoves();
+        }
+
+const PLAYBOOK_WOUND_TRACKS = {
+            'The Chosen': ['Any', 'Tough', 'Cool', 'Style'],
+            'The Vampire': ['Any', 'Tough', 'Cool', 'Style'],
+            'The Werewolf': ['Any', 'Tough', 'Sharp', 'Style'],
+            'The Ghost': ['Any', 'Cool', 'Sharp', 'Style'],
+            'The Witch': ['Any', 'Cool', 'Sharp', 'Style'],
+            'The Psychic': ['Any', 'Cool', 'Sharp', 'Style'],
+            'The Divine': ['Any', 'Tough', 'Cool', 'Sharp'],
+            'The Mastermind': ['Any', 'Cool', 'Sharp', 'Style'],
+            'The Scientist': ['Any', 'Tough', 'Cool', 'Sharp'],
+            'The Hunter': ['Any', 'Tough', 'Cool', 'Sharp'],
+            'The Investigator': ['Any', 'Tough', 'Sharp', 'Style'],
+            'The Grifter': ['Any', 'Tough', 'Cool', 'Style'],
+            'The Thief': ['Any', 'Tough', 'Cool', 'Sharp'],
+            'The Mundane': ['Any', 'Tough', 'Sharp', 'Style']
+        };
+
+function calculateStressTypes(char) {
+            const types = [];
+            // Each point in a stat above 0 gives its type to a Stress box, with Gravity being a wildcard 'Any' type.
+            // Stats: Tough, Cool, Sharp, Style, Gravity
+            const stats = [
+                { name: 'Tough', val: parseInt(char.tough) || 0 },
+                { name: 'Cool', val: parseInt(char.cool) || 0 },
+                { name: 'Sharp', val: parseInt(char.sharp) || 0 },
+                { name: 'Style', val: parseInt(char.style) || 0 },
+                { name: 'Any', val: parseInt(char.gravity) || 0 }
+            ];
+            stats.forEach(s => {
+                if (s.val > 0) {
+                    for (let i = 0; i < s.val; i++) {
+                        if (types.length < 6) {
+                            types.push(s.name);
+                        }
+                    }
+                }
+            });
+            while (types.length < 6) {
+                types.push('None');
+            }
+            return types;
+        }
+
+        function calculateWoundTypes(char) {
+            if (char && char.playbook && PLAYBOOK_WOUND_TRACKS[char.playbook]) {
+                return PLAYBOOK_WOUND_TRACKS[char.playbook];
+            }
+            return ['Any', 'Tough', 'Cool', 'Sharp'];
+        }
+
+        async function handleFinalizeOrAdvance() {
+            if (!currentChar) return;
+            if (!currentChar.finalized) {
+                // Check starting stat array: +2, +1, +1, 0, -1 across the 5 primary stats (Tough, Cool, Sharp, Style, Gravity)
+                const coreStats = [
+                    parseInt(currentChar.tough) || 0,
+                    parseInt(currentChar.cool) || 0,
+                    parseInt(currentChar.sharp) || 0,
+                    parseInt(currentChar.style) || 0,
+                    parseInt(currentChar.gravity) || 0
+                ];
+                const sorted = [...coreStats].sort((a, b) => b - a);
+                const expected = [2, 1, 1, 0, -1];
+                const isMatch = sorted.length === expected.length && sorted.every((v, i) => v === expected[i]);
+                
+                if (!isMatch) {
+                    await showAlertDialog(
+                        `Starting stats array must be exactly: <strong>+2, +1, +1, 0, -1</strong>.<br><br>` +
+                        `<div class="dialog-highlight">Current stats:<br>` +
+                        `Tough: ${currentChar.tough}, Cool: ${currentChar.cool}, Sharp: ${currentChar.sharp}, Style: ${currentChar.style}, Gravity: ${currentChar.gravity}<br>` +
+                        `(Sorted: ${sorted.join(', ')})</div>`,
+                        { title: "Stat Allocation Incomplete" }
+                    );
+                    return;
+                }
+
+                const confirmed = await showConfirmDialog(
+                    "Are you sure you want to finalize this character? This will permanently lock your starting stats, initialize Season 1, and configure your Stress and Wound box tracks.",
+                    { title: "Finalize Character", confirmText: "Finalize & Lock", isDanger: false }
+                );
+                if (!confirmed) return;
+
+                const stressTypes = calculateStressTypes(currentChar);
+                const woundTypes = calculateWoundTypes(currentChar);
+                
+                const updated = await updateCharacter({
+                    finalized: true,
+                    season: 1,
+                    stress_types: stressTypes,
+                    wound_types: woundTypes
+                });
+                if (currentChar) {
+                    currentChar.finalized = true;
+                    currentChar.season = 1;
+                    currentChar.stress_types = stressTypes;
+                    currentChar.wound_types = woundTypes;
+                }
+                renderCharacter();
+                await showAlertDialog(
+                    "Character successfully finalized! Stats are locked, Season 1 is active, and your Stress and Wound box tracks have been assigned.",
+                    { title: "Character Finalized" }
+                );
+            } else {
+                // Character is finalized -> Advance
+                const currentXp = currentChar.xp || 0;
+                if (currentXp < 7) {
+                    await showAlertDialog(
+                        `Not enough XP to advance! You currently have <strong>${currentXp} XP</strong>, but <strong>7 XP</strong> is required.`,
+                        { title: "Insufficient XP" }
+                    );
+                    return;
+                }
+                openAdvanceModal();
+            }
+        }
+
+        function openAdvanceModal() {
+            const modal = document.getElementById('advance-modal');
+            const list = document.getElementById('advance-options-list');
+            const maxSeason = currentChar.season || 1;
+            document.getElementById('modal-max-season').textContent = maxSeason;
+            list.innerHTML = '';
+
+            // Filter playbook advances for season <= maxSeason
+            const advances = (playbookAdvances || []).filter(a => a.season <= maxSeason);
+            const takenIds = (currentChar.advances || []).map(a => a.id);
+
+            if (advances.length === 0) {
+                list.innerHTML = '<div style="font-style:italic; color:var(--text-muted);">No advances available for current season.</div>';
+            } else {
+                advances.forEach(adv => {
+                    const isTaken = takenIds.includes(adv.id);
+                    const item = document.createElement('div');
+                    item.className = 'entry-card';
+                    item.style.cursor = isTaken ? 'not-allowed' : 'pointer';
+                    item.style.borderColor = isTaken ? 'rgba(255,255,255,0.1)' : 'var(--accent-color)';
+                    item.style.background = isTaken ? 'rgba(0,0,0,0.4)' : 'rgba(157,78,221,0.08)';
+                    item.style.opacity = isTaken ? '0.5' : '1';
+
+                    const descHtml = marked.parse(adv.description || '');
+                    item.innerHTML = `
+                        <div class="entry-title">
+                            <span style="font-weight:bold; color:${isTaken ? 'var(--text-muted)' : '#fff'};">${adv.name}</span>
+                            <div>
+                                <span class="move-stat-badge" style="background:#4a5568; margin-right:6px;">Season ${adv.season}</span>
+                                ${isTaken ? '<span class="move-stat-badge" style="background:#e53e3e; color:#fff;">Already Taken</span>' : '<button class="btn-primary" style="padding:2px 8px; font-size:0.8em;">Choose</button>'}
+                            </div>
+                        </div>
+                        <div class="entry-desc" style="margin-top:6px;">${descHtml}</div>
+                    `;
+
+                    if (!isTaken) {
+                        item.onclick = () => selectAdvance(adv);
+                    }
+                    list.appendChild(item);
+                });
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        function closeAdvanceModal() {
+            document.getElementById('advance-modal').style.display = 'none';
+        }
+
+        async function selectAdvance(adv) {
+            const confirmed = await showConfirmDialog(
+                `Spend <strong>7 XP</strong> to acquire this advance?<br><br>` +
+                `<div class="dialog-highlight"><strong>${adv.name}</strong><br>${adv.description || ''}</div>`,
+                { title: "Acquire Advance", confirmText: "Spend 7 XP" }
+            );
+            if (!confirmed) return;
+            const updatedXp = (currentChar.xp || 0) - 7;
+            const updatedAdvances = [...(currentChar.advances || []), adv];
+
+            await updateCharacter({
+                xp: updatedXp,
+                advances: updatedAdvances
+            });
+
+            closeAdvanceModal();
+            await showAlertDialog(
+                `Advance <strong>"${adv.name}"</strong> acquired!`,
+                { title: "Advance Unlocked" }
+            );
+            loadCharacter();
+        }
+
+        async function updateCharacter(patch) {
+            if (!charId) return null;
+            try {
+                const res = await fetch(`/ufotw/characters/${charId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(patch)
+                });
+                if (!res.ok) throw new Error("Failed to update character");
+                currentChar = await res.json();
+                renderCharacter();
+                return currentChar;
+            } catch (err) {
+                console.error("Error updating character:", err);
+                return null;
+            }
+        }
+
+        async function adjustStat(stat, delta) {
+            if (!currentChar) return;
+            const currentVal = currentChar[stat] || 0;
+            let newVal = currentVal + delta;
+            
+            // Limit currencies & hold scores
+            const minZeroStats = ['xp', 'intel', 'gear', 'credit', 'momentum', 'playbook_hold'];
+            if (minZeroStats.includes(stat)) {
+                if (stat === 'playbook_hold') {
+                    newVal = Math.max(0, Math.min(6, newVal));
+                } else {
+                    newVal = Math.max(0, newVal);
+                }
+                if (newVal === currentVal) return;
+            }
+            
+            await updateCharacter({ [stat]: newVal });
+            const elemId = stat === 'xp' ? 'val-xp' : (['playbook_hold','intel','gear','credit','momentum'].includes(stat) ? `val-${stat}` : `stat-${stat}`);
+            const el = document.getElementById(elemId);
+            if (el) {
+                el.textContent = (newVal > 0 && !['xp','playbook_hold','intel','gear','credit','momentum'].includes(stat) ? `+${newVal}` : `${newVal}`);
+            }
+        }
+
+        async function setBoxValue(boxType, val) {
+            if (!currentChar) return;
+            const currentVal = currentChar[boxType] || 0;
+            const newVal = (currentVal === val) ? val - 1 : val;
+            await updateCharacter({ [boxType]: newVal });
+            renderBoxes();
+        }
+
+        async function toggleStatus(statusName) {
+            if (!currentChar) return;
+            const newVal = !currentChar[statusName];
+            await updateCharacter({ [statusName]: newVal });
+            renderBoxes();
+        }
+
+                function editCharacterName() {
+            if (!currentChar) return;
+            const nameEl = document.getElementById('char-name');
+            if (nameEl.querySelector('input')) return; // already editing
+
+            const currentName = currentChar.name || '';
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = currentName;
+            input.style.fontFamily = 'inherit';
+            input.style.fontSize = 'inherit';
+            input.style.fontWeight = 'inherit';
+            input.style.color = '#fff';
+            input.style.background = 'rgba(0, 0, 0, 0.4)';
+            input.style.border = '1px solid var(--accent-color)';
+            input.style.borderRadius = '4px';
+            input.style.padding = '2px 8px';
+            input.style.outline = 'none';
+            input.style.width = `${Math.max(120, currentName.length * 20)}px`;
+
+            nameEl.textContent = '';
+            nameEl.appendChild(input);
+            input.focus();
+            input.select();
+
+            let saved = false;
+            async function saveName() {
+                if (saved) return;
+                saved = true;
+                const newName = input.value.trim() || currentName;
+                nameEl.textContent = newName;
+                if (newName !== currentName) {
+                    currentChar.name = newName;
+                    await updateCharacter({ name: newName });
+                }
+            }
+
+            input.addEventListener('blur', saveName);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    input.blur();
+                } else if (e.key === 'Escape') {
+                    saved = true;
+                    nameEl.textContent = currentName;
+                }
+            });
+        }
+
+        async function saveLook(val) {
+            await updateCharacter({ look: val });
+        }
+
+        function openItemModal() {
+            document.getElementById('item-modal').style.display = 'flex';
+            document.getElementById('item-name').focus();
+        }
+
+        function closeItemModal() {
+            document.getElementById('item-modal').style.display = 'none';
+        }
+
+        async function saveItem() {
+            const name = document.getElementById('item-name').value.trim();
+            const description = document.getElementById('item-desc').value.trim();
+            const tagsRaw = document.getElementById('item-tags').value.trim();
+            const tags = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
+            if (!name) return;
+
+            try {
+                const res = await fetch(`/ufotw/characters/${charId}/items`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, description, tags, qty: 1 })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    console.error("Failed to add gear:", err);
+                    await showAlertDialog(
+                        "Failed to save gear: " + (err.detail ? (typeof err.detail === 'string' ? err.detail : JSON.stringify(err.detail)) : res.statusText),
+                        { title: "Error Saving Equipment" }
+                    );
+                    return;
+                }
+
+                document.getElementById('item-name').value = '';
+                document.getElementById('item-desc').value = '';
+                document.getElementById('item-tags').value = '';
+                closeItemModal();
+                currentChar = await res.json();
+                renderGear();
+            } catch (err) {
+                console.error("Error saving gear:", err);
+                await showAlertDialog("Error saving gear: " + err.message, { title: "Error Saving Equipment" });
+            }
+        }
+
+        function renderGear() {
+            const container = document.getElementById('items-container');
+            if (!container) return;
+            container.innerHTML = '';
+            const items = currentChar.items || [];
+            if (items.length === 0) {
+                container.innerHTML = '<div style="font-size:0.85em; color:var(--text-muted); font-style:italic;">No equipment recorded.</div>';
+                return;
+            }
+            items.forEach(it => {
+                const card = document.createElement('div');
+                card.className = 'entry-card';
+                const tagsHtml = (it.tags || []).map(t => `<span class="tag-badge">${t}</span>`).join('');
+                card.innerHTML = `
+                    <div class="entry-title">
+                        <span>${it.name} ${it.qty > 1 ? `(x${it.qty})` : ''}</span>
+                        <span class="btn-delete" style="cursor:pointer; color:var(--danger-color); font-weight:bold; font-size:1.1em;" onclick="deleteItem(${it.id})">&times;</span>
+                    </div>
+                    ${it.description ? `<div class="entry-desc">${it.description}</div>` : ''}
+                    ${tagsHtml ? `<div class="tags-list">${tagsHtml}</div>` : ''}
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function deleteItem(id) {
+            const confirmed = await showConfirmDialog(
+                "Are you sure you want to remove this piece of equipment from your inventory?",
+                { title: "Delete Equipment", confirmText: "Delete", isDanger: true }
+            );
+            if (!confirmed) return;
+            try {
+                const res = await fetch(`/ufotw/characters/${charId}/items/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    currentChar = await res.json();
+                    renderGear();
+                } else {
+                    console.error("Failed to delete gear");
+                    loadCharacter();
+                }
+            } catch (err) {
+                console.error("Error deleting gear:", err);
+            }
+        }
+
+        function renderContacts() {
+            const container = document.getElementById('contacts-container');
+            if (!container) return;
+            container.innerHTML = '';
+            const contacts = currentChar.contacts || [];
+            if (contacts.length === 0) {
+                container.innerHTML = '<div style="font-size:0.85em; color:var(--text-muted); font-style:italic;">No contacts declared.</div>';
+                return;
+            }
+            contacts.forEach(c => {
+                const card = document.createElement('div');
+                card.className = 'entry-card';
+                card.innerHTML = `
+                    <div class="entry-title">
+                        <span>${c.name}</span>
+                        <span class="btn-delete" style="cursor:pointer; color:var(--danger-color); font-weight:bold; font-size:1.1em;" onclick="deleteContact(${c.id})">&times;</span>
+                    </div>
+                    ${c.description ? `<div class="entry-desc">${c.description}</div>` : ''}
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function openContactModal() {
+            document.getElementById('contact-modal').style.display = 'flex';
+        }
+
+        function closeContactModal() {
+            document.getElementById('contact-modal').style.display = 'none';
+        }
+
+        async function saveContact() {
+            const name = document.getElementById('contact-name').value.trim();
+            const description = document.getElementById('contact-desc').value.trim();
+            if (!name) return;
+
+            await fetch(`/ufotw/characters/${charId}/contacts`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, description })
+            });
+
+            document.getElementById('contact-name').value = '';
+            document.getElementById('contact-desc').value = '';
+            closeContactModal();
+            loadCharacter();
+        }
+
+        async function deleteContact(id) {
+            const confirmed = await showConfirmDialog(
+                "Are you sure you want to remove this contact from your sheet?",
+                { title: "Delete Contact", confirmText: "Delete", isDanger: true }
+            );
+            if (!confirmed) return;
+            await fetch(`/ufotw/characters/${charId}/contacts/${id}`, { method: 'DELETE' });
+            loadCharacter();
+        }
+
+function renderNotes() {
+            const container = document.getElementById('notes-container');
+            if (!container) return;
+            container.innerHTML = '';
+            const notes = currentChar.notes || [];
+            if (notes.length === 0) {
+                container.innerHTML = '<div style="font-size:0.85em; color:var(--text-muted); font-style:italic;">No notes recorded.</div>';
+                return;
+            }
+            notes.forEach(n => {
+                const card = document.createElement('div');
+                card.className = 'entry-card';
+                card.innerHTML = `
+                    <div class="entry-title">
+                        <span>${n.title}</span>
+                        <span class="btn-delete" style="cursor:pointer; color:var(--danger-color); font-weight:bold; font-size:1.1em;" onclick="deleteNote(${n.id})">&times;</span>
+                    </div>
+                    ${n.description ? `<div class="entry-desc" style="white-space:pre-wrap; margin-top:6px;">${n.description}</div>` : ''}
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function openNoteModal() {
+            document.getElementById('note-modal').style.display = 'flex';
+            document.getElementById('note-title').focus();
+        }
+
+        function closeNoteModal() {
+            document.getElementById('note-modal').style.display = 'none';
+        }
+
+        async function saveNote() {
+            const title = document.getElementById('note-title').value.trim();
+            const description = document.getElementById('note-desc').value.trim();
+            if (!title) return;
+
+            await fetch(`/ufotw/characters/${charId}/notes`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, description })
+            });
+
+            document.getElementById('note-title').value = '';
+            document.getElementById('note-desc').value = '';
+            closeNoteModal();
+            loadCharacter();
+        }
+
+        async function deleteNote(id) {
+            const confirmed = await showConfirmDialog(
+                "Are you sure you want to delete this note?",
+                { title: "Delete Note", confirmText: "Delete", isDanger: true }
+            );
+            if (!confirmed) return;
+            await fetch(`/ufotw/characters/${charId}/notes/${id}`, { method: 'DELETE' });
+            loadCharacter();
+        }
+
+
+        function renderBoxes() {
+            // Stress pips (6)
+            const stressContainer = document.getElementById('stress-pips');
+            stressContainer.innerHTML = '';
+            document.getElementById('stress-count').textContent = `${currentChar.stress}/6`;
+            let stressTypes = currentChar.stress_types;
+            if (typeof stressTypes === 'string') {
+                try { stressTypes = JSON.parse(stressTypes); } catch(e) { stressTypes = null; }
+            }
+            if (!Array.isArray(stressTypes) || stressTypes.length === 0) {
+                // If character has stats, fallback to calculating them directly
+                stressTypes = calculateStressTypes(currentChar);
+            }
+            while (stressTypes.length < 6) stressTypes.push('None');
+
+            for (let i = 1; i <= 6; i++) {
+                const typeLabel = stressTypes[i - 1] || 'None';
+                const pip = document.createElement('div');
+                pip.className = `box-pip stress-pip ${i <= currentChar.stress ? 'marked' : ''}`;
+                pip.style.flexDirection = 'column';
+                pip.style.height = '42px';
+                pip.style.padding = '2px 0';
+                pip.innerHTML = `
+                    <span style="font-size:0.7em; opacity:0.85; text-transform:uppercase; letter-spacing:0.5px;">${typeLabel}</span>
+                    <span style="font-size:0.85em; font-weight:bold;">${i}</span>
+                `;
+                pip.onclick = () => setBoxValue('stress', i);
+                stressContainer.appendChild(pip);
+            }
+
+            // Wound pips (4)
+            const woundContainer = document.getElementById('wound-pips');
+            woundContainer.innerHTML = '';
+            document.getElementById('wound-count').textContent = `${currentChar.wounds}/4`;
+            let woundTypes = currentChar.wound_types;
+            if (typeof woundTypes === 'string') {
+                try { woundTypes = JSON.parse(woundTypes); } catch(e) { woundTypes = null; }
+            }
+            if (!Array.isArray(woundTypes) || woundTypes.length === 0) {
+                woundTypes = calculateWoundTypes(currentChar) || ['Any', 'Tough', 'Cool', 'Style'];
+            }
+            while (woundTypes.length < 4) woundTypes.push('None');
+
+            for (let i = 1; i <= 4; i++) {
+                const wType = (woundTypes[i - 1] || 'None').replace(/\s*\(-1\)/g, '').trim();
+                const pip = document.createElement('div');
+                pip.className = `box-pip ${i <= currentChar.wounds ? 'marked' : ''}`;
+                pip.style.flexDirection = 'column';
+                pip.style.height = '42px';
+                pip.style.padding = '2px 0';
+                pip.innerHTML = `
+                    <span style="font-size:0.65em; opacity:0.85; text-transform:uppercase; letter-spacing:0.5px; line-height:1.1;">${wType}</span>
+                    <span style="font-size:0.85em; font-weight:bold;">${i}</span>
+                `;
+                pip.onclick = () => setBoxValue('wounds', i);
+                woundContainer.appendChild(pip);
+            }
+
+            // Critical & KO'd
+            const crit = document.getElementById('pip-critical');
+            if (currentChar.critical) crit.classList.add('marked');
+            else crit.classList.remove('marked');
+
+            const kod = document.getElementById('pip-kod');
+            if (currentChar.kod) kod.classList.add('marked');
+            else kod.classList.remove('marked');
+        }
+
+        let playbookAdvances = [];
+
+        async function loadPlaybookAdvances() {
+            if (!currentChar || !currentChar.playbook) return;
+            try {
+                const res = await fetch('/ufotw/playbooks');
+                const list = await res.json();
+                const pb = list.find(p => p.name === currentChar.playbook);
+                if (pb) {
+                    const detailRes = await fetch(`/ufotw/playbooks/${pb.id}`);
+                    const detail = await detailRes.json();
+                    playbookAdvances = detail.advances || [];
+                }
+            } catch (e) {
+                console.error("Failed to load playbook advances:", e);
+            }
+        }
+
+        const MOVE_OPTION_CONFIGS = {
+            'The Chosen': {
+                'Mystical Weapon': {
+                    cleanDescription: 'Pick a melee weapon, and choose two features below:',
+                    fields: [
+                        {
+                            key: 'mystical_weapon_base',
+                            label: 'Melee Weapon Type / Name',
+                            type: 'text',
+                            placeholder: 'e.g. Slayer Scythe, Silver Broadsword, Katana'
+                        },
+                        {
+                            key: 'mystical_weapon_features',
+                            label: 'Features (Select 2)',
+                            type: 'multiselect',
+                            limit: 2,
+                            choices: [
+                                'Razor Edge (+1 untyped damage)',
+                                'Spikes (+piercing)',
+                                'Magic (Swap 1 damage to Tough)',
+                                'Balanced (Roll +Cool instead of +Tough, pick 1 fewer)',
+                                'Parry (Provides 1 untyped armor Stress box)',
+                                'Summoned (You can always call it to your hand)'
+                            ]
+                        }
+                    ]
+                },
+                'Dark Fate': {
+                    cleanDescription: 'You start with a dark fate. Good luck.',
+                    fields: [
+                        {
+                            key: 'dark_fate',
+                            label: 'Your Dark Fate',
+                            type: 'text',
+                            placeholder: 'e.g. Doomed to become a vampire upon death'
+                        }
+                    ]
+                }
+            },
+            'The Witch': {
+                'Magical Technique': {
+                    cleanDescription: 'Select your primary magical technique:',
+                    fields: [
+                        {
+                            key: 'technique',
+                            label: 'Technique',
+                            type: 'select',
+                            choices: [
+                                'Consumables (powders, oils, herbs, etc.)',
+                                'Focus (wand, staff, book, candle, etc.)',
+                                'Gestures (waving hands, dancing, etc.)',
+                                'Incantations (magical words, song, etc.)'
+                            ]
+                        }
+                    ]
+                },
+                'Magic Domains': {
+                    cleanDescription: 'Select your starting magical domain:',
+                    fields: [
+                        {
+                            key: 'domain',
+                            label: 'Domain',
+                            type: 'select',
+                            choices: [
+                                'Animals & Plants',
+                                'Elements & Forces',
+                                'Illusion, Light & Sound (Costs 1 less power)',
+                                'Matter (+1 to Shape Power)',
+                                'Mind, Knowledge & Thought',
+                                'People & Creatures',
+                                'Spirits, the Dead & the Undead',
+                                'Technology'
+                            ]
+                        }
+                    ]
+                }
+            },
+            'The Hunter': {
+                'Signature Firearm': {
+                    cleanDescription: 'Configure your signature firearm below:',
+                    fields: [
+                        {
+                            key: 'firearm_type',
+                            label: 'Firearm Base Type',
+                            type: 'text',
+                            placeholder: 'e.g. Remington 870 Shotgun, Desert Eagle .50, Crossbow'
+                        },
+                        {
+                            key: 'firearm_mods',
+                            label: 'Weapon Mods (Select 2)',
+                            type: 'multiselect',
+                            limit: 2,
+                            choices: [
+                                'Hi-powered (+1 untyped damage)',
+                                'Silenced (-loud)',
+                                'Shaped (+piercing)',
+                                'Recognizable (+1 to Fast Talk if brandished)',
+                                'Discreet (Concealable, will not be noticed)',
+                                'DNA-keyed (Only you can fire it safely)'
+                            ]
+                        }
+                    ]
+                },
+                'Connections': {
+                    fields: [
+                        {
+                            key: 'vendetta',
+                            label: 'Personal Vendetta',
+                            type: 'text',
+                            placeholder: 'e.g. Alpha werewolf pack of Blackwood'
+                        }
+                    ]
+                }
+            },
+            'The Scientist': {
+                'Field of Study': {
+                    cleanDescription: 'Select your scientific specialization (+1 to Research your specialization; roll with Advantage if at an HQ Lab):',
+                    fields: [
+                        {
+                            key: 'specialization',
+                            label: 'Specialization',
+                            type: 'select',
+                            choices: [
+                                'Biology, Drugs and Medicine',
+                                'Physical Sciences',
+                                'Vehicles, Weapons and Technology',
+                                'Mathematics, Computers and Software',
+                                'History, Law, Arts and Humanities',
+                                'The Supernatural'
+                            ]
+                        },
+                        {
+                            key: 'lab_location',
+                            label: 'HQ Lab Location',
+                            type: 'text',
+                            placeholder: 'e.g. University sub-basement laboratory'
+                        }
+                    ]
+                }
+            },
+            'The Investigator': {
+                'Spheres of Influence': {
+                    cleanDescription: 'Select your primary sphere of influence (take +1 to Fast Talk and Hit the Streets with people in your Sphere):',
+                    fields: [
+                        {
+                            key: 'sphere',
+                            label: 'Sphere',
+                            type: 'select',
+                            choices: [
+                                'The Law',
+                                'The Street',
+                                'The Media',
+                                'The Government',
+                                'The Academy',
+                                'The Military'
+                            ]
+                        }
+                    ]
+                },
+                'Influential Backers': {
+                    cleanDescription: 'Name your backing organization and 2 Contacts inside it. Defying them causes the GM to start a countdown clock toward a Dark Fate.',
+                    fields: [
+                        {
+                            key: 'organization',
+                            label: 'Backers & Contacts',
+                            type: 'text',
+                            placeholder: 'e.g. Homeland Defense Agency; Contacts: Director Vance & Dr. Shaw'
+                        }
+                    ]
+                }
+            },
+            'The Ghost': {
+                'Tethered': {
+                    cleanDescription: 'You are tethered to the mortal world by a person or object. You always know where your tether is and cannot be more than 10 miles from it. If your tether is killed or destroyed, so are you.',
+                    fields: [
+                        {
+                            key: 'tether',
+                            label: 'Tether (Person or Object)',
+                            type: 'text',
+                            placeholder: 'e.g. Antique locket, Daughter Sarah'
+                        }
+                    ]
+                },
+                'Spirit': {
+                    fields: [
+                        {
+                            key: 'hour_of_death',
+                            label: 'Hour of Death (Resets health daily at this hour)',
+                            type: 'text',
+                            placeholder: 'e.g. 3:14 AM'
+                        }
+                    ]
+                }
+            },
+            'The Vampire': {
+                'Connections': {
+                    fields: [
+                        {
+                            key: 'eternal_hunger',
+                            label: 'Portray Eternal Hunger / Mortal Life Notes',
+                            type: 'text',
+                            placeholder: 'Describe your mortal origins or blood addiction'
+                        }
+                    ]
+                }
+            },
+            'The Werewolf': {
+                'Connections': {
+                    fields: [
+                        {
+                            key: 'pack_or_curse',
+                            label: 'Werewolf Curse / Bloodline Triggers',
+                            type: 'text',
+                            placeholder: 'Bloodlust triggers, pack hierarchy, or lineage notes'
+                        }
+                    ]
+                }
+            },
+            'The Psychic': {
+                'Curse of Cassandra': {
+                    fields: [
+                        {
+                            key: 'vision_nature',
+                            label: 'Nature of Cassandra Visions',
+                            type: 'text',
+                            placeholder: 'e.g. Blinding headaches with apocalyptic portents'
+                        }
+                    ]
+                }
+            },
+            'The Divine': {
+                'Divine Command': {
+                    fields: [
+                        {
+                            key: 'patron_power',
+                            label: 'Patron Divine Higher Power',
+                            type: 'text',
+                            placeholder: 'e.g. The Heavenly Host, Ancient Sun Deity'
+                        }
+                    ]
+                }
+            },
+            'The Mastermind': {
+                'See the Angles': {
+                    fields: [
+                        {
+                            key: 'tactical_style',
+                            label: 'Mastermind Operational Doctrine',
+                            type: 'text',
+                            placeholder: 'e.g. Strategic chess analogies, contingency flowcharts'
+                        }
+                    ]
+                }
+            },
+            'The Grifter': {
+                'Con Artist': {
+                    fields: [
+                        {
+                            key: 'primary_alias',
+                            label: 'Favorite Alias & Cover Identity',
+                            type: 'text',
+                            placeholder: 'e.g. Sebastian Vance, eccentric billionaire philanthropist'
+                        }
+                    ]
+                }
+            },
+            'The Thief': {
+                'Infiltration': {
+                    fields: [
+                        {
+                            key: 'specialty',
+                            label: 'Infiltration Specialty',
+                            type: 'text',
+                            placeholder: 'e.g. Laser sensor bypass, cat burglary'
+                        }
+                    ]
+                }
+            },
+            'The Mundane': {
+                'That was Lucky!': {
+                    fields: [
+                        {
+                            key: 'lucky_charm',
+                            label: 'Lucky Charm / Sentimental Object',
+                            type: 'text',
+                            placeholder: 'e.g. Brass pocket watch from grandfather'
+                        }
+                    ]
+                }
+            }
+        };
+
+        function createMoveCard(move, isStarting, defaultCollapsed = true, isAdvance = false) {
+            const card = document.createElement('div');
+            card.className = `move-card ${defaultCollapsed ? 'desc-collapsed' : ''}`;
+            
+            const takenIds = (currentChar && currentChar.advances) ? currentChar.advances.map(a => a.id) : [];
+            const isTaken = isAdvance && takenIds.includes(move.id);
+
+            if (isStarting) {
+                card.style.borderColor = 'rgba(157, 78, 221, 0.6)';
+                card.style.background = 'rgba(157, 78, 221, 0.08)';
+            } else if (isTaken) {
+                card.style.borderColor = '#48bb78';
+                card.style.background = 'rgba(72, 187, 120, 0.08)';
+            }
+
+            const statBadge = move.stat ? `<span class="move-stat-badge">+${move.stat}</span>` : '';
+            let typeBadge = '';
+            if (isStarting) {
+                typeBadge = `<span class="move-stat-badge" style="background:#553c9a; color:#fff; margin-right:6px;">Playbook</span>`;
+            } else if (isAdvance) {
+                if (isTaken) {
+                    typeBadge = `<span class="move-stat-badge" style="background:#276749; color:#fff; margin-right:6px;">&#10003; Taken</span>`;
+                } else {
+                    typeBadge = `<span class="move-stat-badge" style="background:#4a5568; color:#cbd5e0; margin-right:6px;">Advance</span>`;
+                }
+            }
+            
+            // Check if this move has configurable nested options
+            const pbConfigs = (currentChar && currentChar.playbook) ? MOVE_OPTION_CONFIGS[currentChar.playbook] : null;
+            const moveConfig = pbConfigs ? pbConfigs[move.name] : null;
+
+            // Replace description if moveConfig provides a clean replacement
+            const rawDescription = (moveConfig && moveConfig.cleanDescription) ? moveConfig.cleanDescription : move.description;
+            const descHtml = marked.parse(rawDescription || '');
+
+            card.innerHTML = `
+                <div class="move-card-header" onclick="toggleMoveDesc(this.parentElement)">
+                    <div class="move-card-header-left">
+                        <span class="move-desc-toggle">&#9660;</span>
+                        <span class="move-name">${move.name}</span>
+                    </div>
+                    <div>${typeBadge}${statBadge}</div>
+                </div>
+                <div class="move-desc">
+                    <div class="move-desc-text">${descHtml}</div>
+                    <div class="move-nested-options"></div>
+                </div>
+            `;
+
+            // If moveConfig exists, render the controls directly nested inside .move-nested-options
+            if (moveConfig && moveConfig.fields && moveConfig.fields.length > 0) {
+                const optContainer = card.querySelector('.move-nested-options');
+                renderMoveControls(optContainer, moveConfig.fields);
+            }
+
+            return card;
+        }
+
+        function renderMoveControls(container, fields) {
+            const currentOptions = currentChar.options || {};
+            const panel = document.createElement('div');
+            panel.className = 'options-panel';
+            panel.style.marginTop = '10px';
+
+            fields.forEach(cfg => {
+                const group = document.createElement('div');
+                group.className = 'option-group';
+
+                const title = document.createElement('div');
+                title.className = 'option-title';
+                title.textContent = cfg.label;
+                group.appendChild(title);
+
+                if (cfg.type === 'text') {
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'option-input';
+                    input.placeholder = cfg.placeholder || '';
+                    input.value = currentOptions[cfg.key] || '';
+                    input.onclick = (e) => e.stopPropagation();
+                    input.onblur = () => savePlaybookOption(cfg.key, input.value.trim());
+                    group.appendChild(input);
+                } else if (cfg.type === 'select') {
+                    const select = document.createElement('select');
+                    select.className = 'option-select';
+                    select.onclick = (e) => e.stopPropagation();
+
+                    const defaultOpt = document.createElement('option');
+                    defaultOpt.value = '';
+                    defaultOpt.textContent = '-- Select Option --';
+                    select.appendChild(defaultOpt);
+
+                    cfg.choices.forEach(c => {
+                        const opt = document.createElement('option');
+                        opt.value = c;
+                        opt.textContent = c;
+                        if (currentOptions[cfg.key] === c) {
+                            opt.selected = true;
+                        }
+                        select.appendChild(opt);
+                    });
+
+                    select.onchange = () => savePlaybookOption(cfg.key, select.value);
+                    group.appendChild(select);
+                } else if (cfg.type === 'multiselect') {
+                    const list = document.createElement('div');
+                    list.className = 'checkbox-list';
+                    const rawSelectedVals = currentOptions[cfg.key] || [];
+
+                    function normalizeChoiceKey(str) {
+                        return (str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                    }
+
+                    function findChoiceMatch(choice, listArr) {
+                        const cNorm = normalizeChoiceKey(choice);
+                        const cPrefix = normalizeChoiceKey(choice.split(/[(:]/)[0]);
+                        return listArr.find(v => {
+                            const vNorm = normalizeChoiceKey(v);
+                            const vPrefix = normalizeChoiceKey(v.split(/[(:]/)[0]);
+                            return vNorm === cNorm || (cPrefix && vPrefix === cPrefix);
+                        });
+                    }
+
+                    cfg.choices.forEach(c => {
+                        const label = document.createElement('label');
+                        label.className = 'checkbox-item';
+
+                        const chk = document.createElement('input');
+                        chk.type = 'checkbox';
+                        chk.value = c;
+                        chk.checked = !!findChoiceMatch(c, rawSelectedVals);
+
+                        // Stop propagation on checkbox click to avoid accordion toggle
+                        chk.onclick = (e) => e.stopPropagation();
+
+                        chk.onchange = async (e) => {
+                            e.stopPropagation();
+                            let currentList = [...(currentChar.options?.[cfg.key] || [])];
+                            const existingMatch = findChoiceMatch(c, currentList);
+
+                            if (chk.checked) {
+                                if (!existingMatch) {
+                                    if (cfg.limit && currentList.length >= cfg.limit) {
+                                        await showAlertDialog(
+                                            `You can only select up to <strong>${cfg.limit}</strong> options for this feature.`,
+                                            { title: "Selection Limit Reached" }
+                                        );
+                                        chk.checked = false;
+                                        return;
+                                    }
+                                    currentList.push(c);
+                                }
+                            } else {
+                                // Unchecking / resetting
+                                if (existingMatch) {
+                                    currentList = currentList.filter(item => item !== existingMatch && item !== c);
+                                } else {
+                                    currentList = currentList.filter(item => normalizeChoiceKey(item) !== normalizeChoiceKey(c));
+                                }
+                            }
+                            savePlaybookOption(cfg.key, currentList);
+                        };
+
+                        label.appendChild(chk);
+                        label.appendChild(document.createTextNode(c));
+                        list.appendChild(label);
+                    });
+
+                    group.appendChild(list);
+                }
+
+                panel.appendChild(group);
+            });
+
+            container.appendChild(panel);
+        }
+
+        async function savePlaybookOption(key, val) {
+            const updatedOptions = { ...(currentChar.options || {}), [key]: val };
+            await updateCharacter({ options: updatedOptions });
+        }
+
+        function toggleMoveDesc(card) {
+            card.classList.toggle('desc-collapsed');
+        }
+
+        function toggleMoveBlock(header) {
+            const block = header.parentElement;
+            block.classList.toggle('collapsed');
+            updateToggleAllBtn();
+        }
+
+        function updateToggleAllBtn() {
+            const btn = document.getElementById('btn-toggle-all-moves');
+            if (!btn) return;
+            const blocks = document.querySelectorAll('.move-block');
+            if (blocks.length === 0) return;
+            const anyCollapsed = Array.from(blocks).some(b => b.classList.contains('collapsed'));
+            btn.textContent = anyCollapsed ? 'Expand All' : 'Collapse All';
+        }
+
+        function toggleAllMoveBlocks() {
+            const blocks = document.querySelectorAll('.move-block');
+            const anyCollapsed = Array.from(blocks).some(b => b.classList.contains('collapsed'));
+            blocks.forEach(b => {
+                if (anyCollapsed) {
+                    b.classList.remove('collapsed');
+                } else {
+                    b.classList.add('collapsed');
+                }
+            });
+            updateToggleAllBtn();
+        }
+
+        function createMoveBlock(title, count, isCollapsed = true) {
+            const block = document.createElement('div');
+            block.className = `move-block ${isCollapsed ? 'collapsed' : ''}`;
+
+            const header = document.createElement('div');
+            header.className = 'move-block-header';
+            header.onclick = () => toggleMoveBlock(header);
+            header.innerHTML = `
+                <div class="move-block-title">
+                    <span>${title}</span>
+                    <span class="move-block-badge">${count}</span>
+                </div>
+                <span class="move-block-toggle">&#9660;</span>
+            `;
+
+            const content = document.createElement('div');
+            content.className = 'move-block-content';
+
+            block.appendChild(header);
+            block.appendChild(content);
+            return { block, content };
+        }
+
+        async function renderMoves() {
+            const container = document.getElementById('moves-container');
+            container.innerHTML = '';
+            
+            const moves = currentChar.moves || [];
+            const startingMoves = moves.filter(m => m.type === 'starting');
+            const basicMoves = moves.filter(m => m.type !== 'starting');
+
+            // 1. Playbook Starting Moves Block (default collapsed)
+            if (startingMoves.length > 0) {
+                const { block, content } = createMoveBlock(`${currentChar.playbook} Starting Moves`, startingMoves.length, true);
+                startingMoves.forEach(m => content.appendChild(createMoveCard(m, true, true, false)));
+                container.appendChild(block);
+            }
+
+            // 2. Season Advances Blocks (Season 1, Season 2, Season 3) (default collapsed)
+            if (!playbookAdvances || playbookAdvances.length === 0) {
+                await loadPlaybookAdvances();
+            }
+
+            const currentSeason = currentChar.season || 1;
+
+            if (playbookAdvances && playbookAdvances.length > 0) {
+                for (let season = 1; season <= 3; season++) {
+                    const seasonMoves = playbookAdvances.filter(a => a.season === season);
+                    if (seasonMoves.length > 0) {
+                        const isSeasonLocked = season > currentSeason;
+                        const blockTitle = `Season ${season} Advances ${isSeasonLocked ? '(Locked)' : ''}`;
+                        const { block, content } = createMoveBlock(blockTitle, seasonMoves.length, true);
+                        
+                        if (isSeasonLocked) {
+                            block.style.opacity = '0.55';
+                        }
+
+                        seasonMoves.forEach(adv => {
+                            const card = createMoveCard(adv, false, true, true);
+                            content.appendChild(card);
+                        });
+                        container.appendChild(block);
+                    }
+                }
+            }
+
+            // 3. Basic Moves Block (default collapsed)
+            if (basicMoves.length > 0) {
+                const { block, content } = createMoveBlock('Basic Moves', basicMoves.length, true);
+                basicMoves.forEach(m => content.appendChild(createMoveCard(m, false, true, false)));
+                container.appendChild(block);
+            }
+
+            updateToggleAllBtn();
+        }
+
+        loadCharacter();
+    </script>
+</body>
+</html>
