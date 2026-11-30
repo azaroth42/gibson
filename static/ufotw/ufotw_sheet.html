@@ -7,6 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/ufotw/ufotw_sheet.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.0.2/marked.min.js"></script>
+    <script src="/static/ufotw/hold.js"></script>
 </head>
 <body>
     <div class="header">
@@ -33,6 +34,11 @@
             </div>
             <button id="btn-finalize-advance" class="btn-primary" style="padding:6px 14px; font-size:0.9em; font-weight:bold; letter-spacing:0.5px;" onclick="handleFinalizeOrAdvance()">Finalize</button>
         </div>
+    </div>
+
+    <div id="unlock-banner" style="display:none; justify-content:space-between; align-items:center; gap:12px; margin:0 0 12px; padding:8px 14px; border:1px solid #d69e2e; border-radius:6px; background:rgba(214,158,46,0.12); color:#faf089; font-size:0.9em;">
+        <span>&#128275; <strong>Unlocked by the GM.</strong> Stats can be changed, and taken advances can be removed under Moves &amp; Features.</span>
+        <button class="btn-mini" style="width:auto; padding:3px 10px;" onclick="setUnlocked(false)">Lock Sheet</button>
     </div>
 
     <div class="sheet-container">
@@ -80,41 +86,55 @@
                         <button class="btn-mini" onclick="adjustStat('gravity', 1)">+</button>
                     </div>
                 </div>
-                <div class="stat-card">
+                <div class="stat-card" title="Cohesion is shared by The Group; the GM changes it from the GM panel">
                     <div class="stat-name">Cohesion</div>
-                    <div class="stat-val" id="stat-cohesion">0</div>
-                    <div class="stat-controls">
-                        <button class="btn-mini" onclick="adjustStat('cohesion', -1)">-</button>
-                        <button class="btn-mini" onclick="adjustStat('cohesion', 1)">+</button>
-                    </div>
+                    <div class="stat-val" id="stat-cohesion">-1</div>
+                    <div class="stat-controls" style="font-size:0.75em; opacity:0.7;">The Group</div>
                 </div>
             </div>
 
-            <h2>Hold Currencies</h2>
-            <div class="tracker-row">
-                <span class="tracker-label">Playbook Hold</span>
-                <div class="tracker-controls">
-                    <button class="btn-mini" onclick="adjustStat('playbook_hold', -1)">-</button>
-                    <span class="tracker-val" id="val-playbook_hold">0</span>
-                    <button class="btn-mini" onclick="adjustStat('playbook_hold', 1)">+</button>
-                </div>
+            <h2>XP Drives</h2>
+            <div class="drive-row" style="margin-bottom:10px;">
+                <label class="tracker-label" for="complication-select">Complication</label>
+                <select id="complication-select" class="option-select" onchange="saveDrive('complication', this.value)" style="margin-top:4px;"></select>
+                <div id="complication-trigger" style="font-size:0.85em; opacity:0.8; margin:4px 0;"></div>
+                <input type="text" id="complication-detail" class="option-input" placeholder="Fill in the blank (e.g. who or what)"
+                       onchange="updateCharacter({ complication_detail: this.value })">
             </div>
+            <div class="drive-row" style="margin-bottom:10px;">
+                <label class="tracker-label" for="conviction-select">Conviction</label>
+                <select id="conviction-select" class="option-select" onchange="saveDrive('conviction', this.value)" style="margin-top:4px;"></select>
+                <div id="conviction-trigger" style="font-size:0.85em; opacity:0.8; margin:4px 0;"></div>
+                <input type="text" id="conviction-detail" class="option-input" placeholder="Fill in the blank (e.g. who or what)"
+                       onchange="updateCharacter({ conviction_detail: this.value })">
+            </div>
+
+            <h2>Hold</h2>
+            <!-- Playbook hold, Power, Plan, ...: one row per pool (also shown on the tabletop) -->
+            <div id="hold-pools"></div>
             <div class="tracker-row">
-                <span class="tracker-label">[Intel]</span>
+                <span class="tracker-label"><span class="hold-token" style="--hold-color:#0891b2; width:14px; height:14px; vertical-align:-2px;"></span> [Intel]</span>
                 <div class="tracker-controls">
-                    <button class="btn-mini" onclick="adjustStat('intel', -1)">-</button>
+                    <button class="btn-mini" onclick="adjustHold('intel', -1)">-</button>
                     <span class="tracker-val" id="val-intel">0</span>
-                    <button class="btn-mini" onclick="adjustStat('intel', 1)">+</button>
+                    <button class="btn-mini" onclick="adjustHold('intel', 1)">+</button>
                 </div>
             </div>
             <div class="tracker-row">
-                <span class="tracker-label">[Gear]</span>
+                <span class="tracker-label"><span class="hold-token" style="--hold-color:#78716c; width:14px; height:14px; vertical-align:-2px;"></span> [Gear]</span>
                 <div class="tracker-controls">
-                    <button class="btn-mini" onclick="adjustStat('gear', -1)">-</button>
+                    <button class="btn-mini" onclick="adjustHold('gear', -1)">-</button>
                     <span class="tracker-val" id="val-gear">0</span>
-                    <button class="btn-mini" onclick="adjustStat('gear', 1)">+</button>
+                    <button class="btn-mini" onclick="adjustHold('gear', 1)">+</button>
                 </div>
             </div>
+            <div class="tracker-row" style="gap:6px;">
+                <select id="add-hold-select" class="option-select" style="flex:1; margin:0;" onchange="document.getElementById('add-hold-other').style.display = this.value === '__other' ? 'block' : 'none'"></select>
+                <input type="text" id="add-hold-other" class="option-input" placeholder="Name of the hold" style="display:none; flex:1; margin:0;">
+                <button class="btn-mini" style="width:auto; padding:2px 10px;" onclick="addHoldPool()">+1</button>
+            </div>
+
+            <h2>Currencies</h2>
             <div class="tracker-row">
                 <span class="tracker-label">Credit</span>
                 <div class="tracker-controls">
@@ -123,12 +143,12 @@
                     <button class="btn-mini" onclick="adjustStat('credit', 1)">+</button>
                 </div>
             </div>
-            <div class="tracker-row">
-                <span class="tracker-label">Momentum</span>
+            <div class="tracker-row" title="Momentum is a Group pool, capped at Cohesion + 2">
+                <span class="tracker-label">Momentum (Group)</span>
                 <div class="tracker-controls">
-                    <button class="btn-mini" onclick="adjustStat('momentum', -1)">-</button>
+                    <button class="btn-mini" onclick="adjustGroup('momentum', -1)">-</button>
                     <span class="tracker-val" id="val-momentum">0</span>
-                    <button class="btn-mini" onclick="adjustStat('momentum', 1)">+</button>
+                    <button class="btn-mini" onclick="adjustGroup('momentum', 1)">+</button>
                 </div>
             </div>
 
@@ -398,6 +418,85 @@
         const urlParams = new URLSearchParams(window.location.search);
         const charId = urlParams.get('id');
         let currentChar = null;
+        let currentGroup = null;   // The Group: Cohesion, Momentum (shared by every character)
+        let drives = [];           // Complications and Convictions to pick from
+
+        async function loadGroup() {
+            try {
+                const res = await fetch('/api/ufotw/group');
+                if (res.ok) currentGroup = await res.json();
+            } catch (err) {
+                console.error("Failed to load The Group:", err);
+            }
+            renderGroup();
+        }
+
+        function renderGroup() {
+            if (!currentGroup) return;
+            const c = currentGroup.cohesion;
+            document.getElementById('stat-cohesion').textContent = c > 0 ? `+${c}` : `${c}`;
+            document.getElementById('val-momentum').textContent = currentGroup.momentum;
+        }
+
+        async function adjustGroup(field, delta) {
+            if (!currentGroup) return;
+            let newVal = Math.max(0, currentGroup[field] + delta);
+            if (field === 'momentum') newVal = Math.min(newVal, currentGroup.cohesion + 2);
+            if (newVal === currentGroup[field]) return;
+            const res = await fetch('/api/ufotw/group', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ [field]: newVal })
+            });
+            if (res.ok) { currentGroup = await res.json(); renderGroup(); }
+        }
+
+        async function loadDrives() {
+            try {
+                const res = await fetch('/ufotw/drives');
+                if (res.ok) drives = await res.json();
+            } catch (err) {
+                console.error("Failed to load Complications/Convictions:", err);
+            }
+            renderDrives();
+        }
+
+        function renderDrives() {
+            if (!currentChar) return;
+            ['complication', 'conviction'].forEach(kind => {
+                const sel = document.getElementById(`${kind}-select`);
+                const options = drives.filter(d => d.kind === kind);
+                sel.innerHTML = '<option value="">(choose)</option>' +
+                    options.map(d => `<option value="${d.name}">${d.name}</option>`).join('');
+                sel.value = currentChar[kind] || '';
+                const chosen = options.find(d => d.name === currentChar[kind]);
+                document.getElementById(`${kind}-trigger`).textContent = chosen ? chosen.trigger : '';
+                const detail = document.getElementById(`${kind}-detail`);
+                if (document.activeElement !== detail) detail.value = currentChar[`${kind}_detail`] || '';
+            });
+        }
+
+        async function saveDrive(kind, name) {
+            await updateCharacter({ [kind]: name || null });
+        }
+
+        function listenForGroupUpdates() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const ws = new WebSocket(`${protocol}//${window.location.host}/ws/ufotw/tabletop`);
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                if (msg.type === 'group_update') { currentGroup = msg.payload; renderGroup(); }
+                // Hold changed elsewhere (GM panel, another device): update just the hold rows.
+                if (msg.type === 'character_update' && currentChar && msg.payload.id === currentChar.id) applyHold(msg.payload);
+                // The GM locked or unlocked this sheet: re-render (other updates are this sheet's own saves).
+                if (msg.type === 'character_update' && currentChar && msg.payload.id === currentChar.id &&
+                    !!msg.payload.unlocked !== !!currentChar.unlocked) {
+                    currentChar = msg.payload;
+                    renderCharacter();
+                }
+            };
+            ws.onclose = () => setTimeout(listenForGroupUpdates, 2000);
+        }
 
         async function loadCharacter() {
             if (!charId) return;
@@ -405,6 +504,7 @@
                 const res = await fetch(`/ufotw/characters/${charId}`);
                 if (!res.ok) throw new Error("Character not found");
                 currentChar = await res.json();
+                if (playbookWoundTrack === null) await loadPlaybookAdvances();
                 renderCharacter();
             } catch (err) {
                 console.error("Failed to load character:", err);
@@ -438,8 +538,11 @@
             }
 
             // Core Stats & Lock state
-            const isLocked = !!currentChar.finalized;
-            ['tough', 'cool', 'sharp', 'style', 'gravity', 'cohesion'].forEach(stat => {
+            // Finalized sheets are locked unless the GM has unlocked them from the GM panel.
+            const isLocked = !!currentChar.finalized && !currentChar.unlocked;
+            const banner = document.getElementById('unlock-banner');
+            banner.style.display = currentChar.finalized && currentChar.unlocked ? 'flex' : 'none';
+            ['tough', 'cool', 'sharp', 'style', 'gravity'].forEach(stat => {
                 const val = currentChar[stat] || 0;
                 document.getElementById(`stat-${stat}`).textContent = (val > 0 ? `+${val}` : `${val}`);
             });
@@ -452,9 +555,12 @@
             });
 
             // Currencies
-            ['playbook_hold', 'intel', 'gear', 'credit', 'momentum', 'xp'].forEach(cur => {
+            renderHoldPools();
+            ['intel', 'gear', 'credit', 'xp'].forEach(cur => {
                 document.getElementById(`val-${cur}`).textContent = currentChar[cur] || 0;
             });
+            renderGroup();
+            renderDrives();
 
             // Damage boxes
             renderBoxes();
@@ -473,23 +579,6 @@
             await updateCharacter({ season: newSeason });
             renderMoves();
         }
-
-const PLAYBOOK_WOUND_TRACKS = {
-            'The Chosen': ['Any', 'Tough', 'Cool', 'Style'],
-            'The Vampire': ['Any', 'Tough', 'Cool', 'Style'],
-            'The Werewolf': ['Any', 'Tough', 'Sharp', 'Style'],
-            'The Ghost': ['Any', 'Cool', 'Sharp', 'Style'],
-            'The Witch': ['Any', 'Cool', 'Sharp', 'Style'],
-            'The Psychic': ['Any', 'Cool', 'Sharp', 'Style'],
-            'The Divine': ['Any', 'Tough', 'Cool', 'Sharp'],
-            'The Mastermind': ['Any', 'Cool', 'Sharp', 'Style'],
-            'The Scientist': ['Any', 'Tough', 'Cool', 'Sharp'],
-            'The Hunter': ['Any', 'Tough', 'Cool', 'Sharp'],
-            'The Investigator': ['Any', 'Tough', 'Sharp', 'Style'],
-            'The Grifter': ['Any', 'Tough', 'Cool', 'Style'],
-            'The Thief': ['Any', 'Tough', 'Cool', 'Sharp'],
-            'The Mundane': ['Any', 'Tough', 'Sharp', 'Style']
-        };
 
 function calculateStressTypes(char) {
             const types = [];
@@ -517,11 +606,15 @@ function calculateStressTypes(char) {
             return types;
         }
 
+        // The playbook's wound track from the rules, e.g. ['Any', 'Cool (-1)', 'Sharp (-1)', 'Style (-1)'].
         function calculateWoundTypes(char) {
-            if (char && char.playbook && PLAYBOOK_WOUND_TRACKS[char.playbook]) {
-                return PLAYBOOK_WOUND_TRACKS[char.playbook];
-            }
-            return ['Any', 'Tough', 'Cool', 'Sharp'];
+            return playbookWoundTrack && playbookWoundTrack.length ? [...playbookWoundTrack] : ['Any', 'None', 'None', 'None'];
+        }
+
+        // "Cool (-1)" -> { type: 'Cool', penalty: -1 }; "Any" -> { type: 'Any', penalty: 0 }.
+        function parseWoundBox(label) {
+            const m = /^(.*?)\s*\(([+-]?\d+)\)\s*$/.exec(label || '');
+            return m ? { type: m[1].trim(), penalty: parseInt(m[2]) } : { type: (label || 'None').trim(), penalty: 0 };
         }
 
         async function handleFinalizeOrAdvance() {
@@ -599,13 +692,16 @@ function calculateStressTypes(char) {
 
             // Filter playbook advances for season <= maxSeason
             const advances = (playbookAdvances || []).filter(a => a.season <= maxSeason);
-            const takenIds = (currentChar.advances || []).map(a => a.id);
 
             if (advances.length === 0) {
                 list.innerHTML = '<div style="font-style:italic; color:var(--text-muted);">No advances available for current season.</div>';
             } else {
                 advances.forEach(adv => {
-                    const isTaken = takenIds.includes(adv.id);
+                    const maxTimes = advanceMaxTimes(adv);
+                    const takenCount = advanceTakenCount(currentChar, adv);
+                    const isTaken = takenCount >= maxTimes;
+                    const countBadge = maxTimes > 1 && takenCount > 0
+                        ? `<span class="move-stat-badge" style="background:#276749; color:#fff; margin-right:6px;">Taken ${takenCount}/${maxTimes}</span>` : '';
                     const item = document.createElement('div');
                     item.className = 'entry-card';
                     item.style.cursor = isTaken ? 'not-allowed' : 'pointer';
@@ -619,7 +715,7 @@ function calculateStressTypes(char) {
                             <span style="font-weight:bold; color:${isTaken ? 'var(--text-muted)' : '#fff'};">${adv.name}</span>
                             <div>
                                 <span class="move-stat-badge" style="background:#4a5568; margin-right:6px;">Season ${adv.season}</span>
-                                ${isTaken ? '<span class="move-stat-badge" style="background:#e53e3e; color:#fff;">Already Taken</span>' : '<button class="btn-primary" style="padding:2px 8px; font-size:0.8em;">Choose</button>'}
+                                ${countBadge}${isTaken ? '<span class="move-stat-badge" style="background:#e53e3e; color:#fff;">Already Taken</span>' : '<button class="btn-primary" style="padding:2px 8px; font-size:0.8em;">Choose</button>'}
                             </div>
                         </div>
                         <div class="entry-desc" style="margin-top:6px;">${descHtml}</div>
@@ -639,24 +735,427 @@ function calculateStressTypes(char) {
             document.getElementById('advance-modal').style.display = 'none';
         }
 
+        const CORE_STATS = ['tough', 'cool', 'sharp', 'style', 'gravity'];
+        const STRESS_TYPES = ['Tough', 'Cool', 'Sharp', 'Style', 'Any', 'None'];
+        const fmtStat = v => (v > 0 ? `+${v}` : `${v}`);
+        const statLabel = k => k.charAt(0).toUpperCase() + k.slice(1);
+        // A stat's stress box type: Gravity boxes are the wildcard "Any".
+        const statStressType = k => (k === 'gravity' ? 'Any' : statLabel(k));
+
+        // The character's stress and wound tracks (stored at finalize; computed for older sheets).
+        function stressTrack(char) {
+            const t = Array.isArray(char.stress_types) && char.stress_types.length ? [...char.stress_types] : calculateStressTypes(char);
+            while (t.length < 6) t.push('None');
+            return t;
+        }
+        function woundTrack(char) {
+            const layout = calculateWoundTypes(char);
+            const t = Array.isArray(char.wound_types) && char.wound_types.length ? [...char.wound_types] : [...layout];
+            // Sheets finalized before penalties were kept store "Cool" where the playbook says "Cool (-1)".
+            t.forEach((label, i) => {
+                if (layout[i] && !/\(/.test(label) && parseWoundBox(layout[i]).type === label) t[i] = layout[i];
+            });
+            while (t.length < 4) t.push('None');
+            return t;
+        }
+
+        // "Advance a stat from -1, 0, or +1" -> [-1, 0, 1]; null for other advances.
+        function statAdvanceFrom(adv) {
+            const m = /^Advance a stat from (.+)$/i.exec((adv.name || '').trim());
+            return m ? (m[1].match(/[+-]?\d+/g) || []).map(Number) : null;
+        }
+
+        // What an advance asks for when taken (one or more dropdowns), and what it changes on the sheet.
+        // apply(values) returns { patch, effect } or { error }.
+        async function advancePlan(adv) {
+            const name = (adv.name || '').trim();
+            if (name === 'Multiclass') return multiclassPlan();
+            if (/from your second class$/i.test(name)) return secondClassPlan(adv);
+            if (currentChar.playbook === 'The Witch' && name === 'New Domain') {
+                const choices = witchDomainChoices(currentChar, 'advance');
+                return {
+                    none: choices.some(c => !c.disabled) ? null : "You already know every domain you can learn.",
+                    selects: [{ id: 'domain', label: 'Domain to learn', choices }],
+                    apply: v => v.domain ? { patch: {}, record: { domain: v.domain }, effect: `New domain: ${v.domain}` }
+                                         : { error: "Pick a domain to learn." }
+                };
+            }
+            const from = statAdvanceFrom(adv);
+            if (from) {
+                const stress = stressTrack(currentChar);
+                const choices = CORE_STATS.map(k => {
+                    const v = parseInt(currentChar[k]) || 0;
+                    return { value: k, label: `${statLabel(k)} (${fmtStat(v)} → ${fmtStat(v + 1)})`, disabled: !from.includes(v) };
+                });
+                return {
+                    none: choices.some(c => !c.disabled) ? null : `None of your stats is at ${from.map(fmtStat).join(', ')}.`,
+                    selects: [
+                        { id: 'stat', label: 'Stat to raise by 1', choices },
+                        { id: 'box', label: 'Also change a stress box to the new type (optional, only when the stat goes above 0)',
+                          blank: "Leave stress boxes as they are",
+                          choices: stress.map((t, i) => ({ value: String(i), label: `Box ${i + 1}: ${t}` })) }
+                    ],
+                    // Rules: "When you advance a statistic above 0, you may also change a stress box to that type."
+                    wire: () => {
+                        const statSel = document.getElementById('advance-choice-stat');
+                        const boxSel = document.getElementById('advance-choice-box');
+                        const update = () => {
+                            const k = statSel.value;
+                            const above = k && (parseInt(currentChar[k]) || 0) + 1 > 0;
+                            boxSel.disabled = !above;
+                            if (!above) boxSel.value = '';
+                            [...boxSel.options].slice(1).forEach(o => {
+                                const t = stress[parseInt(o.value)];
+                                o.textContent = above ? `Box ${parseInt(o.value) + 1}: ${t} → ${statStressType(k)}` : `Box ${parseInt(o.value) + 1}: ${t}`;
+                                o.disabled = above && t === statStressType(k);
+                            });
+                        };
+                        statSel.onchange = update; update();
+                    },
+                    apply: v => {
+                        if (!v.stat) return { error: "Pick a stat to raise." };
+                        const old = parseInt(currentChar[v.stat]) || 0;
+                        const patch = { [v.stat]: old + 1 };
+                        let effect = `${statLabel(v.stat)} ${fmtStat(old)} → ${fmtStat(old + 1)}`;
+                        const record = { stat: v.stat, stat_from: old };
+                        if (v.box !== '' && old + 1 > 0) {
+                            const i = parseInt(v.box), t = statStressType(v.stat);
+                            effect += `; stress box ${i + 1}: ${stress[i]} → ${t}`;
+                            Object.assign(record, { stress_box: i, stress_box_from: stress[i], stress_box_to: t });
+                            stress[i] = t;
+                            patch.stress_types = stress;
+                        }
+                        return { patch, record, effect };
+                    }
+                };
+            }
+            if (/^add an untyped stress box$/i.test(name)) {
+                const stress = stressTrack(currentChar);
+                return { selects: [], apply: () => ({ patch: { stress_types: [...stress, 'None'] }, record: { stress_box_added: stress.length },
+                                                     effect: `Stress box ${stress.length + 1} added (None)` }) };
+            }
+            if (/^add an any wound box/i.test(name)) {
+                const wounds = woundTrack(currentChar);
+                return { selects: [], apply: () => ({ patch: { wound_types: [...wounds, 'Any'] }, record: { wound_box_added: wounds.length },
+                                                     effect: `Wound box ${wounds.length + 1} added (Any)` }) };
+            }
+            if (/^swap the type of any stress box/i.test(name)) {
+                const stress = stressTrack(currentChar);
+                return {
+                    selects: [
+                        { id: 'box', label: 'Stress box', choices: stress.map((t, i) => ({ value: String(i), label: `Box ${i + 1}: ${t}` })) },
+                        { id: 'type', label: 'New type', choices: STRESS_TYPES.map(t => ({ value: t, label: t })) }
+                    ],
+                    apply: v => {
+                        if (v.box === '' || !v.type) return { error: "Pick a stress box and its new type." };
+                        const i = parseInt(v.box);
+                        if (stress[i] === v.type) return { error: `Box ${i + 1} is already ${v.type}.` };
+                        const effect = `Stress box ${i + 1}: ${stress[i]} → ${v.type}`;
+                        const record = { stress_box: i, stress_box_from: stress[i], stress_box_to: v.type };
+                        stress[i] = v.type;
+                        return { patch: { stress_types: stress }, record, effect };
+                    }
+                };
+            }
+            return null;
+        }
+
+        // ---- Multiclass ----
+        // "Multiclass": pick a playbook nobody at the table is using, then one of its starting moves
+        // or one of its playbook hold spend options (spent with your own playbook hold).
+        // "Gain a starting / Season 1 (or 2) move from your second class": moves from that playbook.
+
+        let referenceMovesCache = null;
+        async function referenceMoves() {
+            if (!referenceMovesCache) referenceMovesCache = await (await fetch('/ufotw/reference-moves')).json();
+            return referenceMovesCache;
+        }
+
+        // The playbook's start-of-episode hold move (Arcane Preparation, Destiny's Plaything, ...).
+        function isHoldMove(m) {
+            return !!m && m.type === 'starting' && /start of each episode/i.test(m.description || '') && /\bhold\b/i.test(m.description || '');
+        }
+
+        // Its spend options: the bullets after the "... spend Sorcery to:" line.
+        function holdSpendOptions(move) {
+            const lines = (move.description || '').split('\n');
+            let start = -1;
+            lines.forEach((l, i) => { if (/spend.*:\s*$/i.test(l)) start = i; });
+            if (start < 0) return [];
+            return lines.slice(start + 1)
+                .filter(l => /^\s*\*\s+/.test(l))
+                .map(l => l.replace(/^\s*\*\s+/, '').trim())
+                .filter(o => !/^\(.*\)$/.test(o));   // e.g. "(Transform into were-form as above.)" only points at another move
+        }
+
+        // "Hold 3 Sorcery" -> "Sorcery"
+        function holdName(move) {
+            const m = /[Hh]old 3 ([A-Z][\w']*)/.exec((move && move.description) || '');
+            return m ? m[1] : 'playbook hold';
+        }
+
+        function ownHoldMove(char) {
+            return (char.moves || []).find(m => isHoldMove(m) && (!m.playbook || m.playbook === char.playbook));
+        }
+
+        function secondClass(char) {
+            const mc = (char.advances || []).find(a => a.multiclass);
+            return mc ? mc.multiclass : null;
+        }
+
+        // Move choices from another playbook: starting moves (not its hold move) and advances up to maxSeason.
+        function movesFrom(all, playbook, maxSeason) {
+            const owned = new Set((currentChar.moves || []).map(m => m.id));
+            // Common advances every playbook has (stress boxes, stats, damage) aren't that playbook's moves.
+            const generic = /^(Multiclass|Add an? |Advance a stat|Swap |Deal \+1|Gain (a |an |\+))/i;
+            return all.filter(m => m.playbook === playbook && !owned.has(m.id) && !generic.test(m.name) &&
+                ((m.type === 'starting' && !isHoldMove(m)) || (m.type === 'advance' && m.season && m.season <= maxSeason)));
+        }
+
+        function moveChoiceLabel(m) {
+            return m.type === 'starting' ? `${m.name} (starting move)` : `${m.name} (Season ${m.season})`;
+        }
+
+        async function multiclassPlan() {
+            const [chars, all] = await Promise.all([(await fetch('/ufotw/characters')).json(), referenceMoves()]);
+            // "not currently in the team": inactive characters (not in play this season) don't block their playbook
+            const used = new Set(chars.filter(c => c.active !== false || c.id === currentChar.id).map(c => c.playbook));
+            const playbooks = [...new Set(all.filter(m => m.type === 'starting').map(m => m.playbook))].filter(p => p && !used.has(p)).sort();
+            const own = ownHoldMove(currentChar);
+            const ownHold = holdName(own);
+            const holdChoices = pb => {
+                const hm = all.find(m => m.playbook === pb && isHoldMove(m));
+                return hm ? holdSpendOptions(hm).map((o, i) => ({ value: `hold:${i}`, text: o, holdMove: hm })) : [];
+            };
+            return {
+                none: playbooks.length ? null : "Every playbook is already in use by a character.",
+                selects: [
+                    { id: 'playbook', label: 'Playbook (not used by an active character)', choices: playbooks.map(p => ({ value: p, label: p })) },
+                    { id: 'pick', label: 'Starting move, or a hold option to add to your own', blank: '-- Pick a playbook first --', choices: [] }
+                ],
+                preview: true,
+                wire: () => {
+                    const pbSel = document.getElementById('advance-choice-playbook');
+                    const pick = document.getElementById('advance-choice-pick');
+                    const preview = document.getElementById('advance-choice-preview');
+                    const describe = () => {
+                        const v = pick.value, pb = pbSel.value;
+                        if (v.startsWith('move:')) {
+                            const m = all.find(x => x.id === parseInt(v.slice(5)));
+                            preview.innerHTML = marked.parse(`**${m.name}**: ${m.description || ''}`);
+                        } else if (v.startsWith('hold:')) {
+                            const o = holdChoices(pb)[parseInt(v.slice(5))];
+                            preview.innerHTML = marked.parse(`Spend **${ownHold}** to: ${o.text}  \n*(from ${pb}'s ${o.holdMove.name})*`);
+                        } else preview.innerHTML = '';
+                    };
+                    pbSel.onchange = () => {
+                        const pb = pbSel.value;
+                        pick.innerHTML = `<option value="">${pb ? '-- Select --' : '-- Pick a playbook first --'}</option>`;
+                        if (pb) {
+                            const moves = movesFrom(all, pb, 0);
+                            const holds = holdChoices(pb);
+                            pick.innerHTML +=
+                                `<optgroup label="${pb} starting moves">` +
+                                moves.map(m => `<option value="move:${m.id}">${m.name}</option>`).join('') + `</optgroup>` +
+                                (holds.length ? `<optgroup label="Add to your ${ownHold} spend options (from ${holds[0].holdMove.name})">` +
+                                    holds.map(h => `<option value="${h.value}">${h.text.replace(/[*`]/g, '')}</option>`).join('') + `</optgroup>` : '');
+                        }
+                        describe();
+                    };
+                    pick.onchange = describe;
+                },
+                apply: v => {
+                    if (!v.playbook || !v.pick) return { error: "Pick a playbook and a starting move or hold option." };
+                    if (v.pick.startsWith('move:')) {
+                        const m = all.find(x => x.id === parseInt(v.pick.slice(5)));
+                        return { patch: {}, addMoveId: m.id, record: { multiclass: v.playbook, multiclass_move: m.name, move_id: m.id },
+                                 effect: `Multiclass ${v.playbook}: starting move ${m.name}` };
+                    }
+                    const o = holdChoices(v.playbook)[parseInt(v.pick.slice(5))];
+                    return { patch: {}, record: { multiclass: v.playbook, hold_option: o.text, hold_option_from: o.holdMove.name },
+                             effect: `Multiclass ${v.playbook}: ${ownHold} can also be spent to: ${o.text.replace(/[*`]/g, '')}` };
+                }
+            };
+        }
+
+        async function secondClassPlan(adv) {
+            const pb = secondClass(currentChar);
+            if (!pb) return { none: "Take the Multiclass advance first to choose your second class." , selects: [] };
+            const maxSeason = /Season 1,? or 2/i.test(adv.name) ? 2 : 1;
+            const all = await referenceMoves();
+            const moves = movesFrom(all, pb, maxSeason);
+            return {
+                none: moves.length ? null : `You already have every move you can take from ${pb}.`,
+                selects: [{ id: 'move', label: `Move from ${pb}`, choices: moves.map(m => ({ value: String(m.id), label: moveChoiceLabel(m) })) }],
+                preview: true,
+                wire: () => {
+                    const sel = document.getElementById('advance-choice-move');
+                    const preview = document.getElementById('advance-choice-preview');
+                    sel.onchange = () => {
+                        const m = all.find(x => x.id === parseInt(sel.value));
+                        preview.innerHTML = m ? marked.parse(`**${m.name}**: ${m.description || ''}`) : '';
+                    };
+                },
+                apply: v => {
+                    if (!v.move) return { error: "Pick a move." };
+                    const m = all.find(x => x.id === parseInt(v.move));
+                    return { patch: {}, addMoveId: m.id, record: { second_class_move: m.name, move_id: m.id },
+                             effect: `${pb}: ${moveChoiceLabel(m)}` };
+                }
+            };
+        }
+
+        // ---- GM unlock: fix a finalized sheet ----
+        // Lists every taken advance with a Remove button (shown only while the GM has unlocked the sheet).
+        function renderTakenAdvances(container) {
+            const advs = currentChar.advances || [];
+            const { block, content } = createMoveBlock('Taken Advances (GM unlocked)', advs.length, false);
+            block.style.borderColor = '#d69e2e';
+            if (advs.length === 0) {
+                content.innerHTML = '<div style="font-style:italic; color:var(--text-muted); padding:6px;">No advances taken.</div>';
+            }
+            advs.forEach((a, i) => {
+                const row = document.createElement('div');
+                row.className = 'entry-card';
+                row.style.display = 'flex';
+                row.style.justifyContent = 'space-between';
+                row.style.alignItems = 'center';
+                row.style.gap = '10px';
+                const detail = a.effect || (a.domain ? `New domain: ${a.domain}` : '');
+                row.innerHTML = `
+                    <div>
+                        <div style="font-weight:bold;">${a.name} <span class="move-stat-badge" style="background:#4a5568;">Season ${a.season || '?'}</span></div>
+                        ${detail ? `<div style="font-size:0.85em; color:var(--text-muted); margin-top:3px;">${detail}</div>` : ''}
+                    </div>
+                    <button class="btn-dialog-danger" style="padding:3px 10px; font-size:0.8em; flex-shrink:0;">Remove</button>
+                `;
+                row.querySelector('button').onclick = () => removeAdvance(i);
+                content.appendChild(row);
+            });
+            container.appendChild(block);
+        }
+
+        // What removing an advance can put back, from what it recorded when taken.
+        function advanceUndo(a) {
+            const steps = [];
+            if (a.stat) steps.push(`${statLabel(a.stat)} back to ${fmtStat(a.stat_from)}`);
+            if (a.stress_box !== undefined) steps.push(`stress box ${a.stress_box + 1} back to ${a.stress_box_from}`);
+            if (a.stress_box_added !== undefined) steps.push(`remove stress box ${a.stress_box_added + 1}`);
+            if (a.wound_box_added !== undefined) steps.push(`remove wound box ${a.wound_box_added + 1}`);
+            if (a.move_id) steps.push(`remove the move ${a.multiclass_move || a.second_class_move}`);
+            if (a.domain) steps.push(`forget the ${a.domain} domain`);
+            if (a.hold_option) steps.push(`drop the borrowed hold option`);
+            return steps;
+        }
+
+        async function removeAdvance(index) {
+            const a = (currentChar.advances || [])[index];
+            if (!a) return;
+            const steps = advanceUndo(a);
+            const automatic = steps.length > 0;
+            const others = a.multiclass && (currentChar.advances || []).some(x => x.second_class_move)
+                ? `<br><br>Moves taken later from ${a.multiclass} ("second class" advances) are kept; remove them separately.` : '';
+            const asked = showConfirmDialog(
+                `Remove <strong>${a.name}</strong>${a.effect ? ` (${a.effect})` : ''}?` +
+                `<label class="checkbox-item" style="margin-top:12px;"><input type="checkbox" id="remove-refund" checked> Refund 7 XP</label>` +
+                (automatic
+                    ? `<label class="checkbox-item"><input type="checkbox" id="remove-undo" checked> Undo its effect: ${steps.join('; ')}</label>`
+                    : `<div style="font-size:0.85em; color:var(--text-muted); margin-top:8px;">This advance didn't record any change to the sheet. Fix stats or boxes by hand if needed.</div>`) +
+                others,
+                { title: "Remove Advance", confirmText: "Remove", isDanger: true }
+            );
+            if (!(await asked)) return;
+            const refund = document.getElementById('remove-refund').checked;
+            const undo = automatic && document.getElementById('remove-undo').checked;
+
+            const patch = { advances: (currentChar.advances || []).filter((_, i) => i !== index) };
+            if (refund) patch.xp = (currentChar.xp || 0) + 7;
+            if (undo) {
+                if (a.stat) patch[a.stat] = (parseInt(currentChar[a.stat]) || 0) - 1;
+                const stress = stressTrack(currentChar), wounds = woundTrack(currentChar);
+                if (a.stress_box !== undefined && stress[a.stress_box] !== undefined) {
+                    stress[a.stress_box] = a.stress_box_from;
+                    patch.stress_types = stress;
+                }
+                if (a.stress_box_added !== undefined && stress.length > 6) {
+                    const k = Math.min(a.stress_box_added, stress.length - 1);
+                    stress.splice(k, 1);
+                    patch.stress_types = stress;
+                    Object.assign(patch, marksWithoutBox('stress', k));
+                }
+                if (a.wound_box_added !== undefined && wounds.length > 4) {
+                    const k = Math.min(a.wound_box_added, wounds.length - 1);
+                    wounds.splice(k, 1);
+                    patch.wound_types = wounds;
+                    Object.assign(patch, marksWithoutBox('wounds', k));
+                }
+                if (a.move_id) {
+                    await fetch(`/ufotw/characters/${charId}/moves/${a.move_id}`, { method: 'DELETE' });
+                }
+            }
+            await updateCharacter(patch);
+            renderCharacter();
+        }
+
+        async function setUnlocked(value) {
+            await updateCharacter({ unlocked: value });
+            renderCharacter();
+        }
+
         async function selectAdvance(adv) {
-            const confirmed = await showConfirmDialog(
+            const plan = await advancePlan(adv);
+            if (plan && plan.none) {
+                await showAlertDialog(plan.none, { title: "Can't Take This Advance" });
+                return;
+            }
+            const pickers = ((plan && plan.selects) || []).map(s =>
+                `<div class="option-title" style="margin-top:12px;">${s.label}</div>` +
+                `<select id="advance-choice-${s.id}" class="option-select"><option value="">${s.blank || '-- Select --'}</option>` +
+                s.choices.map(c => `<option value="${c.value}"${c.disabled ? ' disabled' : ''}>${c.label}</option>`).join('') +
+                `</select>`).join('') +
+                (plan && plan.preview ? `<div id="advance-choice-preview" class="entry-desc" style="margin-top:10px;"></div>` : '');
+            const asked = showConfirmDialog(
                 `Spend <strong>7 XP</strong> to acquire this advance?<br><br>` +
-                `<div class="dialog-highlight"><strong>${adv.name}</strong><br>${adv.description || ''}</div>`,
+                `<div class="dialog-highlight"><strong>${adv.name}</strong><br>${adv.description || ''}</div>` + pickers,
                 { title: "Acquire Advance", confirmText: "Spend 7 XP" }
             );
-            if (!confirmed) return;
+            if (plan && plan.wire) plan.wire();
+            if (!(await asked)) return;
+
+            const taken = { ...adv };
+            let patch = {};
+            if (plan) {
+                const values = Object.fromEntries(plan.selects.map(s => [s.id, document.getElementById(`advance-choice-${s.id}`).value]));
+                const result = plan.apply(values);
+                if (result.error) {
+                    await showAlertDialog(`${result.error} No XP was spent.`, { title: "Advance Not Taken" });
+                    return;
+                }
+                patch = result.patch;
+                Object.assign(taken, result.record, { effect: result.effect });
+                if (result.addMoveId) {
+                    const res = await fetch(`/ufotw/characters/${charId}/moves`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ move_id: result.addMoveId })
+                    });
+                    if (!res.ok) {
+                        await showAlertDialog("Couldn't add the move. No XP was spent.", { title: "Advance Not Taken" });
+                        return;
+                    }
+                }
+            }
             const updatedXp = (currentChar.xp || 0) - 7;
-            const updatedAdvances = [...(currentChar.advances || []), adv];
+            const updatedAdvances = [...(currentChar.advances || []), taken];
 
             await updateCharacter({
+                ...patch,
                 xp: updatedXp,
                 advances: updatedAdvances
             });
 
             closeAdvanceModal();
             await showAlertDialog(
-                `Advance <strong>"${adv.name}"</strong> acquired!`,
+                `Advance <strong>"${adv.name}"</strong> acquired!` + (taken.effect ? `<br>${taken.effect}` : ''),
                 { title: "Advance Unlocked" }
             );
             loadCharacter();
@@ -680,13 +1179,62 @@ function calculateStressTypes(char) {
             }
         }
 
+        // ---- Hold pools (see /static/ufotw/hold.js) ----
+        function sheetHoldNames() {
+            return { [currentChar.playbook]: holdName(ownHoldMove(currentChar)) };
+        }
+
+        function renderHoldPools() {
+            const container = document.getElementById('hold-pools');
+            if (!container || !currentChar) return;
+            const pools = characterPools(currentChar, sheetHoldNames())
+                .filter(p => p.key !== 'intel' && p.key !== 'gear' && (p.persistent || p.value > 0));
+            container.innerHTML = pools.map(p => `
+                <div class="tracker-row" title="${p.playbook ? 'Playbook hold (max 6)' : ''}">
+                    <span class="tracker-label"><span style="display:inline-flex; vertical-align:-2px;">${holdTokenHtml(p.name, 14)}</span> ${p.name}${p.playbook ? ' <span style="font-size:0.75em; opacity:0.7;">(playbook hold)</span>' : ''}</span>
+                    <div class="tracker-controls">
+                        <button class="btn-mini" onclick="adjustHold('${p.key}', -1)">-</button>
+                        <span class="tracker-val">${p.value}</span>
+                        <button class="btn-mini" onclick="adjustHold('${p.key}', 1)">+</button>
+                    </div>
+                </div>`).join('');
+            const sel = document.getElementById('add-hold-select');
+            const shown = new Set(pools.map(p => p.key));
+            sel.innerHTML = '<option value="">Add hold…</option>' +
+                COMMON_POOLS.filter(p => !shown.has(p.name)).map(p => `<option value="${p.name}">${p.name}: ${p.hint}</option>`).join('') +
+                '<option value="__other">Other…</option>';
+            document.getElementById('val-intel').textContent = currentChar.intel || 0;
+            document.getElementById('val-gear').textContent = currentChar.gear || 0;
+        }
+
+        // Copy hold from a server response (or a live update) without re-rendering the rest of the sheet.
+        function applyHold(c) {
+            ['playbook_hold', 'intel', 'gear', 'hold'].forEach(k => { currentChar[k] = c[k]; });
+            renderHoldPools();
+        }
+
+        async function adjustHold(pool, delta) {
+            if (!currentChar) return;
+            try { applyHold(await changeHold(currentChar.id, pool, delta)); }
+            catch (e) { console.error('Hold change failed:', e); }
+        }
+
+        async function addHoldPool() {
+            const sel = document.getElementById('add-hold-select');
+            const name = sel.value === '__other' ? document.getElementById('add-hold-other').value.trim() : sel.value;
+            if (!name) return;
+            await adjustHold(name, 1);
+            document.getElementById('add-hold-other').value = '';
+            document.getElementById('add-hold-other').style.display = 'none';
+        }
+
         async function adjustStat(stat, delta) {
             if (!currentChar) return;
             const currentVal = currentChar[stat] || 0;
             let newVal = currentVal + delta;
             
             // Limit currencies & hold scores
-            const minZeroStats = ['xp', 'intel', 'gear', 'credit', 'momentum', 'playbook_hold'];
+            const minZeroStats = ['xp', 'intel', 'gear', 'credit', 'playbook_hold'];
             if (minZeroStats.includes(stat)) {
                 if (stat === 'playbook_hold') {
                     newVal = Math.max(0, Math.min(6, newVal));
@@ -697,19 +1245,33 @@ function calculateStressTypes(char) {
             }
             
             await updateCharacter({ [stat]: newVal });
-            const elemId = stat === 'xp' ? 'val-xp' : (['playbook_hold','intel','gear','credit','momentum'].includes(stat) ? `val-${stat}` : `stat-${stat}`);
+            const elemId = stat === 'xp' ? 'val-xp' : (['playbook_hold','intel','gear','credit'].includes(stat) ? `val-${stat}` : `stat-${stat}`);
             const el = document.getElementById(elemId);
             if (el) {
-                el.textContent = (newVal > 0 && !['xp','playbook_hold','intel','gear','credit','momentum'].includes(stat) ? `+${newVal}` : `${newVal}`);
+                el.textContent = (newVal > 0 && !['xp','playbook_hold','intel','gear','credit'].includes(stat) ? `+${newVal}` : `${newVal}`);
             }
         }
 
-        async function setBoxValue(boxType, val) {
+        // Which boxes are checked (0-based). Boxes fill in any order, since typed damage goes to matching boxes.
+        // Sheets from before this only stored a count: treat that as the first N boxes.
+        function markedBoxes(boxType) {
+            const list = currentChar[`${boxType}_marked`];
+            if (Array.isArray(list) && list.length) return [...list];
+            return Array.from({ length: currentChar[boxType] || 0 }, (_, i) => i);
+        }
+
+        async function toggleBox(boxType, index) {
             if (!currentChar) return;
-            const currentVal = currentChar[boxType] || 0;
-            const newVal = (currentVal === val) ? val - 1 : val;
-            await updateCharacter({ [boxType]: newVal });
+            const marked = markedBoxes(boxType);
+            const next = marked.includes(index) ? marked.filter(i => i !== index) : [...marked, index].sort((a, b) => a - b);
+            await updateCharacter({ [`${boxType}_marked`]: next, [boxType]: next.length });
             renderBoxes();
+        }
+
+        // After a box is removed from a track, drop its mark and shift the marks above it down.
+        function marksWithoutBox(boxType, removed) {
+            const next = markedBoxes(boxType).filter(i => i !== removed).map(i => (i > removed ? i - 1 : i));
+            return { [`${boxType}_marked`]: next, [boxType]: next.length };
         }
 
         async function toggleStatus(statusName) {
@@ -984,21 +1546,15 @@ function renderNotes() {
             // Stress pips (6)
             const stressContainer = document.getElementById('stress-pips');
             stressContainer.innerHTML = '';
-            document.getElementById('stress-count').textContent = `${currentChar.stress}/6`;
-            let stressTypes = currentChar.stress_types;
-            if (typeof stressTypes === 'string') {
-                try { stressTypes = JSON.parse(stressTypes); } catch(e) { stressTypes = null; }
-            }
-            if (!Array.isArray(stressTypes) || stressTypes.length === 0) {
-                // If character has stats, fallback to calculating them directly
-                stressTypes = calculateStressTypes(currentChar);
-            }
-            while (stressTypes.length < 6) stressTypes.push('None');
+            // Tracks start at 6 stress / 4 wound boxes; advances can add more.
+            const stressTypes = stressTrack(currentChar);
+            const stressMarked = markedBoxes('stress');
+            document.getElementById('stress-count').textContent = `${stressMarked.length}/${stressTypes.length}`;
 
-            for (let i = 1; i <= 6; i++) {
+            for (let i = 1; i <= stressTypes.length; i++) {
                 const typeLabel = stressTypes[i - 1] || 'None';
                 const pip = document.createElement('div');
-                pip.className = `box-pip stress-pip ${i <= currentChar.stress ? 'marked' : ''}`;
+                pip.className = `box-pip stress-pip ${stressMarked.includes(i - 1) ? 'marked' : ''}`;
                 pip.style.flexDirection = 'column';
                 pip.style.height = '42px';
                 pip.style.padding = '2px 0';
@@ -1006,35 +1562,32 @@ function renderNotes() {
                     <span style="font-size:0.7em; opacity:0.85; text-transform:uppercase; letter-spacing:0.5px;">${typeLabel}</span>
                     <span style="font-size:0.85em; font-weight:bold;">${i}</span>
                 `;
-                pip.onclick = () => setBoxValue('stress', i);
+                pip.onclick = () => toggleBox('stress', i - 1);
                 stressContainer.appendChild(pip);
             }
 
             // Wound pips (4)
             const woundContainer = document.getElementById('wound-pips');
             woundContainer.innerHTML = '';
-            document.getElementById('wound-count').textContent = `${currentChar.wounds}/4`;
-            let woundTypes = currentChar.wound_types;
-            if (typeof woundTypes === 'string') {
-                try { woundTypes = JSON.parse(woundTypes); } catch(e) { woundTypes = null; }
-            }
-            if (!Array.isArray(woundTypes) || woundTypes.length === 0) {
-                woundTypes = calculateWoundTypes(currentChar) || ['Any', 'Tough', 'Cool', 'Style'];
-            }
-            while (woundTypes.length < 4) woundTypes.push('None');
+            const woundTypes = woundTrack(currentChar);
+            const woundsMarked = markedBoxes('wounds');
+            document.getElementById('wound-count').textContent = `${woundsMarked.length}/${woundTypes.length}`;
 
-            for (let i = 1; i <= 4; i++) {
-                const wType = (woundTypes[i - 1] || 'None').replace(/\s*\(-1\)/g, '').trim();
+            for (let i = 1; i <= woundTypes.length; i++) {
+                const { type: wType, penalty } = parseWoundBox(woundTypes[i - 1]);
                 const pip = document.createElement('div');
-                pip.className = `box-pip ${i <= currentChar.wounds ? 'marked' : ''}`;
+                pip.className = `box-pip ${woundsMarked.includes(i - 1) ? 'marked' : ''}`;
                 pip.style.flexDirection = 'column';
                 pip.style.height = '42px';
                 pip.style.padding = '2px 0';
+                pip.style.position = 'relative';
+                pip.title = penalty ? `${wType} wound box, ${penalty} penalty` : `${wType} wound box, no penalty`;
                 pip.innerHTML = `
                     <span style="font-size:0.65em; opacity:0.85; text-transform:uppercase; letter-spacing:0.5px; line-height:1.1;">${wType}</span>
                     <span style="font-size:0.85em; font-weight:bold;">${i}</span>
+                    ${penalty ? `<span class="wound-penalty">${penalty > 0 ? '+' : '−'}${Math.abs(penalty)}</span>` : ''}
                 `;
-                pip.onclick = () => setBoxValue('wounds', i);
+                pip.onclick = () => toggleBox('wounds', i - 1);
                 woundContainer.appendChild(pip);
             }
 
@@ -1049,6 +1602,7 @@ function renderNotes() {
         }
 
         let playbookAdvances = [];
+        let playbookWoundTrack = null;
 
         async function loadPlaybookAdvances() {
             if (!currentChar || !currentChar.playbook) return;
@@ -1056,6 +1610,7 @@ function renderNotes() {
                 const res = await fetch('/ufotw/playbooks');
                 const list = await res.json();
                 const pb = list.find(p => p.name === currentChar.playbook);
+                playbookWoundTrack = pb && pb.wound_track ? pb.wound_track.split(',').map(t => t.trim()).filter(Boolean) : [];
                 if (pb) {
                     const detailRes = await fetch(`/ufotw/playbooks/${pb.id}`);
                     const detail = await detailRes.json();
@@ -1064,6 +1619,59 @@ function renderNotes() {
             } catch (e) {
                 console.error("Failed to load playbook advances:", e);
             }
+        }
+
+        // The Witch's domains (Magic starting move, New Domain advance).
+        // "requires" encodes the deck's notes: Time needs Magic & Enchantment; Magic & Enchantment needs 2 other domains.
+        const WITCH_DOMAINS = [
+            { name: 'Animals & Plants' },
+            { name: 'Elements & Forces' },
+            { name: 'Illusion, Light & Sound', note: 'spells cost 1 less power' },
+            { name: 'Magic & Enchantment', note: 'needs 2 other domains; spells cost 1 more power', requires: have => have.length >= 2 },
+            { name: 'Matter', note: '+1 to Shape Power' },
+            { name: 'Mind, Knowledge & Thought' },
+            { name: 'People & Creatures' },
+            { name: 'Spirits, the Dead & the Undead' },
+            { name: 'Technology' },
+            { name: 'Time', note: 'needs Magic & Enchantment; spells cost 1 more power', requires: have => have.includes('Magic & Enchantment') }
+        ];
+
+        // Older sheets stored the label with its note, e.g. "Matter (+1 to Shape Power)".
+        function domainName(value) {
+            return (value || '').split(' (')[0].trim();
+        }
+
+        function learntDomains(char) {
+            return ((char && char.advances) || []).filter(a => a.domain).map(a => a.domain);
+        }
+
+        function witchDomains(char) {
+            const start = char && char.options && char.options.domain ? [domainName(char.options.domain)] : [];
+            return [...start, ...learntDomains(char)];
+        }
+
+        // Choices for the starting domain ('start') or a New Domain advance ('advance').
+        function witchDomainChoices(char, mode) {
+            const current = mode === 'start' ? domainName(char.options && char.options.domain) : null;
+            const have = mode === 'start' ? learntDomains(char) : witchDomains(char);
+            return WITCH_DOMAINS
+                .filter(d => d.name === current || !have.includes(d.name))
+                .filter(d => d.name === current || (mode === 'start' ? !d.requires : true))
+                .map(d => ({
+                    value: d.name,
+                    label: d.note ? `${d.name} (${d.note})` : d.name,
+                    disabled: mode === 'advance' && d.requires && !d.requires(have)
+                }));
+        }
+
+        // Advances are taken once unless the text says "up to N times" (e.g. New Domain).
+        function advanceMaxTimes(adv) {
+            const m = /up to (\d+) times/i.exec(adv.description || '');
+            return m ? parseInt(m[1]) : 1;
+        }
+
+        function advanceTakenCount(char, adv) {
+            return ((char && char.advances) || []).filter(a => a.id === adv.id).length;
         }
 
         const MOVE_OPTION_CONFIGS = {
@@ -1122,23 +1730,14 @@ function renderNotes() {
                         }
                     ]
                 },
-                'Magic Domains': {
-                    cleanDescription: 'Select your starting magical domain:',
+                'Magic': {
+                    cleanDescription: 'Select your starting magical domain. Take the New Domain advance to learn more.',
                     fields: [
                         {
                             key: 'domain',
-                            label: 'Domain',
+                            label: 'Starting Domain',
                             type: 'select',
-                            choices: [
-                                'Animals & Plants',
-                                'Elements & Forces',
-                                'Illusion, Light & Sound (Costs 1 less power)',
-                                'Matter (+1 to Shape Power)',
-                                'Mind, Knowledge & Thought',
-                                'People & Creatures',
-                                'Spirits, the Dead & the Undead',
-                                'Technology'
-                            ]
+                            choices: () => witchDomainChoices(currentChar, 'start')
                         }
                     ]
                 }
@@ -1362,8 +1961,8 @@ function renderNotes() {
             const card = document.createElement('div');
             card.className = `move-card ${defaultCollapsed ? 'desc-collapsed' : ''}`;
             
-            const takenIds = (currentChar && currentChar.advances) ? currentChar.advances.map(a => a.id) : [];
-            const isTaken = isAdvance && takenIds.includes(move.id);
+            const takenCount = isAdvance ? advanceTakenCount(currentChar, move) : 0;
+            const isTaken = takenCount > 0;
 
             if (isStarting) {
                 card.style.borderColor = 'rgba(157, 78, 221, 0.6)';
@@ -1375,18 +1974,21 @@ function renderNotes() {
 
             const statBadge = move.stat ? `<span class="move-stat-badge">+${move.stat}</span>` : '';
             let typeBadge = '';
+            const foreign = move.playbook && currentChar && move.playbook !== currentChar.playbook && move.type !== 'basic';
             if (isStarting) {
                 typeBadge = `<span class="move-stat-badge" style="background:#553c9a; color:#fff; margin-right:6px;">Playbook</span>`;
+            } else if (foreign) {
+                typeBadge = `<span class="move-stat-badge" style="background:#2b6cb0; color:#fff; margin-right:6px;">${move.playbook.replace(/^The /, '')}</span>`;
             } else if (isAdvance) {
                 if (isTaken) {
-                    typeBadge = `<span class="move-stat-badge" style="background:#276749; color:#fff; margin-right:6px;">&#10003; Taken</span>`;
+                    typeBadge = `<span class="move-stat-badge" style="background:#276749; color:#fff; margin-right:6px;">&#10003; Taken${takenCount > 1 ? ' &times;' + takenCount : ''}</span>`;
                 } else {
                     typeBadge = `<span class="move-stat-badge" style="background:#4a5568; color:#cbd5e0; margin-right:6px;">Advance</span>`;
                 }
             }
             
             // Check if this move has configurable nested options
-            const pbConfigs = (currentChar && currentChar.playbook) ? MOVE_OPTION_CONFIGS[currentChar.playbook] : null;
+            const pbConfigs = MOVE_OPTION_CONFIGS[move.playbook || (currentChar && currentChar.playbook)] || null;
             const moveConfig = pbConfigs ? pbConfigs[move.name] : null;
 
             // Replace description if moveConfig provides a clean replacement
@@ -1411,6 +2013,29 @@ function renderNotes() {
             if (moveConfig && moveConfig.fields && moveConfig.fields.length > 0) {
                 const optContainer = card.querySelector('.move-nested-options');
                 renderMoveControls(optContainer, moveConfig.fields);
+            }
+
+            // Hold spend options borrowed through Multiclass, shown on the character's own hold move.
+            const borrowed = isStarting && isHoldMove(move) ? (currentChar.advances || []).filter(a => a.hold_option) : [];
+            if (borrowed.length > 0) {
+                const div = document.createElement('div');
+                div.className = 'move-desc-text';
+                div.style.marginTop = '8px';
+                div.innerHTML = marked.parse(`*Also (Multiclass):*\n` + borrowed.map(a => `  * ${a.hold_option} *(${a.multiclass})*`).join('\n'));
+                card.querySelector('.move-nested-options').appendChild(div);
+            }
+
+            // Repeatable advances that record a choice (New Domain): list what was learnt.
+            const takenEntries = isTaken ? (currentChar.advances || []).filter(a => a.id === move.id) : [];
+            const learnt = takenEntries.filter(a => a.domain).map(a => a.domain);
+            const effects = takenEntries.filter(a => a.effect && !a.domain).map(a => a.effect);
+            const choiceText = learnt.length ? `Domains learnt: ${learnt.join(', ')}` : effects.length ? `Applied: ${effects.join('; ')}` : '';
+            if (choiceText) {
+                const div = document.createElement('div');
+                div.className = 'option-title';
+                div.style.marginTop = '8px';
+                div.textContent = choiceText;
+                card.querySelector('.move-nested-options').appendChild(div);
             }
 
             return card;
@@ -1450,11 +2075,15 @@ function renderNotes() {
                     defaultOpt.textContent = '-- Select Option --';
                     select.appendChild(defaultOpt);
 
-                    cfg.choices.forEach(c => {
+                    const choices = typeof cfg.choices === 'function' ? cfg.choices() : cfg.choices;
+                    choices.forEach(c => {
+                        const choice = typeof c === 'string' ? { value: c, label: c } : c;
                         const opt = document.createElement('option');
-                        opt.value = c;
-                        opt.textContent = c;
-                        if (currentOptions[cfg.key] === c) {
+                        opt.value = choice.value;
+                        opt.textContent = choice.label;
+                        opt.disabled = !!choice.disabled;
+                        const saved = currentOptions[cfg.key];
+                        if (saved === choice.value || (saved && domainName(saved) === choice.value && typeof c !== 'string')) {
                             opt.selected = true;
                         }
                         select.appendChild(opt);
@@ -1599,14 +2228,25 @@ function renderNotes() {
             const container = document.getElementById('moves-container');
             container.innerHTML = '';
             
+            if (currentChar.finalized && currentChar.unlocked) renderTakenAdvances(container);
+
             const moves = currentChar.moves || [];
-            const startingMoves = moves.filter(m => m.type === 'starting');
-            const basicMoves = moves.filter(m => m.type !== 'starting');
+            const isOwn = m => !m.playbook || m.playbook === currentChar.playbook;
+            const startingMoves = moves.filter(m => m.type === 'starting' && isOwn(m));
+            const otherMoves = moves.filter(m => m.type !== 'basic' && !isOwn(m));   // Multiclass / second class
+            const basicMoves = moves.filter(m => m.type === 'basic');
 
             // 1. Playbook Starting Moves Block (default collapsed)
             if (startingMoves.length > 0) {
                 const { block, content } = createMoveBlock(`${currentChar.playbook} Starting Moves`, startingMoves.length, true);
                 startingMoves.forEach(m => content.appendChild(createMoveCard(m, true, true, false)));
+                container.appendChild(block);
+            }
+
+            // 1b. Moves from a second playbook (Multiclass)
+            if (otherMoves.length > 0) {
+                const { block, content } = createMoveBlock(`Multiclass Moves (${secondClass(currentChar) || otherMoves[0].playbook})`, otherMoves.length, true);
+                otherMoves.forEach(m => content.appendChild(createMoveCard(m, false, true, false)));
                 container.appendChild(block);
             }
 
@@ -1648,7 +2288,8 @@ function renderNotes() {
             updateToggleAllBtn();
         }
 
-        loadCharacter();
+        loadCharacter().then(() => Promise.all([loadGroup(), loadDrives()]));
+        listenForGroupUpdates();
     </script>
 </body>
 </html>

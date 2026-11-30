@@ -58,7 +58,7 @@ def camera_names():
 class AudioCapture:
     """Microphone capture. Archives to <session_dir>/audio.flac; `blocks()` yields 16 kHz mono float32."""
 
-    def __init__(self, device="C920", session_dir=None, samplerate=None, block_s=0.1):
+    def __init__(self, device="Angetube", session_dir=None, samplerate=None, block_s=0.1):
         self.device = find_audio_device(device) if isinstance(device, str) else device
         info = sd.query_devices(self.device)
         self.device_name = info["name"]
@@ -197,7 +197,7 @@ class VideoCapture:
     If the process dies before stop(), the raw file keeps the Unix timestamps.
     """
 
-    def __init__(self, camera="C920", session_dir=".", size="1920x1080", fps=30, out_fps=15, bitrate="3M"):
+    def __init__(self, camera="Angetube", session_dir=".", size="1920x1080", fps=30, out_fps=15, bitrate="3M"):
         matches = [c for c in camera_names() if camera.lower() in c.lower()]
         if not matches:
             raise ValueError(f"no camera matching {camera!r}; cameras: {camera_names()}")

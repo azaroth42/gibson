@@ -472,14 +472,16 @@ async def populate_ufotw(conn):
         pb_text = f.read()
 
     blocks = re.split(r'\n(?=###\s+[0-9\.]*\s*The\s+)', pb_text)
-    
+    seen_playbooks, seen_keys = [], []
+
     for block in blocks:
         if not block.strip(): continue
         lines = block.strip().splitlines()
         header_match = re.match(r'###\s+[0-9\.]*\s*(The\s+[A-Za-z]+)', lines[0])
         if not header_match: continue
         pb_name = header_match.group(1).strip()
-        
+        seen_playbooks.append(pb_name)
+
         # Framing / Wound track
         framing_match = re.search(r'#### Character Framing\n(.*?)(?=\n#### )', block, re.DOTALL)
         wound_track = None
@@ -513,6 +515,7 @@ async def populate_ufotw(conn):
                 if stat_match:
                     stat = stat_match.group(1)
                 move_key = to_slug(f"{pb_name}_{m_name}")
+                seen_keys.append(move_key)
                 await conn.execute("""
                     INSERT INTO ufotw_reference_moves (key, name, description, stat, type, playbook, season)
                     VALUES ($1, $2, $3, $4, 'starting', $5, NULL)
@@ -549,6 +552,7 @@ async def populate_ufotw(conn):
                 # If named advance, also add to ufotw_reference_moves as advance move
                 if not is_stat:
                     adv_key = to_slug(f"{pb_name}_s{s_num}_{adv_name}")
+                    seen_keys.append(adv_key)
                     stat = None
                     stat_match = re.search(r'\+(Tough|Cool|Sharp|Style|Gravity|Cohesion)', adv_desc)
                     if stat_match:
@@ -560,6 +564,45 @@ async def populate_ufotw(conn):
                         SET name = EXCLUDED.name, description = EXCLUDED.description, stat = EXCLUDED.stat,
                             type = EXCLUDED.type, playbook = EXCLUDED.playbook, season = EXCLUDED.season
                     """, adv_key, adv_name, adv_desc, stat, pb_name, s_num)
+
+    # Remove playbooks and playbook moves that are no longer in the rules (e.g. The Thief, renamed
+    # The Infiltrator). Characters lose any of those moves they had taken (ON DELETE CASCADE).
+    if seen_playbooks:
+        gone = await conn.fetch(
+            "DELETE FROM ufotw_reference_moves WHERE type IN ('starting', 'advance') "
+            "AND (playbook <> ALL($1::text[]) OR key <> ALL($2::text[])) RETURNING playbook, name",
+            seen_playbooks, seen_keys)
+        gone_pb = await conn.fetch("DELETE FROM ufotw_playbooks WHERE name <> ALL($1::text[]) RETURNING name",
+                                   seen_playbooks)
+        if gone or gone_pb:
+            print(f"Removed {len(gone_pb)} playbook(s) {[r['name'] for r in gone_pb]} and "
+                  f"{len(gone)} move(s) no longer in the rules")
+
+    # Complications and Convictions (rules/ufotw/advancement.md): `* **Name**: trigger` under
+    # `## Complications` / `## Convictions`
+    adv_path = os.path.join(BASE_DIR, 'rules/ufotw/advancement.md')
+    if os.path.exists(adv_path):
+        with open(adv_path, 'r', encoding='utf-8') as f:
+            adv_text = f.read()
+        drives = []
+        for kind, heading in (('complication', 'Complications'), ('conviction', 'Convictions')):
+            sec = re.search(rf'^## {heading}\s*\n(.*?)(?=^## |\Z)', adv_text, re.DOTALL | re.MULTILINE)
+            if not sec:
+                print(f"Warning: no '## {heading}' section in {adv_path}")
+                continue
+            for name, trigger in re.findall(r'^\*\s+\*\*(.+?)\*\*:\s*(.+)$', sec.group(1), re.MULTILINE):
+                drives.append((kind, name.strip(), trigger.strip()))
+        if drives:
+            await conn.executemany("""
+                INSERT INTO ufotw_drives (kind, name, trigger) VALUES ($1, $2, $3)
+                ON CONFLICT (kind, name) DO UPDATE SET trigger = EXCLUDED.trigger
+            """, drives)
+            await conn.execute("DELETE FROM ufotw_drives WHERE kind || ':' || name <> ALL($1::text[])",
+                               [f"{k}:{n}" for k, n, _ in drives])
+            print(f"Loaded {sum(k == 'complication' for k, _, _ in drives)} Complications and "
+                  f"{sum(k == 'conviction' for k, _, _ in drives)} Convictions")
+    else:
+        print(f"Warning: {adv_path} not found. Skipping Complications/Convictions.")
 
     print("UFotW playbooks population complete.")
 

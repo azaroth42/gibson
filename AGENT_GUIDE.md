@@ -12,7 +12,7 @@
 5. [Data Seeding & Ingestion Pipeline](#data-seeding--ingestion-pipeline)
 6. [API Route Reference](#api-route-reference)
 7. [Real-Time WebSocket Systems](#real-time-websocket-systems)
-8. [Voice Assistant & ASR Subsystem](#voice-assistant--asr-subsystem)
+8. [Live Transcription (separate process)](#8-live-transcription-separate-process)
 9. [Frontend Structure & UI Design](#frontend-structure--ui-design)
 10. [Known Gotchas, Quirks & Pitfalls](#known-gotchas-quirks--pitfalls)
 11. [Agent Playbook: Common Tasks](#agent-playbook-common-tasks)
@@ -27,7 +27,6 @@
                         |   - Static Character Sheets (Sprawl/DW)|
                         |   - Virtual Tabletops (Draggable Maps)|
                         |   - GM Control Panels                 |
-                        |   - Microphone Stream (Audio Assistant)|
                         +-------------------+-------------------+
                                             |
                          HTTP / REST        |  WebSockets (/ws/...)
@@ -35,16 +34,16 @@
 +-------------------------------------------------------------------------------+
 |                             FastAPI App (main.py)                             |
 |  - Server: Hypercorn (ASGI)                                                   |
-|  - Lifespan: DB connection pool + Parakeet-MLX ASR Model Warmup               |
+|  - Lifespan: DB connection pool                                               |
 +-------------------+---------------------------------------+-------------------+
                     |                                       |
                     v                                       v
      +------------------------------+       +-------------------------------+
-     |  PostgreSQL Database (asyncpg) |       |   Parakeet-MLX (Apple Silicon)|
-     |  - schema.sql                |       |   - mlx-community/parakeet-   |
-     |  - Dual schemas:             |       |     tdt-0.6b-v2               |
-     |    * Sprawl tables           |       |   - Wake-word: "Gibson"       |
-     |    * DW tables (`dw_*`)      |       |   - Command parser (Damage/HP)|
+     |  PostgreSQL Database (asyncpg) |       |  gibson/listen.py (separate   |
+     |  - schema.sql                |       |  process): live diarized ASR, |
+     |  - Dual schemas:             |       |  MLX on Apple Silicon         |
+     |    * Sprawl tables           |       |                               |
+     |    * DW tables (`dw_*`)      |       |                               |
      +------------------------------+       +-------------------------------+
 ```
 
@@ -63,7 +62,7 @@ Both games feature:
 
 | File / Directory | Purpose |
 | :--- | :--- |
-| `main.py` | Core application entry point (1300+ lines). Contains all REST endpoints, WebSocket handlers, ASR voice processing, and lifespan startup/shutdown hooks. |
+| `main.py` | Core application entry point (1300+ lines). Contains all REST endpoints, WebSocket handlers, and lifespan startup/shutdown hooks. |
 | `models.py` | Pydantic data schemas for requests and responses (Sprawl models, DW models, Clocks, GameState). |
 | `db.py` | Database connection utilities (`get_db_pool`, `init_db`) using `asyncpg`. Reads connection configs from environment variables. |
 | `schema.sql` | Master DDL script defining all tables for both Sprawl and Dungeon World. |
@@ -78,7 +77,6 @@ Both games feature:
 | └── `*_backup.csv` | CSV state backups of database tables. |
 | `static/` | Frontend single-page applications and assets (served directly via FastAPI StaticFiles): |
 | ├── `index.html` | Central dashboard landing page linking to Sprawl & DW characters, tabletops, and GM panels. |
-| ├── `audio_assistant.js` | Client-side audio capture: handles `getUserMedia`, 16-bit PCM WAV chunking, and WebSocket streaming. |
 | ├── `sprawl/` | Sprawl frontend views (`sheet.html`, `tabletop.html`, `gm.html`, `advances.html`, `equipment.html`, `clocks.html`, `select-map.html`, `gm-character-manager.html`). |
 | ├── `dw/` | Dungeon World frontend views (`dw_sheet.html`, `dw_tabletop.html`, `gm_panel.html`, `dw_moves_editor.html`, `dw_clocks.html`, `dw_select_map.html`, `gm_character_manager.html`). |
 | └── `maps/` | Background map imagery for tabletop boards (cyberpunk alleys, docks, caverns, libraries). |
@@ -95,11 +93,8 @@ From `requirements.txt`:
 - `asyncpg`
 - `pydantic`
 - `jinja2`
-- `python-multipart`
 - `websockets`
-- `parakeet-mlx` (Apple Silicon MLX speech recognition)
-
-> **Important**: `parakeet-mlx` relies on the MLX framework, designed for Apple Silicon (macOS ARM64). On non-Mac platforms or environments without MLX, server startup will fail at `from parakeet_mlx import from_pretrained` in `main.py:14`. If testing or deploying on Linux/x86, conditional imports or mock implementations for the ASR model are required.
+- `soundfile`, `sounddevice`, `soxr`, `mlx-audio` (live transcription in `gibson/listen.py` only; the web server does not import them)
 
 ### Database Environment Variables
 Configured in `db.py`:
@@ -221,11 +216,6 @@ python seed_dw_moves.py
 | `GET` | `/api/dw/gamestate` | Get DW tabletop map image. |
 | `PUT` | `/api/dw/gamestate` | Set DW tabletop map image. Broadcasts. |
 
-### Voice & Speech API
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/transcribe` | Upload a `.wav` file for transcription via Parakeet-MLX. |
-
 ---
 
 ## 7. Real-Time WebSocket Systems
@@ -252,42 +242,14 @@ python seed_dw_moves.py
 
 ---
 
-## 8. Voice Assistant & ASR Subsystem
+## 8. Live Transcription (separate process)
 
-The application features continuous speech recognition for voice-controlled gameplay via `/ws/audio/{char_id}`.
-
-### Architecture & Pipeline
-1. **Frontend Capture (`static/audio_assistant.js`)**:
-   - Uses Web Audio API `AudioContext` and `ScriptProcessorNode`.
-   - Captures stereo audio at **44,100 Hz**, converted to **16-bit signed PCM**.
-   - Encodes raw PCM samples into valid RIFF WAV format.
-   - Operates on a dual-interval timer:
-     - `LISTENING_CHUNK_MS = 2000` (2s chunks while awaiting wake word).
-     - `COMMAND_CHUNK_MS = 6000` (6s chunk once wake word triggers).
-2. **Backend Recognition (`main.py:104`)**:
-   - Models:
-     - `Qwen/Qwen3-ASR-1.7B-hf` (Hugging Face Transformers & PyTorch, 52 languages/dialects, robust noise handling)
-     - `microsoft/VibeVoice-ASR-HF` (Hugging Face Transformers & PyTorch, 60-min audio with diarization & timestamps)
-     - `mlx-community/parakeet-tdt-0.6b-v2` (Apple Silicon MLX, local fast inference)
-   - Configuration:
-     - Environment variable: `ASR_MODEL="Qwen/Qwen3-ASR-1.7B-hf"` (or aliases `qwen3`, `vibevoice`, `parakeet`).
-     - REST API: `GET /api/asr/config` and `POST /api/asr/config` to inspect and switch active models dynamically.
-     - Per-request override: `POST /api/transcribe?model=...` and `ws://.../ws/audio/{char_id}?model=...`.
-   - State Machine:
-     ```
-     [LISTENING] ──(transcription contains "gibson")──> [WAKE_WORD_DETECTED / COMMAND]
-          ▲                                                           │
-          │                                            (transcribe & parse command)
-          └───────────────────────────────────────────────────────────┘
-     ```
-3. **Speech Normalization & Command Parsing**:
-   - Normalizes text and includes specific dialect fixes (e.g., New Zealand vowel shifts: `"tin" -> "ten"`, `"sit" -> "set"`).
-   - Replaces number words (`"one"`, `"two"`, ...) with digits.
-   - Regex command matching:
-     - Damage: `/(take|suffer)\s+(\d+)/` -> subtracts HP.
-     - Heal: `/(heal|recover)\s+(\d+)/` -> adds HP.
-     - Set: `/set\s+health\s+(?:to\s+)?(\d+)/` -> sets absolute HP.
-   - Automatically clamps new health between `0` and `max_health`, updates the DB, and broadcasts `character_update` to the tabletop.
+The web server has no speech recognition. Live, speaker-attributed transcription runs as its own process,
+`python -m gibson.listen` (`gibson/listen.py`, audio/video capture in `gibson/capture.py`). It records the
+table to `recordings/<session>/` (audio, optional video, `words.jsonl`, `transcript.jsonl`/`.txt`) and calls
+`on_word` / `on_utterance` callbacks for committed words. See the module docstring for the pipeline, models
+and options. The old in-server ASR (`gibson/asr.py`, `/api/transcribe`, `/api/asr/config`, the `/ws/audio/{char_id}`
+wake-word assistant and `static/audio_assistant.js`) has been removed.
 
 ---
 
@@ -315,8 +277,6 @@ The application features continuous speech recognition for voice-controlled game
    The database stores classes with the `"The "` prefix (e.g. `"The Barbarian"`, `"The Bard"`). Endpoints match either by suffix or case-insensitively, but always ensure client requests send `"The <Class>"` for character creation.
 4. **PostgreSQL Reserved Keyword `"int"`**:
    Always quote `"int"` in raw SQL queries on `dw_characters`.
-5. **Hypercorn Reloading with MLX**:
-   When launching with `hypercorn main:app --reload`, code changes will reload the server, which reloads the MLX neural weights (`mlx-community/parakeet-tdt-0.6b-v2`). This takes ~2-3 seconds on startup.
 
 ---
 

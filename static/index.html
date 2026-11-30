@@ -196,6 +196,7 @@
             try {
                 const res = await fetch('/characters');
                 const chars = await res.json();
+                chars.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
                 const list = document.getElementById('sprawl-list');
                 list.innerHTML = '';
                 chars.forEach(char => {
@@ -212,6 +213,7 @@
             try {
                 const res = await fetch('/dw/characters');
                 const chars = await res.json();
+                chars.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
                 const list = document.getElementById('dw-list');
                 list.innerHTML = '';
                 chars.forEach(char => {
@@ -228,12 +230,17 @@
             try {
                 const res = await fetch('/ufotw/characters');
                 const chars = await res.json();
+                chars.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
                 const list = document.getElementById('ufotw-list');
                 list.innerHTML = '';
                 chars.forEach(char => {
                     const li = document.createElement('li');
+                    if (char.active === false) {
+                        li.style.opacity = '0.4';
+                        li.title = 'Not active this season';
+                    }
                     li.innerHTML = `
-                        <a href="/static/ufotw/ufotw_sheet.html?id=${char.id}" style="color:#c77dff">${char.name} <span style="font-size:0.8em; color:#888">(${char.playbook})</span></a> 
+                        <a href="/static/ufotw/ufotw_sheet.html?id=${char.id}" style="color:#c77dff">${char.name} <span style="font-size:0.8em; color:#888">(${char.playbook})${char.active === false ? ' · inactive' : ''}</span></a> 
                         <span class="delete-btn" onclick="deleteUFotW(${char.id})">DELETE</span>`;
                     list.appendChild(li);
                 });

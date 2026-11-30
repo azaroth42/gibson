@@ -9,3 +9,5 @@ You cannot spend more than 1 playbook hold per roll – for example, The Chosen 
 [Intel]: Intel is a currency that represents information known by the character, but not necessarily by the player. The I Know This move spends [intel] to make the knowledge explicit.
 
 [Gear]: Gear is a similar currency that represents equipment that the character might have, or easily have access to, but is not explicitly noted down in advance.
+
+[Momentum]: Momentum is a later-game currency that represents the progression towards the episode’s goal, and is described in The Group playbook.

@@ -22,24 +22,19 @@ This guide explains how to set up the Postgres database and run the Gibson appli
 
 - **PostgreSQL**: Ensure PostgreSQL is installed and running on your machine.
 - **Python 3.8+**: Ensure you have a compatible Python version installed.
-- **Speech Recognition (ASR)**: Supports:
-  - **Qwen3 ASR 1.7B** (`Qwen/Qwen3-ASR-1.7B-hf`) — Multilingual foundation model supporting 52 languages and dialects.
-  - **Microsoft VibeVoice** (`microsoft/VibeVoice-ASR-HF`) — Unified speech-to-text with diarization and timestamps.
-  - **Parakeet TDT 0.6B** (`mlx-community/parakeet-tdt-0.6b-v2`) — Fast local MLX speech recognition for Apple Silicon.
+- **Apple Silicon** (for live transcription): the listener uses MLX models via `mlx-audio`.
 
-### Speech Recognition Configuration
+### Live Transcription
 
-Configure the active ASR model using the `ASR_MODEL` environment variable or dynamically via the API:
+Speech recognition is not part of the web server. The live, speaker-attributed transcriber runs as its own
+process (`gibson/listen.py`), recording the table and writing the transcript to `recordings/<session>/`:
 
 ```bash
-# Set default ASR model on startup (options: qwen3, vibevoice, parakeet)
-export ASR_MODEL="Qwen/Qwen3-ASR-1.7B-hf"
+python -m gibson.listen --session 2026-12-03-ufotw --terms-file rules/ufotw/terms.txt --video
+python -m gibson.listen --list-devices
 ```
 
-**Runtime API Configuration**:
-- `GET /api/asr/config` — View active model and all available options.
-- `POST /api/asr/config` — Switch active model at runtime: `{"model": "Qwen/Qwen3-ASR-1.7B-hf"}`.
-- `POST /api/transcribe?model=...` — Override model per transcription request.
+See the docstring at the top of `gibson/listen.py` for the pipeline and options.
 
 ### Installation
 

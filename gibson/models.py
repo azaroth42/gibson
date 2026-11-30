@@ -196,9 +196,6 @@ class DWReferenceMoveUpdate(BaseModel):
 class DWMoveLink(BaseModel):
     move_id: int
 
-class ASRConfigRequest(BaseModel):
-    model: str
-
 # ==========================================
 # UFotW: Urban Fiction of the Week Models
 # ==========================================
@@ -219,15 +216,19 @@ class UFotWCharacter(BaseModel):
     sharp: int = 0
     style: int = 0
     gravity: int = 0
-    cohesion: int = 0
     playbook_hold: int = 0
     intel: int = 0
     gear: int = 0
     credit: int = 0
-    momentum: int = 0
     xp: int = 0
+    complication: Optional[str] = None
+    complication_detail: Optional[str] = None
+    conviction: Optional[str] = None
+    conviction_detail: Optional[str] = None
     stress: int = 0
     wounds: int = 0
+    stress_marked: List[int] = []   # which stress boxes are checked (0-based); stress is how many
+    wounds_marked: List[int] = []   # which wound boxes are checked (0-based); wounds is how many
     critical: bool = False
     kod: bool = False
     x: Optional[int] = None
@@ -238,6 +239,11 @@ class UFotWCharacter(BaseModel):
     notes: List[Dict[str, Any]] = []
     options: Dict[str, Any] = {}
     finalized: bool = False
+    unlocked: bool = False
+    active: bool = True
+    hold: Dict[str, int] = {}   # pools besides playbook_hold/intel/gear, e.g. {"Power": 3}
+    hold_x: Optional[int] = None
+    hold_y: Optional[int] = None
     season: int = 1
     stress_types: List[str] = []
     wound_types: List[str] = []
@@ -252,21 +258,29 @@ class UFotWCharacterUpdate(BaseModel):
     sharp: Optional[int] = None
     style: Optional[int] = None
     gravity: Optional[int] = None
-    cohesion: Optional[int] = None
     playbook_hold: Optional[int] = None
     intel: Optional[int] = None
     gear: Optional[int] = None
     credit: Optional[int] = None
-    momentum: Optional[int] = None
     xp: Optional[int] = None
+    complication: Optional[str] = None
+    complication_detail: Optional[str] = None
+    conviction: Optional[str] = None
+    conviction_detail: Optional[str] = None
     stress: Optional[int] = None
     wounds: Optional[int] = None
+    stress_marked: Optional[List[int]] = None
+    wounds_marked: Optional[List[int]] = None
     critical: Optional[bool] = None
     kod: Optional[bool] = None
     x: Optional[int] = None
     y: Optional[int] = None
     options: Optional[Dict[str, Any]] = None
     finalized: Optional[bool] = None
+    unlocked: Optional[bool] = None
+    active: Optional[bool] = None
+    hold_x: Optional[int] = None
+    hold_y: Optional[int] = None
     season: Optional[int] = None
     stress_types: Optional[List[str]] = None
     wound_types: Optional[List[str]] = None
@@ -279,6 +293,20 @@ class UFotWReferenceMove(BaseModel):
     description: str
     stat: Optional[str] = None
     type: str = 'basic'
+    playbook: Optional[str] = None
+    season: Optional[int] = None
+
+class UFotWHoldChange(BaseModel):
+    """Change one hold pool. pool is 'playbook', 'intel', 'gear' or a named pool such as 'Power' or 'Plan'.
+    Give delta to add/spend, or value to set it."""
+    pool: str = Field(min_length=1, max_length=30)
+    delta: Optional[int] = None
+    value: Optional[int] = Field(default=None, ge=0)
+
+class UFotWHoldEveryone(BaseModel):
+    """Set a named pool for every active character, e.g. Here's the Plan: everyone holds 3 Plan."""
+    pool: str = Field(min_length=1, max_length=30)
+    value: int = Field(ge=0)
 
 class UFotWContactAdd(BaseModel):
     name: str
@@ -302,3 +330,48 @@ class UFotWItemUpdate(BaseModel):
 class UFotWNoteAdd(BaseModel):
     title: str
     description: Optional[str] = None
+
+class UFotWGameState(BaseModel):
+    map_image: Optional[str] = None
+    doom: int = 0
+
+class UFotWGameStateUpdate(BaseModel):
+    map_image: Optional[str] = None
+    doom: Optional[int] = Field(default=None, ge=0)
+
+class UFotWGroup(BaseModel):
+    """The Group: one shared record for the whole team."""
+    name: Optional[str] = None
+    cohesion: int = -1
+    xp: int = 0
+    momentum: int = 0
+    intel: int = 0
+    gear: int = 0
+    emotion_trigger: Optional[str] = None
+    action_trigger: Optional[str] = None
+    advances: List[str] = []
+    hq: Dict[str, Any] = {}
+    reputation: List[str] = []
+    hold_x: Optional[int] = None   # tabletop position of the Group's paddock
+    hold_y: Optional[int] = None
+
+class UFotWGroupUpdate(BaseModel):
+    name: Optional[str] = None
+    cohesion: Optional[int] = Field(default=None, ge=-1, le=3)
+    xp: Optional[int] = Field(default=None, ge=0)
+    momentum: Optional[int] = Field(default=None, ge=0)
+    intel: Optional[int] = Field(default=None, ge=0)
+    gear: Optional[int] = Field(default=None, ge=0)
+    emotion_trigger: Optional[str] = None
+    action_trigger: Optional[str] = None
+    advances: Optional[List[str]] = None
+    hq: Optional[Dict[str, Any]] = None
+    reputation: Optional[List[str]] = None
+    hold_x: Optional[int] = None
+    hold_y: Optional[int] = None
+
+class UFotWDrive(BaseModel):
+    """A Complication or Conviction a character can pick."""
+    kind: str
+    name: str
+    trigger: str

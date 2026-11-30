@@ -221,7 +221,9 @@ body {
 }
 
 .boxes-pips {
-    display: flex;
+    /* Advances can add boxes: wrap onto a second row instead of overflowing. */
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(38px, 1fr));
     gap: 8px;
 }
 
@@ -241,6 +243,21 @@ body {
     transition: all 0.15s ease;
     user-select: none;
     touch-action: manipulation;
+}
+
+/* Wound box penalty from the playbook, e.g. "Cool (-1)" */
+.wound-penalty {
+    position: absolute;
+    top: 1px;
+    right: 3px;
+    font-size: 0.62em;
+    font-weight: bold;
+    color: #feb2b2;
+    line-height: 1;
+}
+
+.box-pip.marked .wound-penalty {
+    color: #fff;
 }
 
 .box-pip:hover {

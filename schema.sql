@@ -13,7 +13,6 @@ CREATE TABLE IF NOT EXISTS characters (
     points_used INTEGER DEFAULT 0,
     x INTEGER DEFAULT NULL,
     y INTEGER DEFAULT NULL,
-    options JSONB DEFAULT '{}'::jsonb,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -118,12 +117,6 @@ CREATE TABLE IF NOT EXISTS dw_characters (
     coin INTEGER DEFAULT 0,
     x INTEGER DEFAULT NULL,
     y INTEGER DEFAULT NULL,
-    options JSONB DEFAULT '{}'::jsonb,
-    finalized BOOLEAN DEFAULT FALSE,
-    season INTEGER DEFAULT 1,
-    stress_types JSONB DEFAULT '[]'::jsonb,
-    wound_types JSONB DEFAULT '[]'::jsonb,
-    advances JSONB DEFAULT '[]'::jsonb,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -171,7 +164,35 @@ CREATE TABLE IF NOT EXISTS dw_character_options (
 
 CREATE TABLE IF NOT EXISTS ufotw_game_state (
     id SERIAL PRIMARY KEY,
-    map_image TEXT
+    map_image TEXT,
+    doom INTEGER DEFAULT 0 CHECK (doom >= 0) -- GM's Doom pool; empties at the end of each episode
+);
+
+-- The Group: one shared record for the whole team (rules/ufotw/playbooks/group.md)
+CREATE TABLE IF NOT EXISTS ufotw_group (
+    id SERIAL PRIMARY KEY,
+    name TEXT,
+    cohesion INTEGER DEFAULT -1 CHECK (cohesion BETWEEN -1 AND 3), -- shared stat, rolled by every character
+    xp INTEGER DEFAULT 0 CHECK (xp >= 0),             -- Group XP; 7 buys a Group advance
+    momentum INTEGER DEFAULT 0 CHECK (momentum >= 0), -- cap Cohesion + 2, enforced by the API
+    intel INTEGER DEFAULT 0 CHECK (intel >= 0),       -- Knowledge Pool (replaces personal [intel] once taken)
+    gear INTEGER DEFAULT 0 CHECK (gear >= 0),         -- Gear Pool (replaces personal [gear] once taken)
+    emotion_trigger TEXT,                             -- chosen Emotion XP trigger
+    action_trigger TEXT,                              -- chosen Action XP trigger
+    advances JSONB DEFAULT '[]'::jsonb,               -- Group advances taken, e.g. ["Getting Along", "HQ"]
+    hq JSONB DEFAULT '{}'::jsonb,                     -- location, perks, rooms
+    reputation JSONB DEFAULT '[]'::jsonb,             -- reputation tags
+    hold_x INTEGER DEFAULT NULL,                      -- where the Group's paddock (shared pools) sits on the tabletop
+    hold_y INTEGER DEFAULT NULL
+);
+
+-- Complications and Convictions a character can pick (rules/ufotw/advancement.md)
+CREATE TABLE IF NOT EXISTS ufotw_drives (
+    id SERIAL PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('complication', 'conviction')),
+    name TEXT NOT NULL,
+    trigger TEXT NOT NULL,
+    UNIQUE (kind, name)
 );
 
 CREATE TABLE IF NOT EXISTS ufotw_countdown_clocks (
@@ -204,23 +225,42 @@ CREATE TABLE IF NOT EXISTS ufotw_characters (
     sharp INTEGER DEFAULT 0,
     style INTEGER DEFAULT 0,
     gravity INTEGER DEFAULT 0,
-    cohesion INTEGER DEFAULT 0,
+    -- (Cohesion and Momentum belong to The Group: see ufotw_group)
     -- Hold currencies
     playbook_hold INTEGER DEFAULT 0,
     intel INTEGER DEFAULT 0,
     gear INTEGER DEFAULT 0,
     credit INTEGER DEFAULT 0,
-    momentum INTEGER DEFAULT 0,
     xp INTEGER DEFAULT 0,
+    -- XP drives: a Complication and a Conviction from ufotw_drives, each with the player's blank filled in
+    complication TEXT,
+    complication_detail TEXT,
+    conviction TEXT,
+    conviction_detail TEXT,
     -- Damage & status boxes
-    stress INTEGER DEFAULT 0, -- 0 to 6
-    wounds INTEGER DEFAULT 0, -- 0 to 4
+    stress INTEGER DEFAULT 0, -- number of stress boxes checked
+    wounds INTEGER DEFAULT 0, -- number of wound boxes checked
+    stress_marked JSONB DEFAULT '[]'::jsonb, -- which stress boxes are checked (0-based); boxes fill in any order
+    wounds_marked JSONB DEFAULT '[]'::jsonb, -- which wound boxes are checked (0-based)
     critical BOOLEAN DEFAULT FALSE,
     kod BOOLEAN DEFAULT FALSE,
     -- Tabletop coordinates
     x INTEGER DEFAULT NULL,
     y INTEGER DEFAULT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- Character creation & advancement
+    options JSONB DEFAULT '{}'::jsonb,
+    finalized BOOLEAN DEFAULT FALSE,
+    season INTEGER DEFAULT 1,
+    stress_types JSONB DEFAULT '[]'::jsonb,
+    advances JSONB DEFAULT '[]'::jsonb,
+    wound_types JSONB DEFAULT '[]'::jsonb,
+    unlocked BOOLEAN DEFAULT FALSE, -- GM override: a finalized sheet's stats and advances can be edited
+    active BOOLEAN DEFAULT TRUE, -- in play this season; inactive characters are greyed out and don't count as "in the team"
+    -- Hold pools besides playbook_hold, intel and gear, e.g. {"Power": 3, "Plan": 2}; a pool at 0 is removed
+    hold JSONB DEFAULT '{}'::jsonb,
+    hold_x INTEGER DEFAULT NULL, -- where the character's hold paddock sits on the tabletop
+    hold_y INTEGER DEFAULT NULL
 );
 
 CREATE TABLE IF NOT EXISTS ufotw_character_moves (
@@ -271,3 +311,26 @@ CREATE TABLE IF NOT EXISTS ufotw_notes (
     description TEXT,
     added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- ==========================================
+-- Migrations for existing databases (idempotent; this file runs at every server start)
+-- ==========================================
+
+-- UFotW: Cohesion and Momentum moved from each character to The Group; Doom pool; XP drives
+ALTER TABLE ufotw_game_state ADD COLUMN IF NOT EXISTS doom INTEGER DEFAULT 0 CHECK (doom >= 0);
+ALTER TABLE ufotw_characters DROP COLUMN IF EXISTS cohesion;
+ALTER TABLE ufotw_characters DROP COLUMN IF EXISTS momentum;
+ALTER TABLE ufotw_characters ADD COLUMN IF NOT EXISTS complication TEXT;
+ALTER TABLE ufotw_characters ADD COLUMN IF NOT EXISTS complication_detail TEXT;
+ALTER TABLE ufotw_characters ADD COLUMN IF NOT EXISTS conviction TEXT;
+ALTER TABLE ufotw_characters ADD COLUMN IF NOT EXISTS conviction_detail TEXT;
+ALTER TABLE ufotw_characters ADD COLUMN IF NOT EXISTS unlocked BOOLEAN DEFAULT FALSE;
+ALTER TABLE ufotw_characters ADD COLUMN IF NOT EXISTS active BOOLEAN DEFAULT TRUE;
+ALTER TABLE ufotw_characters ADD COLUMN IF NOT EXISTS stress_marked JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE ufotw_characters ADD COLUMN IF NOT EXISTS wounds_marked JSONB DEFAULT '[]'::jsonb;
+ALTER TABLE ufotw_characters ADD COLUMN IF NOT EXISTS hold JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE ufotw_characters ADD COLUMN IF NOT EXISTS hold_x INTEGER DEFAULT NULL;
+ALTER TABLE ufotw_characters ADD COLUMN IF NOT EXISTS hold_y INTEGER DEFAULT NULL;
+ALTER TABLE ufotw_group ADD COLUMN IF NOT EXISTS hold_x INTEGER DEFAULT NULL;
+ALTER TABLE ufotw_group ADD COLUMN IF NOT EXISTS hold_y INTEGER DEFAULT NULL;
+INSERT INTO ufotw_group (cohesion) SELECT -1 WHERE NOT EXISTS (SELECT 1 FROM ufotw_group);

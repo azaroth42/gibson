@@ -84,13 +84,14 @@ class LiveTranscriber:
     Times are seconds since the session started.
     """
 
-    def __init__(self, terms=(), step=1.5, window=12.0, gap=1.5, speculative=True, out_dir=None,
+    def __init__(self, terms=(), step=1.5, window=12.0, gap=1.5, speculative=True, suppress_term_words=False, out_dir=None,
                  on_word=None, on_utterance=None, clock=None, log=print):
         from mlx_audio.stt import load as load_stt
         from mlx_audio.vad import load as load_diar
 
         self.terms, self.step, self.window, self.gap = list(terms), step, window, gap
         self.speculative = speculative
+        self.suppress_term_words = suppress_term_words
         self.on_word, self.on_utterance, self.log = on_word, on_utterance, log
         self.clock = clock  # callable -> perf_counter() time of session t=0 (for delay stats)
         self.out_dir = Path(out_dir) if out_dir else None
@@ -198,12 +199,16 @@ class LiveTranscriber:
         self.stats["passes"] += 1; self.stats["pass_s"] += time.perf_counter() - t
         hyp = self._strip_term_echo(hyp)
         own = project(hyp, anchors)
+        # Optional (off by default): drop a context-term word with nothing similar among the nearby streaming
+        # words. Measured 2026-11-29 on ~13 min of far-field table audio it removed ~11 real words (Doom, contact,
+        # Grifter, advantage, ...) for 1 prompt-induced one, so accuracy is better without it. Silence is handled
+        # by skipping passes with no streaming words, and echoed term lists by _strip_term_echo.
         # A context-term word with nothing similar among the nearby streaming words is most likely the
         # prompt leaking (seen on quiet far-field audio) or a prompt-induced substitution. Such words stay
         # in the hypothesis (so pass-to-pass agreement isn't disturbed) but are not emitted when committed.
         # Words from the last 1.5 s get the benefit of the doubt: the streaming model lags behind.
         index = {id(x): i for i, x in enumerate(anchors)}
-        suspect = [norm(w) in self._term_words and (final or now - own[j]["end"] > 1.5)
+        suspect = [self.suppress_term_words and norm(w) in self._term_words and (final or now - own[j]["end"] > 1.5)
                    and not heard_nearby(w, index[id(own[j])], anchors) for j, w in enumerate(hyp)]
 
         # where the already-committed text ends inside this hypothesis
@@ -334,10 +339,10 @@ def main(argv=None):
     ap.add_argument("--list-devices", action="store_true")
     ap.add_argument("--session", help="session name (default: date-time)")
     ap.add_argument("--out", default="recordings", help="parent folder for session folders")
-    ap.add_argument("--mic", default="C920", help="audio input (name substring)")
+    ap.add_argument("--mic", default="Angetube", help="audio input (name substring)")
     ap.add_argument("--rate", type=int, help="capture sample rate (default: device default)")
     ap.add_argument("--video", action="store_true", help="also record the camera")
-    ap.add_argument("--camera", default="C920", help="camera (name substring)")
+    ap.add_argument("--camera", default="Angetube", help="camera (name substring)")
     ap.add_argument("--video-size", default="1920x1080")
     ap.add_argument("--no-asr", action="store_true", help="record only")
     ap.add_argument("--terms", help="comma-separated context terms (names, places, moves)")

@@ -14,7 +14,7 @@ Pipeline (steps 2 and 3 of the plan; step 1, a trained RF-DETR/YOLO die detector
 Each roll is printed, appended to <session>/dice.jsonl (wall-clock time, so it lines up with gibson.listen's
 transcript), and saved as stills: <session>/dice/roll_NNNN_{before,after,boxes}.png and per-die crops.
 
-    python -m gibson.dice --session 2026-11-29-dicetest            # live, camera "C920"
+    python -m gibson.dice --session 2026-11-29-dicetest            # live, camera "Angetube", 4K stills
     python -m gibson.dice --before a.png --after b.png             # offline test on two stills
 """
 import argparse
@@ -42,7 +42,7 @@ VLM_PROMPT = ("This is a close-up of one six-sided die seen from above. What num
 class Camera:
     """Latest full-resolution BGR frame from an AVFoundation camera via ffmpeg (raw frames over a pipe)."""
 
-    def __init__(self, camera="C920", size=(1920, 1080), fps=30, read_fps=8):
+    def __init__(self, camera="Angetube", size=(3840, 2160), fps=30, read_fps=8):
         matches = [c for c in camera_names() if camera.lower() in c.lower()]
         if not matches:
             raise ValueError(f"no camera matching {camera!r}; cameras: {camera_names()}")
@@ -120,7 +120,7 @@ def split_dice(mask, die_px):
     return [(owner == j) & (mask > 0) for j in range(n - 1)]
 
 
-def changed_dice(before, after, die_px=34):
+def changed_dice(before, after, die_px=40):
     """Die-sized regions that changed between two stills. Returns a list of
     dict(kind="appeared"|"removed", rect=minAreaRect, mask=full-frame uint8 mask of that die)."""
     b = cv2.GaussianBlur(before, (5, 5), 0).astype(np.int16)
@@ -235,7 +235,7 @@ def die_colour(img, die):
     return np.median(img[die["mask"] > 0].reshape(-1, 3), axis=0).astype(float)
 
 
-def read_roll(before, after, outdir, stem, vlm=None, die_px=34, expect=2):
+def read_roll(before, after, outdir, stem, vlm=None, die_px=40, expect=2):
     """Find and read the dice that appeared between two stills; save stills, crops and an annotated image.
 
     A die knocked aside by the roll disappears from one spot and reappears elsewhere, same colour and usually
@@ -343,7 +343,7 @@ def live(args):
     stills.mkdir(parents=True, exist_ok=True)
     log = open(sess / "dice.jsonl", "a")
     vlm = None if args.no_vlm else VLMReader()
-    cam = Camera(args.camera).start()
+    cam = Camera(args.camera, size=tuple(int(v) for v in args.size.lower().split("x"))).start()
     print(f"camera: {cam.name}; session {sess}. Roll when ready (Ctrl-C to stop).", flush=True)
     stop = threading.Event()
     import signal
@@ -394,8 +394,9 @@ def live(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--session"); ap.add_argument("--out", default="recordings")
-    ap.add_argument("--camera", default="C920")
-    ap.add_argument("--die-px", type=int, default=34, help="typical die side in pixels at this camera height")
+    ap.add_argument("--camera", default="Angetube")
+    ap.add_argument("--size", default="3840x2160", help="camera capture size (stills are read at this size)")
+    ap.add_argument("--die-px", type=int, default=40, help="typical die side in pixels at this camera height and size")
     ap.add_argument("--settle", type=float, default=0.8, help="seconds without motion before reading")
     ap.add_argument("--motion", type=int, default=40,
                     help="changed pixels (at 640x360) that count as motion; one tumbling die is ~120, noise 1-2")

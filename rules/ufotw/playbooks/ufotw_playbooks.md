@@ -5,14 +5,14 @@
 * **Wound Track Layout**: Any, Tough (-1), Cool (-1), Style (-1)
 
 #### Starting Moves
-* **Destiny’s Plaything**: At the start of each episode, roll `+Gravity` to see what is revealed about your immediate future.
+* **Destiny's Plaything**: At the start of each episode, roll `+Gravity` to see what is revealed about your immediate future.
   * `10+`: Hold 3 Destiny.
   * `7–9`: Hold 2 Destiny.
-  * `Miss`: Hold 1 Destiny; you'll need it to deal with whatever bad thing is gunning for you in particular this time.
+  * `Miss`: Hold 1 Destiny, you'll need it to deal with whatever bad thing is gunning for you in particular this time.
   * *Destiny Spend Options*:
     * *Shake it Off*: Regain 3 Stress or 1 Wound.
     * *Block*: Before damage is announced against another character (PC or NPC), take the damage instead of the target.
-    * *Take That*: Deal +1 untyped damage to a supernatural enemy.
+    * *Take That*: +1 untyped damage to a supernatural enemy.
 * **Mystical Weapon**: Pick a melee weapon, and add two of the following features:
   * *Razor Edge*: +1 untyped damage.
   * *Spikes*: +piercing.
@@ -45,8 +45,8 @@
 
 #### Season 2 Advances
 * **Daisho**: Gain a second Mystical Weapon with two features, or select a second option for Weapons Training.
-* **Upgrade 2.0**: Add a feature to one of your Mystical Weapons, including the option: "Select one more option for Mix it Up".
-* **But Wait, There's More**: Add the Ginsu Sword option: "You also get a free +1 forward", and you select an additional option when making the move.
+* **Upgrade 2.0**: Add a feature to one of your Mystical Weapons, including the option “Select one more option for Mix it Up”.
+* **But Wait, There's More**: Add the Ginsu Sword option "You also get a free +1 forward", and you select an additional option when making the move.
 * **Fate Guides My Hand**: When you Mix it Up, you may either roll `+Gravity` instead of `+Tough`, or swap 1 damage to any type of your choice.
 * **A Dark Destiny**: Once per scene, when your Dark Fate has an effect on the story, hold +1 Destiny.
 * **Commune**: When you commune with those who wielded your Mystical Weapon before you, roll `+Style`. On a 7–9, you can ask them a question. On a 10+, you can ask a second question. You roll With Advantage if you act directly on the answers.
@@ -80,7 +80,7 @@
 * **Unliving**: You do not age and cannot die unless by fire, sunlight, holy or magical damage. You cannot be healed by First Aid. You count as Undead. You take 1 untyped damage from full sunlight every minute, and damage from fire or holy sources gains the Tough type. At dawn and dusk, if you are wearing at least heavy clothing including a hood, you can avoid damage from the sun.
 * **Torpor**: Add this option to Fight Another Day:
   * *Blood Frenzy*: Attack the closest thing with blood and Feed upon it for Fast Healing. On a miss, you enter suspended animation until someone feeds you blood to heal.
-* **Power of Blood**: At the start of each episode, roll `+Tough`. On a 10+ hold 3 Blood; on a 7–9 hold 2. On a miss hold 1, and when you use it, the GM will tell you an additional, unexpected effect. Spend Blood to:
+* **Power of Blood**: At the start of each episode, roll `+Tough`. On a 10+ hold 3 Blood, on a 7–9 hold 2. On a miss hold 1, and when you use it, the GM will tell you an additional, unexpected effect. You can spend Blood to:
   * *Undead Strength*: Deal +1 untyped melee damage until the end of the scene.
   * *Skin of Steel*: Reduce damage taken by 1 untyped until the end of the scene.
   * *Unnatural Senses*: Take +1 and ask another question for Assess.
@@ -90,7 +90,7 @@
 
 #### Season 1 Advances
 * **Blood Potency**: On a hit for Power of Blood, hold an additional `+Gravity` Blood.
-* **Vampiric Reactions**: You always go first in combat. If there are no other supernaturally fast combatants, and your first action is to Mix it Up, you catch everyone by surprise: roll with Advantage.
+* **Vampiric Reactions**: You always go first in combat. If there are no other supernaturally fast combatants, and your first action is to Mix it Up then you catch everyone by surprise: roll with Advantage.
 * **Alacrity**: Unless you are restrained, you can move anywhere in the area for free when you take an action. When you also Mix it Up while moving, first roll `+Cool`. On a 10+, take `+1 forward` for Mix it Up and you end up where you wanted to go. On a 7–9, you manage to attack but choose one:
   * You stop moving after the attack.
   * You take -1 on Mix it Up.
@@ -99,9 +99,9 @@
 * **Taste of Memories**: When you drink the blood of a helpless or willing victim, you can ask the GM one question about their recent past, their secrets, or their greatest fear. The GM will answer honestly. On a 10+, hold +1 Blood.
 * **Enthrallment**: When you drain a Contact of blood and then feed them only enough of your own to turn them into a thrall, spend a Blood, cross them off your Contacts list, and roll `+Gravity`.
   * `10+`: You establish your dominance over them and they become a thrall.
-  * `7–9`: You have dominance for now, but they will break free at the end of the episode.
+  * `7–9`: You have dominance for now but they will break free at the end of the episode.
   * `Miss`: The Blood doesn't take and they die from blood loss in your arms.
-  * *Thrall Rules*: You can only have one thrall at a time. When a thrall escapes or is released, they remember your and their actions and resent you. During the day, you can control a thrall. They have access to all basic moves. They use your Cool, Sharp, and Style; have 0 Tough, -1 Gravity, -1 Cohesion, and 6 Stress boxes. If you roll a miss as the thrall, maintaining dominance is an additional complication. If the thrall dies, you gain a Dark Fate.
+  * *Thrall Rules*: You can only have one thrall at a time – if you want a new one, you must release the first from your dominance. When a thrall escapes or is released from your dominance they will remember both your and their actions and very likely resent you for it; you will need to deal with the consequences. During the day, you can control a thrall. They have access to all of the basic moves. They use your Cool, Sharp and Style, have 0 Tough, -1 Gravity, -1 Cohesion, and 6 Stress boxes. If you roll a miss as the thrall, then maintaining your dominance somehow is likely to be an additional complication. If the thrall dies, you gain a Dark Fate.
 * **Add an untyped Stress box**
 * **Advance a stat from -1 or 0**
 * **Advance a stat from -1, 0, or +1**
@@ -137,17 +137,16 @@
 * **Wound Track Layout**: Any, Tough (-1), Sharp (-1), Style (-1)
 
 #### Starting Moves
-* **Lycanthropy**: On the three nights of the full moon, you must Act Under Pressure to avoid transforming into were-form at sunset, at moon-rise, and any time at which you are threatened, confronted with blood, or with something that could be considered prey. At all other times you may Transform to were-form. You take Tough damage from silver weapons in either form. You can only return to your human form at dawn, once changed.
-* **Transform**: When you transform from your human form to were-form, spend a Rage and roll `+Gravity`. On a 10+ pick 1, on a 7–9 pick 2:
+* **Lycanthropy**: On the three nights of the full moon, you must Act Under Pressure to avoid transforming into were-form at sunset, at moon-rise, and any time at which you are threatened, confronted with blood or with something that could be considered as prey. At all other times you may Transform to were-form. You take Tough damage from silver weapons in either form. You can only return to your human form at dawn, once changed.
+* **Transform**: When you transform from your human form to were-form, spend a Rage and roll `+Gravity`. On a 10+ pick 1, on a 7–9 pick 2. When you are in were-form, you have claws (+1 untyped damage), and 2 extra untyped armor Stress boxes.
   * The transformation takes longer than expected.
-  * The transformation is exceptionally painful: take 1 untyped Wound.
-  * The transformation is very emotional: you must Act Under Pressure when you can see blood to avoid Mixing it Up to obtain it.
-  * *Were-form stats*: You have claws (+1 untyped damage) and 2 untyped armor Stress boxes.
-* **Call of the Moon**: At the start of each episode, roll `+Tough`. On a 10+ hold 3 Rage; on a 7–9 hold 2. On a miss hold 1, and you take `-1 ongoing` to Cool for the entire episode. Spend Rage to:
-  * Transform into were-form (as above).
-  * Deal +1 untyped damage on an unarmed or melee attack (either form).
+  * The transformation is exceptionally painful, take 1 untyped Wound.
+  * The transformation is very emotional, you must Act Under Pressure when you can see blood to avoid Mixing it Up to obtain it.
+* **Call of the Moon**: At the start of each episode, roll `+Tough`. On a 10+ hold 3 Rage and on a 7–9 hold 2. On a miss hold 1, and you take `-1 ongoing` to Cool for the entire episode. You can spend Rage to:
+  * (Transform into were-form as above.)
+  * Deal +1 Tough damage on an unarmed or melee attack (either form).
   * Be immune to the damage of a non-silver, non-magic attack (either form).
-  * In were-form: Swap 1 damage to Tough when attacking with your claws for the scene.
+  * In were-form, you can swap 1 damage to Tough whenever attacking with your claws for the scene.
 * **Connections**: Mark XP if you join a story in werewolf form.
 
 #### Season 1 Advances
@@ -170,9 +169,9 @@
 * **Regeneration**: Spend a Rage: Heal 2 Stress every action until the end of the scene.
 * **Lupus Form**: When you Transform, you can choose between the typical were-form and that of a large wolf.
 * **Berzerk Rage**: When you Break Things or take 3 or more damage in a single hit, hold +1 Rage.
-* **Reckless**: Roll with Advantage and take +1 untyped damage if you rush in to Mix it Up, heedless of any danger.
+* **Reckless**: Roll with Advantage and deal +1 untyped damage if you rush in to Mix it Up, heedless of any danger.
 * **Natural Shifter**: Roll with Advantage when you Transform. You can spend a Rage to return to human form at will.
-* **Senses of the Pack**: When you open your senses to the team's shared instincts, roll `+Cohesion`. On a 10+, ask 3 questions. On a 7–9, ask 1:
+* **Senses of the Pack**: When you open your senses to the team's shared instincts, roll `+Cohesion`. On a 10+, ask 3 questions from the list below. On a 7–9, ask 1:
   * Where is the scent of the target the strongest?
   * Is there an ambush or trap?
   * What is the quickest or safest way for everyone to reach the target?
@@ -185,7 +184,7 @@
 * **Gain a starting or Season 1 move from your second class**
 
 #### Season 3 Advances
-* **Leader of the Pack**: When you lead your team in a coordinated and planned attack, roll `+Cohesion`. On a 10+, pick 3; on a 7–9 pick 2:
+* **Leader of the Pack**: When you lead your team in a coordinated and planned attack, roll `+Cohesion`. On a 10+, pick 3. On a 7–9 pick 2:
   * Everyone does +1 untyped damage for the rest of the scene.
   * Everyone rolls with Advantage on their first attack.
   * Everyone has 1 untyped armor Stress box for the rest of the scene.
@@ -205,13 +204,13 @@
 * **Wound Track Layout**: Any, Cool (-1), Sharp (-1), Style (-1)
 
 #### Starting Moves
-* **Spirit**: You are an incorporeal spirit, count as Undead, and cannot be affected by non-magical sources. When not manifesting, you cannot be seen, heard, touched, or interacted with other than by other Ghosts. You can walk through solid objects, so long as it takes a single step. You always appear as you were when you died, and only have the objects you had with you when you died. You cannot be healed by normal means, but reset to full health at the hour of your death every day.
+* **Spirit**: You are an incorporeal spirit, count as Undead, and cannot be affected by non-magical sources. When not manifesting, you cannot be seen, heard, touched or otherwise interacted with other than by other Ghosts. You can walk through solid objects, so long as it takes a single step. You always appear as you were when you died, and only have the objects you had with you when you died. You cannot be healed by normal means, but reset to full health at the hour of your death every day.
 * **Tethered**: You are tethered to the mortal world by a person or object. You always know where your tether is and cannot be more than 10 miles from it. If your tether is killed or destroyed, so are you.
-* **Ethereal**: At the start of each episode, roll `+Gravity`. On a 10+, hold 3 Essence; on a 7–9 hold 2. On a miss, hold 1; your tether will be put in danger at some point during this episode. Spend Essence to:
+* **Ethereal**: At the start of each episode, roll `+Gravity`. On a 10+, hold 3 Essence. On a 7–9 hold 2. On a miss, hold 1, you'll need it as your tether will be put in danger at some point during this episode. You can spend Essence to:
   * Manifest as if you had rolled a 10, or add 1 option after rolling.
   * Whisper advice in someone's ear, giving them +1.
   * Travel instantaneously to your tether.
-* **Manifest**: When you manifest into the material world, roll `+Gravity`. On a 10+ pick 2, on a 7–9 pick 1. Your presence lasts until you roll a miss or the end of the scene:
+* **Manifest**: When you manifest into the material world, roll `+Gravity`. On a 10+, pick 2, on a 7–9 pick 1. Your presence lasts until you roll a miss or the end of the scene.
   * You can be seen.
   * You can be heard.
   * You can touch and be touched.
@@ -226,17 +225,17 @@
   * The Group marks XP (once per episode).
   * You take +1 Essence.
   * They take +1 playbook hold.
-* **Prank**: Once per scene, when you use your ethereal nature to create a distraction or disturbance for the team as part of a plan, roll `+Cohesion`. On a 10+ pick two, on a 7–9 pick 1:
+* **Prank**: Once per scene, when you use your ethereal nature to create a distraction or disturbance for the team as part of a plan, roll `+Cohesion`. On a 10+, pick two. On a 7–9 pick 1:
   * Everyone can gain +1 playbook hold.
   * Everyone takes `+1 forward` for Act Under Pressure or Fast Talk.
-  * You find something: take `+[intel]` or `+[gear]`.
+  * You find something, take `+[intel]` or `+[gear]`.
 * **Vengeful Ghost**: You deal +1 Sharp damage on attacks on those associated with your death, or while protecting your tether.
-* **Night Terrors**: When you spend a night haunting an NPC's sleep, roll `+Sharp`. On a 10+, the GM truthfully answers two questions; on a 7–9, one question. Either way, you roll with Advantage against them the next day:
+* **Night Terrors**: When you spend a night haunting an NPC's sleep, roll `+Sharp`. On a 10+, the GM will truthfully answer two questions from the list below. On a 7–9, the GM will truthfully answer one question. Either way, you roll with Advantage against them the next day.
   * What is their greatest secret?
   * Who do they trust the most?
   * What is their emotional weakness?
   * What will they do next?
-* **Psychic Link**: You can always be heard by characters (PC or NPC) who have psychic powers (e.g., The Psychic, the Witch with the Spirit domain) and your tether, if it's a person.
+* **Psychic Link**: You can always be heard by characters (PC or NPC) who have psychic powers (e.g. The Psychic, the Witch with the Spirit domain) and your tether, if it's a person.
 * **Add an untyped Stress box**
 * **Advance a stat from -1 or 0**
 * **Advance a stat from -1, 0, or +1**
@@ -245,9 +244,9 @@
 #### Season 2 Advances
 * **Vengeance from Beyond**: At the end of a scene, if you protected your tether from danger, or made progress towards completing its purpose, hold +2 Essence.
 * **Ghost Town**: Your contacts can be other Ghosts. If they are, take +1 on Hit the Streets with them.
-* **Possession**: When you possess a living creature, spend an Essence and roll `+Gravity`. (If the creature knows of your presence or is supernatural, and is unwilling: roll with Disadvantage; if willing: roll with Advantage). On a 10+, you're in (control them until a miss, host takes damage, end of Scene, or you leave). On a 7–9, you're in, but must spend an Essence every time you make a roll or force them to do something against their nature.
-* **Ghost of a Chance**: When you partially possess a willing member of the team to help them when they are about to roll at +0 or -1, roll `+Cohesion`. On a 10+, either they can use your stat on a roll or take +1 to their own for a roll. On a 7–9, they can use your stat instead of theirs.
-* **Ghost in the Machine**: When you possess an inanimate object, roll `+Sharp`. Animatable objects can be controlled; static objects vibrate or move slightly. On a 10+, control it smoothly. On a 7–9, limited control (GM dictates). Lasts until end of scene or you leave.
+* **Possession**: When you possess a living creature, spend an Essence and roll `+Gravity`. If the creature knows of your presence or is supernatural, and is unwilling, roll with Disadvantage, and conversely if they are willing, roll with Advantage. On a 10+, you're in. You can control them until you roll a miss, your host takes damage, the end of the Scene, or you choose to leave. On a 7–9, you're in but must spend an Essence every time you make a roll or to force them to do something against their nature.
+* **Ghost of a Chance**: When you partially possess a willing member of the team to help them when they are about to roll at +0 or -1, roll `+Cohesion`. On a 10+ either they can use your stat on a roll or take +1 to their own for a roll. On a 7–9, they can use your stat instead of theirs.
+* **Ghost in the Machine**: When you possess an inanimate object, roll `+Sharp`. If the object is animatable (such as a vehicle, mannequin, or computer) you can control it. If it is not (such as furniture, a weapon, or clothing) then you can make it vibrate or move slightly. On a 10+, you can control it smoothly. On a 7–9, your control is limited. The GM will tell you what you can and can't do. The possession lasts until the end of the scene, or you choose to leave.
 * **Haunting**: When you roll for any move, spend an Essence to roll 3 dice and keep any two. Give the third to another player. The next time that player rolls a Move, they only roll 1 die and add the one you gave them. If the move succeeds, you mark XP and hold +1 Essence. If they roll a 10+, The Group marks XP as well.
 * **Add an untyped stress box**
 * **Deal +1 untyped damage**
@@ -256,7 +255,7 @@
 * **Gain a starting or Season 1 move from your second class**
 
 #### Season 3 Advances
-* **Unshackled**: When you wish to move beyond the 10-mile range of your Tether, roll `+Tough`. On a 10+, you can leave for a scene. On a 7–9, you can leave but must spend an Essence every time you make a roll.
+* **Unshackled**: When you wish to move beyond the 10 mile range of your Tether, roll `+Tough`. On a 10+, you can leave for a scene. On a 7–9, you can leave but must spend an Essence every time you make a roll.
 * **Add an Any wound box with no penalty**
 * **Swap 1 damage to Tough for Mix it Up**
 * **Gain +piercing to damage**
@@ -273,33 +272,33 @@
 
 #### Starting Features & Moves
 * **Magical Technique**: Pick one:
-  * Consumables (powders, oils, herbs, etc.)
-  * Focus (wand, staff, book, candle, etc.)
-  * Gestures (waving hands, dancing, etc.)
-  * Incantations (magical words, song, etc.)
-* **Magic Domains**: Pick one:
+  * Consumables (powders, oils, herbs, etc)
+  * Focus (wand, staff, book, candle, etc)
+  * Gestures (waving hands, dancing, etc)
+  * Incantations (magical words, song, etc)
+* **Magic**: Pick one domain:
   * Animals & Plants
   * Elements & Forces
-  * Illusion, Light & Sound *(Costs 1 less power)*
-  * Magic & Enchantment *(Requires 2 others, costs 1 more power)*
+  * Illusion, Light & Sound *(1 less power)*
+  * Magic & Enchantment *(2 others, 1 more power)*
   * Matter *(+1 to Shape Power)*
   * Mind, Knowledge & Thought
   * People & Creatures
   * Spirits, the Dead & the Undead
   * Technology
-  * Time *(Requires Magic, costs 1 more power)*
+  * Time *(Requires Magic, 1 more power)*
 * **Summon Power**: When you use your Technique to summon magical Power to yourself, roll `+Gravity`.
-  * `10+`: Gain 3 points of Power towards the spell.
-  * `7–9`: Gain 1 point of Power towards the spell, and choose one:
+  * `10+`: You gain 3 points of Power towards the spell.
+  * `7–9`: You gain 1 point of Power towards the spell, and choose one:
     * You attract unwanted attention or complications.
     * You take `-1 forward` to further Summon Power rolls as you struggle to control the magic.
     * It's very obvious what you're doing.
 * **Shape Power**: When you use your Technique to shape magical power into a desired effect, roll `+Sharp`.
   * `10+`: You get the desired effect.
-  * `7–9`: You get it and choose one complication below.
-  * `Miss`: GM may offer you a Dark Fate to treat it as a 10+.
+  * `7–9`: You get it and choose one.
+  * `Miss`: The GM may offer you a Dark Fate to treat it as a 10+.
   * *Complications*:
-    * Suffer a backlash, attract unwanted attention, or other complication.
+    * You suffer a backlash, attract unwanted attention, or other complication.
     * The spell doesn't work exactly as expected.
     * You are drained: either lose an additional Power or take -1 to Summon Power.
   * *Power Cost Guidelines*:
@@ -307,29 +306,29 @@
     * **2 Power**: Move, Communicate.
     * **3 Power**: Transform, Mend/Weaken, Control.
     * **4 Power**: Create/Destroy, Teleport.
-    * *Modifiers*: +1 per target; +1 per range. Unwilling duration: `Gravity + 1` rounds. Cannot heal or deal direct damage with Shape.
-* **Arcane Preparation**: At the start of each episode, roll `+Sharp`. On a 10+ hold 3 Sorcery; on a 7–9 hold 2. On a miss hold 1, and your magic will go awry this episode (GM tells you when). Spend Sorcery to:
+    * *Modifiers*: +1 per target; +1 per range. Unwilling duration: `Gravity+1` rounds. Cannot heal or deal direct damage with Shape.
+* **Arcane Preparation**: At the start of each episode, roll `+Sharp`. On a 10+, hold 3 Sorcery. On a 7–9 hold 2. On a miss hold 1, and your magic will go awry this episode; the GM will tell you when. You can spend Sorcery to:
   * Gain 2 Power.
   * Cast a spell without your focus.
-  * Roll Shape Power at -1 to use a domain you don't have (other than Magic or Time).
+  * Roll Shape Power at -1 to use a domain you don't have, other than Magic or Time.
 * **Connections**: Mark XP if you join a story and your own magic puts you in danger.
 
 #### Season 1 Advances
 * **Potent Sorcery**: On a hit for Arcane Preparation, hold `+Gravity` Sorcery.
-* **Magic Bolt**: When you Mix it Up using magic, roll `+Gravity` instead of `+Tough`. Must use Technique. Attack is at any range and is `+piercing`. Add 1 untyped damage if you have Elements domain. Swap 1 damage to Tough if you have the domain covering the target.
-* **New Domain**: (Can be learned up to 9 times). Learn a new domain.
+* **Magic Bolt**: When you Mix it Up using magic, roll `+Gravity` instead of `+Tough`. You must use your Technique for this move. The attack is at any range and is `+piercing`. Add 1 untyped damage if you have the Elements domain. Swap 1 damage to Tough if you have the domain that includes the target of the attack.
+* **New Domain**: This move can be learnt up to 9 times. When you take it, learn a new domain.
 * **Hehe, blush, silly me!**: When you must Act Under Pressure due to your magic, take +1.
-* **Sympathetic Token**: If you have a token from someone (lock of hair, photo, personal item), take +1 on Shape Power rolls targeting them.
-* **Power Focus**: Choose a second Technique. If you use two together, spells cost 1 less power, or Magic Bolt deals +1 untyped damage.
-* **Mana Crystals**: Store up to `+Gravity` Power for later use.
+* **Sympathetic Token**: If you have a token from someone, you take +1 on Shape Power rolls to cast spells on them. Examples: something of personal significance, lock of hair, treasured photo, etc.
+* **Power Focus**: Choose a second Technique. If you use two, then spells cost one less power, or Magic Bolt does +1 untyped damage.
+* **Mana Crystals**: You can store `+Gravity` Power for use later.
 * **Add an untyped Stress box**
 * **Advance a stat from -1 or 0**
 * **Advance a stat from -1, 0, or +1**
 * **Multiclass**: Select another playbook which is not currently in the team, and add one of its playbook hold options or starting moves.
 
 #### Season 2 Advances
-* **Coven**: When another team member with at least +1 Gravity helps to Summon Power, they can roll `+Cohesion` for their action. On a 10+, contribute 2 Power; on a 7–9, contribute 1 Power and attract unwanted supernatural attention.
-* **Perform Ritual**: When spending half a day working magic to fix/improve/learn/create, describe the goal and roll `+Gravity`. The GM answers "Yes, you can do that, but..." with 1–2 conditions on 10+, or 2–4 on 7–9:
+* **Coven**: When another team member with at least +1 Gravity helps to Summon Power, they can roll `+Cohesion` for their action. On a 10+, they contribute 2 Power. On a 7–9, they contribute 1 and attract unwanted supernatural attention.
+* **Perform Ritual**: When you spend at least half a day to work with magic in order to fix or improve something, learn about how it works or where it came from, or create something new, tell the GM what you're trying to achieve and roll `+Gravity`. The GM will tell you "Yes, you can do that, but..." and then 1 to 2 on a 10+, or 2–4 on a 7–9, of the following requirements:
   * It's going to take days/weeks/months.
   * First you must ____.
   * You'll need help from ____.
@@ -338,7 +337,7 @@
   * You and your allies will risk danger from ____.
   * You'll have to use up ____ to do it.
 * **Eldritch Blast**: On a hit for Magic Bolt, it does +1 untyped damage, affects an additional target, or swap 1 damage to any type of your choice.
-* **Attuned Senses**: When you Assess: if you have Magic domain, ask "What here is magical?"; if Time domain, ask "What happened here in the past?"
+* **Attuned Senses**: When you Assess, If you have the Magic domain, you can also ask: What here is magical? If you have the Time domain, you can also ask: What happened here in the past?
 * **Expert Channeling**: When you get a hit on Summon Power, increase the power gained by 1.
 * **Add an untyped stress box**
 * **Deal +1 untyped damage**
@@ -347,7 +346,7 @@
 * **Gain a starting or Season 1 move from your second class**
 
 #### Season 3 Advances
-* **Archmage**: You don't need your Technique to Summon or Shape Power or for Magic Bolt. If used anyway for Summon Power, gain +1 Power, or swap all damage for Magic Bolt to Tough.
+* **Archmage**: You don't need your Technique to Summon or Shape Power or for Magic Bolt. If you use it anyway for Summon Power, increase the power gained by 1, or swap all damage for Magic Bolt to Tough.
 * **Add an Any wound box with no penalty**
 * **Swap 1 damage to Tough for Mix it Up**
 * **Gain +piercing to damage**
@@ -363,56 +362,56 @@
 * **Wound Track Layout**: Any, Cool (-1), Sharp (-1), Style (-1)
 
 #### Starting Moves
-* **Prescience**: At the start of each episode, roll `+Gravity`. On a 10+ hold 3 Mind; on a 7–9 hold 2 Mind. On a miss hold 1, but your future sight is wrong or your enemy has predicted your every move. Spend Mind to:
-  * You foresaw the need for equipment (`+[gear]`) or information (`+[intel]`).
-  * You foresaw someone else’s need, give +1.
-  * Ask the GM a question about the current situation that you could have foreseen, including future events.
+* **Prescience**: At the start of each episode, roll `+Gravity`. On a 10+ hold 3 Mind, 7–9 hold 2 Mind. On a miss, hold 1 but your future sight is wrong or your enemy has predicted your every move. During the session, spend a Mind to:
+  * You foresaw the need for equipment (`+[gear]`) or information (`+[intel]`)
+  * You foresaw someone else’s need, give another player +1 after their roll
+  * Ask the GM a question about the current situation that you could have foreseen the answer to, including something which has not yet happened.
 * **I See Dead People**: You can see, but not hear, spirits, including The Ghost. You cannot affect them directly.
 * **Curse of Cassandra**: Whenever you roll `+Gravity`, on a miss you also receive an unwanted vision of a dark future that you cannot prevent.
-* **Connections**: Mark XP if you join a story because you were trying to prevent a dark future you foresaw.
+* **Connections**: Mark XP if you join a story because you were trying to prevent a dark future you foresaw
 
 #### Season 1 Advances
 * **Mental Power**: On a hit for Prescience, hold `+Sharp` Mind.
-* **Telepathy**: Communicate mind-to-mind with one person at a time (hear back if willing). Cannot read unsolicited thoughts. Roll `+Sharp` instead of `+Style` when silently Fast Talking via Telepathy.
-* **Speak with Spirits**: Choose a spirit type. Roll `+Style` when speaking to them. On a hit, they answer a question. On a 10+, take `+1 forward` when immediately acting on it. On a miss, spirits are angered and move cannot be used again this episode.
-* **Spirit Walk**: When projecting your insubstantial spirit away from your body, roll `+Gravity`. Immune to physical attacks; can interact with The Ghost. On 10+ pick 3; on 7–9 pick 2:
-  * Spirit is undetectable without magic.
-  * Senses are not clouded.
-  * Moves quickly.
-  * Can be gone for a long time.
-  * You are aware of your physical body’s surroundings.
-* **Psychometry**: Handle or examine an object and roll `+Sharp`. On 10+ ask 3; on 7–9 ask 1:
+* **Telepathy**: You can communicate with one person at a time by sending your thoughts to their mind. You can hear their response if they willingly project thoughts back to you. You cannot read any other thoughts. When you silently Fast Talk via Telepathy, you can roll `+Sharp` instead of `+Style`.
+* **Speak with Spirits**: When you take this move, tell the GM what type of spirits you speak with. When you speak with your chosen spirits, roll `+Style`. On a hit, they will answer a question. On a 10+, take `+1 forward` when directly and immediately acting on the answer. On a miss, the spirits are angered and you cannot use this move again this episode.
+* **Spirit Walk**: When you lie down and send your spirit away from your body, roll `+Gravity`. Your projected form is insubstantial and cannot be affected by physical attacks. You can affect and be affected by The Ghost. On a 10+, pick 3, on a 7–9 pick 2:
+  * Your spirit is undetectable without magic
+  * Your spirit’s senses are not clouded
+  * Your spirit moves quickly
+  * Your spirit can be gone for a long time
+  * You are aware of your body’s surroundings
+* **Psychometry**: When you handle or examine something interesting, roll `+Sharp`. On a hit, you can ask the GM questions. On a 10+, ask 3. On a 7–9, ask 1:
   * Who has handled this recently before me?
   * Who made this?
   * Where does this belong?
   * What strong emotions have been felt recently nearby this?
   * What has been done recently with/to this?
   * What’s wrong with this, how can it be fixed?
-* **Mind Blast**: When unleashing a mental blast at close range, spend 1 Mind, roll `+Sharp` instead of `+Tough` (attack has `+piercing`). Add options: "Swap 1 damage to Sharp", "It’s not obvious you’re the attacker".
+* **Mind Blast**: When you Mix It Up by unleashing a blast of mental energy at close range against a target, spend 1 Mind and roll `+Sharp` instead of `+Tough` and it’s `+piercing`. Add options: “Swap 1 damage to Sharp”, “It’s not obvious you’re the attacker”
 * **Add an untyped Stress box**
 * **Advance a stat from -1 or 0**
 * **Advance a stat from -1, 0, or +1**
 * **Multiclass**: Select another playbook which is not currently in the team, and add one of its playbook hold options or starting moves.
 
 #### Season 2 Advances
-* **Deep Scan**: When you Research or Assess using psychic senses, add questions:
+* **Deep Scan**: When you Research or Assess using your psychic senses, add the following questions:
   * What supernatural defenses are present?
   * What truth is being protected or hidden?
   * What is the most powerful supernatural creature or object here?
-* **Summons**: Whisper the name of someone you've met in person into the ether, roll `+Gravity`. On a hit, they come. On 10+ pick 2; on 7–9 pick 1:
-  * Target comes quickly and directly.
-  * Target tells no one and brings no one.
-  * Target doesn't know who summoned them.
-  * Target comes to you, not your initial location.
-  * Take `+1 forward` against the target.
-* **Skim the Surface**: Touch someone to read surface thoughts, roll `+Sharp`. On 10+ ask 3; on 7–9 ask 1:
+* **Summons**: When you whisper someone’s name who you have met in person into the ether, roll `+Gravity`. On a hit, they come to you. On a 10+, pick two and on a 7–9 pick one:
+  * The target comes quickly and directly
+  * The target does not inform anyone where they are going or bring anyone with them
+  * The target does not know who initiated the summons
+  * The target comes to you, not your current location
+  * You take `+1 forward` against the target
+* **Skim the Surface**: When you touch someone to read their surface thoughts, roll `+Sharp`. On a 10+, ask 3. On a 7–9, ask 1:
   * What are you thinking about right now?
   * Who are you protecting?
   * Why are you keeping secrets?
   * What is your character’s hidden pain?
-* **Telepathic Link**: Link minds together, roll `+Cohesion`. On 7–9 link yourself + `1 + Sharp` people; on 10+ link yourself + `3 + Sharp` people. Linked allies communicate telepathically, use highest Sharp for Research, and ask an additional question for Assess.
+* **Telepathic Link**: When you link people together telepathically, roll `+Cohesion`. On a 7–9, you can link yourself with `1+Sharp` other people, on a 10+ `3+Sharp`. All linked can communicate telepathically, use the highest Sharp for Research rolls, and ask an additional question for Assess. Other situational effects are possible at the GM's discretion.
 * **Psychic Surge**: Deal +1 untyped damage with Mind Blast.
-* **Nose Bleeds**: When at 0 Mind, take 1 Sharp damage to act as if you had spent 1 Mind.
+* **Nose Bleeds**: When you have 0 Mind, take 1 Sharp damage to act as if you had spent 1 Mind.
 * **Add an untyped stress box**
 * **Deal +1 untyped damage**
 * **Advance a stat from -1, 0, or +1**
@@ -420,7 +419,7 @@
 * **Gain a starting or Season 1 move from your second class**
 
 #### Season 3 Advances
-* **Psychic Thief**: Touch a target to steal an intangible (voice, memory, ability, rank, sight, courage, etc.) and roll `+Gravity`. On 10+, you have it, they don't. On 7–9, take -1 Sharp while holding it. Returns at sunrise.
+* **Psychic Thief**: When you touch a target and steal an intangible (voice, memory, ability, rank, sight, courage, etc), roll `+Gravity`. On 10+ you have it, they don't. On a 7–9, you have -1 Sharp while you have it. It returns at sunrise.
 * **Add an Any wound box with no penalty**
 * **Swap 1 damage to Tough for Mix it Up**
 * **Gain +piercing to damage**
@@ -436,43 +435,55 @@
 * **Wound Track Layout**: Any, Tough (-1), Cool (-1), Sharp (-1)
 
 #### Starting Moves
-* **Divine Command**: At start of episode, roll `+Gravity`. On 10+ hold 3 Grace; on 7–9 hold 2. On a miss hold 1, and the GM reveals a command from on high you must obey that opposes your current objective. Spend Grace to:
-  * Heal a target for 4 Stress or 1 Wound.
-  * Summon a flaming sword (+1 Tough damage) for the scene.
-  * Pray for guidance and receive a vision.
-  * Create food, water, or other minor "miracle".
-* **The Divine Truth**: You cannot lie and cannot be lied to without your knowing. If caught in a lie, gain a Dark Fate and lose lie-detection until resolved. Hold +1 Grace when you speak an uncomfortable or inconvenient truth.
-* **Friends in High, or Low, Places**: Declared Contacts can also be an angel or a demon.
-* **Connections**: Mark XP if you join a story to offer relevant ethical guidance.
+* **Divine Command**: At the start of each episode, roll `+Gravity`. On a 10+ hold 3 Grace. On a 7–9 hold 2. On a miss hold 1, and the GM will tell you of a command from on high that you must follow this episode that runs counter to your current objective. You can spend Grace to:
+  * Heal a target for 4 Stress or 1 Wound
+  * Summon a flaming sword that deals +1 Tough damage for the scene
+  * Pray for guidance and receive a vision
+  * Create food or water, or other minor "miracle"
+* **The Divine Truth**: You cannot lie and cannot be lied to without your knowing. If you are caught in a lie, then you gain a Dark Fate and cannot detect lies until the Fate is resolved. When you speak an uncomfortable or inconvenient truth, hold +1 Grace.
+* **Friends in High, or Low, Places**: When you Declare a Contact, it can also be an angel or a demon, your choice.
+* **Connections**: Mark XP if you join a story to offer relevant ethical guidance
 
 #### Season 1 Advances
 * **Divine Grace**: On a hit for Divine Command, hold `+Gravity` Grace.
-* **Healing Light**: Grace healing restores all stress or 2 Wounds, plus cures disease and poison.
-* **Holy Slayer**: Deal +1 Tough damage against demons and undead on any attack.
-* **Exorcism**: Force a spirit out of a host/object, roll `+Gravity`. On a hit they are ejected. On 7–9, choose one:
-  * Host is damaged in the process.
-  * You must spend a Grace.
-* **Weight of the Soul**: Gaze into eyes to seek true nature, roll `+Sharp`. On 10+ ask 2; on 7–9 ask 1:
+* **Healing Light**: When you heal using Grace, you heal all their stress or 2 Wounds, plus cure disease and poison
+* **Holy Slayer**: You deal +1 Tough damage against demons and the undead on any attack.
+* **Exorcism**: When you force a ghost or spirit to leave an object or person they are possessing, roll `+Gravity`. On a hit they are forced out. On a 7–9, choose 1:
+  * The host is damaged in the process
+  * You must spend a Grace
+* **Weight of the Soul**: When you gaze into someone’s eyes and seek their true nature, roll `+Sharp`. On a 10+, ask 2 questions from the list below. On a 7–9, ask 1.
   * What is the greatest sin you have committed?
   * What is the purest thing you have ever done?
   * Who do you truly serve?
   * What would it take to redeem you?
-* **Defend**: Stand in defense of person/object, roll `+Cool`. On 10+ hold `2 + Cool` Defense and +1 Grace; on 7–9 hold 2 Defense. Spend Defense before next turn to redirect an attack to yourself or gain +2 armor.
+* **Defend**: When you stand in defense of someone or thing, roll `+Cool`. On a 10+ hold `2+Cool` Defense and hold +1 Grace. On a 7–9, hold 2 Defense. Until your next turn, you can spend Defense to redirect an attack from who/what you are defending to yourself, or to gain +2 armor against an attack.
 * **Add an untyped Stress box**
 * **Advance a stat from -1 or 0**
 * **Advance a stat from -1, 0, or +1**
 * **Multiclass**: Select another playbook which is not currently in the team, and add one of its playbook hold options or starting moves.
 
 #### Season 2 Advances
-* **Angel Wings**: Instantly travel to a familiar place or person. If carrying someone, roll `+Gravity`. On 10+, both arrive safely. On 7–9 choose: one arrives (other is placed elsewhere by GM), or both arrive into a worse/compromising position.
-* **Holy Ritual**: Spend half a day on holy powers/relics, roll `+Gravity`. GM gives 1–2 requirements on 10+, or 2–4 on 7–9 (from ritual list: time, components, allies, Credits, dangers).
-* **Soul's Ledger**: Spend 1 Grace when Researching a person to access celestial records.
-* **Healing Aura**: Emit 15ft aura, roll `+Cool`. On 10+ lasts for scene; on 7–9 lasts `2 + Gravity` rounds. Mortals heal 2 Stress on their turn; spirits/undead/demons take 2 untyped damage on your turn.
-* **Bless**: Convey blessing, roll `+Gravity`. On 10+ pick 2 (lasts scene); on 7–9 pick 1 (lasts `2 + Gravity` rounds):
-  * Target rolls Mix it Up with Advantage vs spirits/undead/demons.
-  * Weapon flames: swap 1 damage to Tough against those foes.
-  * Target rolls Act Under Pressure at +1.
-* **Sanctify**: Cleanse a location, roll `+Gravity`. On 10+, reduce Doom pool by `1 + Gravity`; GM cannot add supernatural threats or advance supernatural countdown clocks. On 7–9 choose: attracts unwanted mundane attention; take -1 Gravity for scene; darkness gathers outside.
+* **Angel Wings**: You can travel instantly to a place you have been before, or to a person that you know well. When you are also carrying someone in your arms, roll `+Gravity`. On a 10+, you both make it there fine. On a 7–9 choose 1:
+  * One of you arrives, your choice who, but the GM will say where the other appears
+  * You both arrive, but into a worse situation or compromising position
+* **Holy Ritual**: When you spend at least half a day working with your holy powers and/or a relic or religious artifact to fix or improve something, learn about how it works or where it came from, or create something new, tell the GM what you're trying to achieve and roll `+Gravity`. The GM will tell you "Yes, you can do that, but..." and then 1 to 2 on a 10+, or 2–4 on a 7–9, of the following requirements:
+  * It's actually going to take days/weeks/months
+  * First you must ____
+  * You'll need help from ____
+  * It will require ___ Credits
+  * The result is a lesser version, unreliable and limited
+  * You and your allies will risk danger from ____
+  * You'll have to use up ____ to do it
+* **Soul's Ledger**: When you Research a person, you can spend a Grace to access the celestial archive and consult their soul's ledger as the source of knowledge.
+* **Healing Aura**: When you start to emit a 15 foot radius healing aura around you, roll `+Cool`. On a 10+, the aura lasts until the end of the scene or you cancel it. On a 7–9, it lasts for `2+Gravity` rounds. All mortals within the aura heals 2 Stress on their action, and any spirits, undead and demons within take 2 untyped damage at the start of your turn.
+* **Bless**: When you convey a blessing, roll `+Gravity`. On a 10+, pick two and the effects last for the scene. On a 7–9 pick one and it lasts for `2+Gravity` rounds.
+  * The target rolls with Advantage to Mix it Up against spirits, undead and demons
+  * The target's weapon flames with divine power: swap 1 damage to Tough against those foes
+  * The target rolls to Act Under Pressure at +1
+* **Sanctify**: When you take a moment to perform a small ritual cleansing of a location, roll `+Gravity`. On a 10+, reduce the Doom pool by `1+Gravity` and the GM cannot introduce new supernatural threats or increase supernatural countdown clocks. On a 7–9, pick one:
+  * It attracts unwanted mundane attention that needs to be dealt with
+  * It leaves you spiritually drained, take -1 Gravity for the rest of the scene
+  * Darkness gathers outside, knowing what you've done
 * **Add an untyped stress box**
 * **Deal +1 untyped damage**
 * **Advance a stat from -1, 0, or +1**
@@ -480,7 +491,11 @@
 * **Gain a starting or Season 1 move from your second class**
 
 #### Season 3 Advances
-* **Miracle**: Spend a Grace for a great miracle, roll `+Gravity`. On a miss, gain a Dark Fate and lose Miracle until resolved. Effects: raise recently dead, fully heal living, turn rolled die into a 10, or GM discretion.
+* **Miracle**: When you spend a Grace to perform a powerful miracle, roll `+Gravity`. On a miss, you gain a Dark Fate and cannot use Miracle again until it has been resolved. Possible effects are:
+  * Raise a recently deceased target from the dead
+  * Fully heal a living target
+  * Allow the target to instead treat a roll as 10 on a move after the dice are rolled
+  * Similar effects at the discretion of the GM
 * **Add an Any wound box with no penalty**
 * **Swap 1 damage to Tough for Mix it Up**
 * **Gain +piercing to damage**
@@ -496,44 +511,44 @@
 * **Wound Track Layout**: Any, Cool (-1), Sharp (-1), Style (-1)
 
 #### Starting Moves
-* **See the Angles**: At start of episode, roll `+Sharp`. On 10+ hold 3 Planning; on 7–9 hold 2. On miss hold 1, and the GM introduces an unexpected complication at the worst moment. Spend Planning to:
-  * Declare a Contact.
-  * Flashback: Give someone a `[gear]` or a hold for Here's the Plan.
-  * Flashback: Swap 1 Tough damage received to untyped.
-* **Here's the Plan**: Make a complex plan assigning tasks, roll `+Sharp`. On 10+ everyone holds 3; on 7–9 everyone holds 2. Spend hold while actively following plan to roll with Advantage. If plan succeeds without anyone straying, The Group marks XP.
-* **Inspire**: Give an inspiring speech (live or via comms), roll `+Style`. On 7–9, up to Style targets get `+1 forward` or heal 2 Stress. On 10+, targets roll with Advantage or heal 3 Stress.
-* **Connections**: Mark XP if you join a story to tell others what to do.
+* **See the Angles**: At the start of each episode, roll `+Sharp`. On a 10+ hold 3 Planning. On a 7–9 hold 2. On a miss hold 1, and the GM will introduce a new and unexpected complication at the worst possible moment. You can spend planning to:
+  * Declare a Contact
+  * Describe a flashback: Give someone a `[gear]` or a hold for Here's the Plan
+  * Describe a flashback: Swap 1 Tough damage received to untyped
+* **Here's the Plan**: When you make a complex plan and assign tasks to others, roll `+Sharp`. On a 10+, everyone holds 3. On a 7–9, everyone holds 2. Players can spend a hold, while actively following the plan, to roll with Advantage. If the plan succeeds and no one strays from it, The Group marks XP.
+* **Inspire**: When you give a speech to inspire others to greatness, roll `+Style`. This can be from the sidelines via telepathy or telecommunications, but the targets must be able to hear you. On a 7–9, a number of targets up to your Style get `+1 forward` on their next roll or heal 2 Stress. On a 10+, instead they roll with Advantage or heal 3 Stress.
+* **Connections**: Mark XP if you join a story to tell others what to do
 
 #### Season 1 Advances
 * **The Perfect Plan**: On a hit for See the Angles, hold `+Sharp` Planning.
-* **Expert Motivator**: When Inspiring others, once per scene they can hold +1 playbook hold instead.
-* **Let's Check the Library**: Consult library for supernatural Research: roll at +1 and ask an extra question. If at HQ Occult Library, roll with Advantage instead.
-* **Scathing Commentary**: Mock a foe, roll `+Style`. On 7–9 pick 1; on 10+ pick 2:
-  * Deal 1 Style damage.
-  * Target makes a significant mistake.
-  * Target doesn't notice you doing it.
-  * You impress others.
-* **Ultimate Feint**: Allow yourself to be captured/endangered to draw focus, roll `+Cool`. On 10+, until scene end, everyone rolls with Advantage while not directly confronting the threat. On 7–9, lasts until someone uses Advantage to roll 10+.
-* **Now, Focus**: Appeal to duty to redirect teammates, roll `+Style`. On hit, if they follow, you and The Group mark XP, and they take `+1 forward`. On 10+, they also mark XP.
-* **Protector**: At episode end, transfer any amount of your XP to The Group. If you give at least 1, transfer unspent Planning to XP 1:1.
-* **I've Seen This Before**: When facing a new supernatural creature, ask two:
-  * How did I help defeat this previously? (Can trigger Connections)
+* **Expert Motivator**: When you Inspire others, once per scene they can instead hold +1 playbook hold.
+* **Let's Check the Library**: If you consult a library of ancient lore when doing Research on the supernatural, you roll at +1 and can ask an additional question on a hit. If you Research at HQ's Occult Library, instead roll with Advantage
+* **Scathing Commentary**: When you take a moment to mock a foe, roll `+Style`. On a 7–9 pick 1, on a 10+ pick 2:
+  * Deal 1 Style damage
+  * The target makes a significant mistake
+  * The target doesn't notice you doing it
+  * You impress others
+* **Ultimate Feint**: When you allow yourself to be captured, knocked out or put in direct peril to draw focus away from the team, roll `+Cool`. On a 10+, until the end of the scene, everyone rolls with Advantage while not confronting the threat directly. On a 7–9, it lasts until someone uses Advantage to roll a 10+
+* **Now, Focus**: When you appeal to the sense of duty of one or more of your team in order to get them to change their behavior, roll `+Style`. On a hit, if they follow your lead, then you and The Group mark XP and they get `+1 forward`. On a 10+, they also mark XP.
+* **Protector**: At the end of the episode you can transfer any amount of your XP to The Group. If you transfer at least one, you can transfer any remaining Planning as XP on a one-to-one ratio.
+* **I've Seen This Before**: When you encounter a new type of supernatural creature, ask two of the following questions:
+  * How did I help to defeat this previously? (can trigger Connections)
   * Where would this have come from?
   * Who could be controlling it, or is it acting alone?
-  * What should we be on the lookout for?
+  * What should we be on the look out for?
 * **Add an untyped Stress box**
 * **Advance a stat from -1 or 0**
 * **Advance a stat from -1, 0, or +1**
 * **Multiclass**: Select another playbook which is not currently in the team, and add one of its playbook hold options or starting moves.
 
 #### Season 2 Advances
-* **Sword Cane**: When dropping scholarly facade to Mix it Up, roll `+Cool` or deal +1 Sharp damage.
-* **Jack of All Trades**: Spend Planning to produce the effect of any non-supernatural character's playbook hold.
-* **I'll Talk You Through It**: Talk teammate through complex task: they roll `+Cohesion`. On 10+, The Group marks XP.
-* **That's Not According to the Plan**: Improvise when plans go sideways, roll `+Style`. On 10+, treat as 7–9 on Here's the Plan for the new plan. On 7–9, everyone gains +1 playbook hold, but the plan is still a bust.
-* **Forbidden Lore**: Delve into dark lore: advance personal countdown clock to treat Research as a 12 and hold +2 Planning.
-* **Watcher**: When GM advances another's countdown clock, roll `+Gravity`. On 10+, you choose a different clock to advance. On 7–9, GM chooses a different clock. On miss, GM advances two clocks.
-* **Tweed Suit**: Swap 1 received Tough damage to Sharp or Style.
+* **Sword Cane**: When you drop the scholarly façade and Mix it Up, you can either roll `+Cool` or deal +1 Sharp damage.
+* **Jack of All Trades**: You can spend a Planning for the effect of any non-supernatural character's playbook hold.
+* **I'll Talk You Through It**: When you talk another character through a complex task, they can instead roll with `+Cohesion`. On a 10+, The Group marks XP.
+* **That's Not According to the Plan**: When the investigation goes sideways and you need to improvise to get things back on track, say what everyone should do and roll `+Style`. On a 10+, treat this as a 7–9 on Here's the Plan for the new plan. On a 7–9, everyone gains 1 to their playbook hold, but the Plan is still a bust.
+* **Forbidden Lore**: When you delve into the supernatural or use dark methods to Research a problem, you can advance your own countdown clock to treat as if you had rolled 12 and hold +2 Planning.
+* **Watcher**: When the GM advances another character's countdown clock, roll `+Gravity`. On a 10+, you pick a different countdown clock to put up. On a 7–9 the GM picks a different clock to put up. On a miss, the GM puts up two countdown clocks.
+* **Tweed Suit**: Swap 1 received Tough damage to either Sharp or Style, your choice.
 * **Add an untyped stress box**
 * **Deal +1 untyped damage**
 * **Advance a stat from -1, 0, or +1**
@@ -541,7 +556,7 @@
 * **Gain a starting or Season 1 move from your second class**
 
 #### Season 3 Advances
-* **I Planned For That**: When an ally misses while following the Plan, narrate a flashback or reveal a new layer and spend 1 Planning to make it a 7–9 result.
+* **I Planned For That**: When a teammate rolls a miss while following the Plan, narrate a flashback or reveal a new layer to the plan and spend a Planning to turn it into a 7–9 result.
 * **Add an Any wound box with no penalty**
 * **Swap 1 damage to Tough for Mix it Up**
 * **Gain +piercing to damage**
@@ -557,10 +572,10 @@
 * **Wound Track Layout**: Any, Tough (-1), Cool (-1), Sharp (-1)
 
 #### Starting Moves
-* **Prepared**: At start of episode, roll `+Sharp`. On 10+ hold 3 Data; on 7–9 hold 2. On miss hold 1, and something you are certain of is wrong this episode. Spend Data to:
-  * Take an automatic 10 on Research regarding your specialization.
-  * Reduce Innovation requirements by 1.
-  * Treat as `+[intel]` or `+[gear]`.
+* **Prepared**: At the start of each episode, roll `+Sharp`. On a 10+ hold 3 Data. On a 7–9 hold 2. On a miss hold 1, and something you are certain of will turn out to be wrong this episode; the GM will tell you what. You can spend Data to:
+  * Take 10 on Research about one of your specializations
+  * Reduce the number of requirements for Innovation by 1
+  * Use as if they were `+[intel]` or `+[gear]`
 * **Field of Study**: Pick a specialization:
   * Biology, Drugs and Medicine
   * Physical Sciences
@@ -568,32 +583,42 @@
   * Mathematics, Computers and Software
   * History, Law, Arts and Humanities
   * The Supernatural
-  * *Benefit*: Take +1 to Research your specialization (roll with Advantage if at an HQ Lab).
+  * *Benefit*: When you Research your specialization, you take +1. If at HQ with a Lab, you roll with Advantage.
 * **Connections**: Mark XP if you join a story and deny the existence of the supernatural or explain something from your Field of Study.
 
 #### Season 1 Advances
 * **Data Processing**: On a hit for Prepared, hold `+Sharp` Data.
 * **Multi-talented**: Gain another specialization.
-* **Technobabble**: Stall an NPC with jargon, roll `+Sharp`. On 10+, baffled or impressed; on 7–9, confused but suspicious.
-* **Innovation**: Spend half a day working on specialization to invent/improve, roll `+Sharp`. GM gives 1–2 requirements on 10+, or 2–4 on 7–9 (time, ingredients, help, Credits, limited results, danger).
-* **Quick Hack**: Hack systems on the fly, roll `+Cool`. On 10+, in and changed cleanly. On 7–9 pick: leave traces, change is incomplete, or requires constant attention.
-* **Now Pay Attention**: Outfit an ally at HQ/facility, roll `+Cohesion`. On 10+, they take `+[gear]` and `+1 forward`. On 7–9, take `+[gear]` or `+1 forward`. On miss, their gear suffers a critical malfunction when used.
-* **Void the Warranty**: Jury-rig tech away from a Lab, roll `+Cool`. On 10+, item gains positive tag, loses negative tag, gets +1 armor, or +2 damage for the episode. On 7–9, it also gets `+unreliable`.
+* **Technobabble**: When you confuse or stall an NPC by spouting scientific jargon at them, roll `+Sharp`. On a 10+, they are baffled or impressed. On a 7–9, they are confused, but suspicious.
+* **Innovation**: When you spend at least half a day working with something from your field of study to fix or improve it, learn about how it works or where it came from, or create something new, tell the GM what you're trying to achieve and roll `+Sharp`. The GM will tell you "Yes, you can do that, but..." and then 1–2 on a 10+, or 2–4 on a 7–9, of the following:
+  * It's actually going to take days/weeks/months
+  * First, you must ____
+  * You'll need help from ____
+  * It will require ___ Credits
+  * The result is unreliable and limited
+  * You and your allies will risk danger from ___
+  * You'll have to use up ____ to do it
+* **Quick Hack**: When you hack into a computer to change something on the fly, roll `+Cool`. On a 10+, you're in, it's changed, you're out. On a 7–9, pick one:
+  * You leave something that can be traced back to you
+  * Your change is incomplete, the GM will tell you how … after you're out of the system
+  * It needs constant attention to keep it in place
+* **Now Pay Attention**: When you have time, at your HQ or in a facility, to outfit another character, roll `+Cohesion`. On a 10+, they take `+[gear]` and `+1 forward`. On a 7–9, they take `+[gear]` or `+1 forward`. On a miss, when they try to use `[gear]` this episode, there will be a critical malfunction, either because you messed something up, or they didn't pay attention to how to use it.
+* **Void the Warranty**: When you quickly jury-rig something from one of your specializations away from a Lab, roll `+Cool`. On a 10+, the equipment gains a positive tag, loses a negative tag, gains +1 armor, or deals an additional +1 untyped damage, for the rest of the episode. On a 7–9, it also gains `+unreliable` and is likely to be the cause of complications. The GM may impose an additional cost for complex upgrades.
 * **Add an untyped Stress box**
 * **Advance a stat from -1 or 0**
 * **Advance a stat from -1, 0, or +1**
 * **Multiclass**: Select another playbook which is not currently in the team, and add one of its playbook hold options or starting moves.
 
 #### Season 2 Advances
-* **Analyze a Sample**: Analyze unknown substance/object, roll `+Sharp`. On 10+ pick 2; on 7–9 pick 1:
-  * *Identify Origin*: GM states where it originated.
-  * *Synthesize Counter*: Create anti-toxin or protective measure.
-  * *Exploit Weakness*: Create device/poison to ignore defense or add damage.
-  * Ask two questions from Assess or Research about it.
-* **Try To Return It Intact**: If gear provided via Pay Attention is destroyed during use by an ally, both players mark XP.
-* **There's a Rational Explanation**: Present plausible science for supernatural events, roll `+Sharp`. On a hit, allies can roll `+Sharp` instead of `+Cool` for Act Under Pressure against it. On 10+, also hold +1 Data.
+* **Analyze a Sample**: When you analyze an unknown substance or object, roll `+Sharp`. On a 10+, pick two, on a 7–9 pick one.
+  * *Identify the Origin*: The GM will tell you exactly where it came from
+  * *Synthesize a Counter*: You can make an anti-toxin or protective technology against its damage or effects
+  * *Exploit Weakness*: You can create a device, upgrade or poison that will enable the team to ignore its protections or deal additional damage to it
+  * You can ask two questions from Assess or Research about the sample
+* **Try To Return It Intact**: If the `[gear]` from Pay Attention is used to generate something valuable and should not be destroyed, but the player narrates how it is destroyed as part of using it, then both you and the other character mark XP.
+* **There's a Rational Explanation**: When you present a plausible and rational explanation for something clearly supernatural, roll `+Sharp`. On a hit, the team can roll `+Sharp` instead of `+Cool` for Act Under Pressure against the supernatural thing. On a 10+, you also hold +1 Data.
 * **Third Ph.D**: Gain another Specialization.
-* **Ante-Mortem Autopsy**: Roll `+Sharp` instead of `+Tough` to Mix It Up at close range using surgical or scientific tools (scalpels, drills, blowtorches).
+* **Ante-Mortem Autopsy**: You can Roll `+Sharp` instead of `+Tough` to Mix It Up at close range using science or the tools of your trade, such as a scalpel, drill or blow torch.
 * **Add an untyped stress box**
 * **Deal +1 untyped damage**
 * **Advance a stat from -1, 0, or +1**
@@ -601,7 +626,7 @@
 * **Gain a starting or Season 1 move from your second class**
 
 #### Season 3 Advances
-* **Grand Unified Theory**: After a successful Research or Assess roll, if you or an ally act directly on the info, spend 1 Data to make their roll an automatic 10.
+* **Grand Unified Theory**: After making a successful Research or Assess roll, if you or a teammate act directly on the information, you can spend a Data to make it an automatic 10.
 * **Add an Any wound box with no penalty**
 * **Swap 1 damage to Tough for Mix it Up**
 * **Gain +piercing to damage**
@@ -617,53 +642,56 @@
 * **Wound Track Layout**: Any, Tough (-1), Cool (-1), Sharp (-1)
 
 #### Starting Moves
-* **Badass**: At start of episode, roll `+Tough`. On 10+ hold 3 Grit; on 7–9 hold 2. On miss hold 1, but you will be outmatched/outgunned this episode. Spend Grit to:
-  * Disable or kill an unnamed NPC in combat.
-  * Choose an extra option on a hit for Mix It Up.
-  * Choose one less penalty option on Hit the Streets for weapons/explosives.
-  * Avoid danger or escape pursuit in a vehicle.
-* **Signature Firearm**: Choose base type and pick two mods:
-  * *Hi-powered*: +1 untyped damage.
-  * *Silenced*: -loud.
-  * *Shaped*: +piercing.
-  * *Recognizable*: +1 to Fast Talk if brandished.
-  * *Discreet*: Concealable, will not be noticed.
-  * *DNA-keyed*: Only you can fire it safely.
-* **Connections**: Mark XP if you join a story to pursue a particular vendetta.
+* **Badass**: At the start of each episode, roll `+Tough`. On a 10+, hold 3 Grit. On a 7–9, hold 2. On a miss, hold 1 anyway, but during the episode you will be outmatched or outgunned. The GM will tell you what happens. You may spend Grit to:
+  * Disable or kill an unnamed NPC in combat
+  * Choose another option on a hit for Mix It Up
+  * Choose one less option for Hit the Streets when you need weapons, explosives or military gear
+  * Avoid danger or escape pursuit in a vehicle
+* **Signature Firearm**: You start with a custom firearm. Pick a base type, and then pick two:
+  * *Hi-powered*: +1 untyped damage
+  * *Silenced*: -loud
+  * *Shaped*: +piercing
+  * *Recognizable*: +1 to Fast Talk if brandished
+  * *Discreet*: If concealable, will not be noticed
+  * *DNA-keyed*: Only you can use it without consequences
+* **Connections**: Mark XP if you join a story to pursue a particular vendetta
 
 #### Season 1 Advances
-* **Bigger Badass**: On a hit for Badass, hold `+Tough` Grit.
-* **Wronged**: Name a monster type and a specific nemesis who killed someone you cared about. Roll with Advantage against the named one, and +1 against that entire type.
-* **Big Bada Boom**: Take +1 to Mix It Up with explosives, +1 Tough damage, and +1 to Act Under Pressure to survive explosions.
-* **Tactical Awareness**: Roll `+Cool` instead of `+Sharp` to Assess in combat.
-* **Not On My Watch**: When you protect a teammate from a supernatural attack, The Group marks XP.
-* **Tactical Superiority**: Add questions to Assess:
+* **Bigger Badass**: On a hit for Badass, you can hold `+Tough` Grit
+* **Wronged**: Choose a type of monster, and name a specific one and who it killed such that you're hunting it. You roll with Advantage on all rolls against the named one, and +1 against that type.
+* **Big Bada Boom**: Take +1 to Mix It Up with explosives, +1 Tough damage, and +1 to Act Under Pressure to avoid taking damage from the resulting explosions.
+* **Tactical Awareness**: You can roll `+Cool` instead of `+Sharp` to Assess in a combat situation.
+* **Not On My Watch**: When you protect another member of the team from the attacks of a supernatural creature, The Group marks XP.
+* **Tactical Superiority**: Add the following questions to the Assess list:
   * Where is the best place to set up an ambush?
   * What is the fastest way out of here if things go sideways?
   * Who here looks like they’ve seen combat before?
-* **Wheels**: Custom vehicle. Choose type and 1 perk:
-  * *Agile*: +1 Act Under Pressure driving.
-  * *Sweet Ride*: +1 Hit the Streets in vehicle.
-  * *Doc Wagon*: +1 First Aid or heal +d6 in vehicle.
-  * *Ramming Speed*: Vehicle Mix It Up deals +2 untyped damage.
-  * *Junk in the Trunk*: Spend Grit as `[gear]` from trunk.
-* **Sawn-off**: Add another option to Signature Firearm.
+* **Wheels**: You have a custom vehicle. Pick a type, name and describe it. Then pick one:
+  * *Agile*: When you Act Under Pressure to control your vehicle, take +1.
+  * *Sweet Ride*: When you Hit the Streets in your vehicle, take +1.
+  * *Doc Wagon*: When you do First Aid in your vehicle, take +1 or heal +d6
+  * *Ramming Speed*: When you Mix It Up using your vehicle as the weapon, deal +2 untyped damage.
+  * *Junk in the Trunk*: You can spend Grit as `[gear]` by rummaging through your vehicle.
+* **Sawn-off**: Add another option for your Signature Firearm.
 * **Add an untyped Stress box**
 * **Advance a stat from -1 or 0**
 * **Advance a stat from -1, 0, or +1**
 * **Multiclass**: Select another playbook which is not currently in the team, and add one of its playbook hold options or starting moves.
 
 #### Season 2 Advances
-* **Dragonbreath Rounds**: Fire incendiary ammo, roll `+Cool`. On hit, add +1 Tough fire damage. On 7–9 pick: damages gun (needs repairs), -1 ongoing accuracy until repaired, or backfires for 1 untyped damage.
-* **Schlik-schlack**: Add another firearm mod, including: "Magic: Swap 1 damage to Tough".
-* **Get-Away Driver**: Add another vehicle option. Also add "Have your vehicle appear in the scene where it shouldn't be" to Badass options.
-* **What Doesn't Kill Me**: First time taking damage from a supernatural foe while outnumbered or protecting innocents in a scene, mark XP.
-* **Bring It On**: Draw all supernatural aggro, roll `+Gravity`. On 10+ pick 2; on 7–9 pick 1:
-  * Reduce all damage taken by 1.
-  * Hold +1 Grit when you kill a supernatural foe.
-  * Gain +1 Cool or +1 Style.
-* **Vengeance**: Hold +1 Grit when killing a monster of your Wronged type.
-* **The Boogeyman**: Intimidate via reputation/force, roll `+Tough`. On 10+, terrified and obedient (may resent later); on 7–9, obey only if you leave immediately.
+* **Dragonbreath Rounds**: When you use special rounds in your Signature Firearm, roll `+Cool`. On a hit, add +1 Tough fire damage. On a 7–9, also pick one:
+  * It damages the weapon, which will need to be repaired after the combat before you can use it again
+  * It reduces the accuracy, you roll to Mix It Up at -1 until it can be repaired
+  * It backfires, causing you 1 untyped damage as well
+* **Schlik-schlack**: Add another option for your Signature Firearm. You can also choose the option "Magic: Swap 1 damage to Tough"
+* **Get-Away Driver**: Add another option to your vehicle. Add "Have your vehicle appear in the scene where it shouldn't be" to the options for Badass.
+* **What Doesn't Kill Me**: The first time in a scene when you take damage from a supernatural while significantly outnumbered or protecting the innocent, mark XP.
+* **Bring It On**: When you enter a room and intentionally draw the attention of supernatural foes, roll `+Gravity`. On a 10+ pick two, on a 7–9 pick one. The effects last until you leave the area or all of the creatures are dead.
+  * Reduce all damage taken by 1
+  * Hold +1 Grit whenever you kill a supernatural creature
+  * Gain +1 Cool or +1 Style
+* **Vengeance**: When you kill a monster of the type that Wronged you, hold +1 Grit
+* **The Boogeyman**: When you use your reputation or a show of force to get an NPC to do what you want, roll `+Tough`. On a 10+, they are terrified; they’ll do what you ask, but they might resent you for it later. On a 7–9, they’ll do it, but only if you make it clear that you're leaving right now.
 * **Add an untyped stress box**
 * **Deal +1 untyped damage**
 * **Advance a stat from -1, 0, or +1**
@@ -671,7 +699,10 @@
 * **Gain a starting or Season 1 move from your second class**
 
 #### Season 3 Advances
-* **Biggest Badass**: On a hit for Badass, also hold `+Cool` Grit. Add options: allow ally to use your Cool stat; swap 1 damage to Tough; heal 1 Wound.
+* **Biggest Badass**: On a hit for Badass, also hold `+Cool` Grit. Add the following options:
+  * A teammate can use your Cool stat for a roll
+  * Swap 1 damage to Tough
+  * Heal 1 Wound box
 * **Add an Any wound box with no penalty**
 * **Swap 1 damage to Tough for Mix it Up**
 * **Gain +piercing to damage**
@@ -687,60 +718,66 @@
 * **Wound Track Layout**: Any, Tough (-1), Sharp (-1), Style (-1)
 
 #### Starting Moves
-* **Background Check**: At start of episode, roll `+Sharp`. On 10+ hold 3 Clues; on 7–9 hold 2. On miss hold 1, but backers demand an immediate side-task. Spend Clues to:
-  * Ask a Research, Assess, or Connecting the Dots question without rolling.
-  * Treat as `[intel]`.
-  * Declare a new Contact.
-* **Spheres of Influence**: Pick a Sphere: The Law, The Street, The Media, The Government, The Academy, or The Military. Take +1 to Fast Talk and Hit the Streets with people in your Sphere.
-* **Influential Backers**: Name your organization and 2 Contacts inside it. Defying them causes the GM to start a countdown clock toward a Dark Fate.
-* **Connections**: Mark XP if you join a story and your Backers are to blame.
+* **Background Check**: At the start of each episode, roll `+Sharp`. On a `10+`, hold 3 Clues. On a `7–9` hold 2. On a `Miss`, hold 1 anyway but your Backers need you to do something for them. You can spend a Clue to:
+  * Ask a question from Research, Assess or Connecting the Dots (if you have it) without a roll
+  * Treat the Clue as `[intel]`
+  * Declare a new Contact
+* **Spheres of Influence**: You have a circle of knowledge and acquaintances. Pick a Sphere from the list below; you take +1 to Fast Talk and Hit the Streets when dealing with people in your Sphere.
+  * The Law
+  * The Street
+  * The Media
+  * The Government
+  * The Academy
+  * The Military
+* **Influential Backers**: You have the backing of a powerful group within your Sphere: name it and add two Contacts you have within it. If you go rogue and defy the wishes of your backers, the GM will start a countdown clock towards a Dark Fate.
+* **Connections**: Mark XP if you join a story and your Backers are the ones to blame
 
 #### Season 1 Advances
-* **Unorthodox Sources**: On hit for Background Check, hold `+Style` Clues.
-* **Ear to the Ground**: Research using Sphere members as your source.
-* **Connecting the Dots**: Spend 1 `[intel]` and roll `+Sharp` at your conspiracy board. On 10+ ask 2; on 7–9 ask 1:
+* **Unorthodox Sources**: On a hit for Background Check, hold `+Style` Clues.
+* **Ear to the Ground**: You can Research using people in your Sphere as the source of knowledge.
+* **Connecting the Dots**: When you spend time working through your "conspiracy board", spend an `[intel]` and roll `+Sharp`. On a `10+`, ask 2 questions. On a `7–9`, ask 1:
   * Who is really pulling the strings here?
   * What is our target's ultimate goal?
   * What is the missing link between clues we already have?
   * When or where will the next event occur?
   * How is this connected to previous mysteries?
-* **All-Nighter**: Pull an all-nighter investigating, roll `+Tough`. On 10+ take `[intel]` and +1 Clue. On 7–9 take either, but suffer -1 Cool next scene from exhaustion.
-* **On The Night Of…**: Interrogate via Fast Talk, roll `+Style`. On 10+ ask 3; on 7–9 ask 2:
+* **All-Nighter**: When you stay up all night researching or surveilling a scene, roll `+Tough`. On a `10+` take `[intel]` and hold +1 Clue. On a `7–9`, take either `[intel]` or hold a Clue, and take -1 to Cool for the next scene due to exhaustion.
+* **On The Night Of…**: When you Fast Talk someone with the intent of gaining information, roll `+Style`. On a `10+` you can ask three of the following questions. On a `7–9`, ask two.
   * Whom do you serve?
   * How are you connected to current events?
   * Are you telling the truth?
   * What are you intending to do?
   * What are you feeling right now?
   * How can I get you to ______?
-* **Read the Terrain**: Entering a new location, roll `+Sharp`. On 10+ ask 2; on 7–9 ask 1:
+* **Read the Terrain**: When you enter a new location, roll `+Sharp`. On a `10+`, ask 2 questions. On a `7–9` ask 1:
   * What is dangerous here?
   * Where is safe here?
   * What is not what it appears to be here?
-* **Run It**: Debrief team with evidence (once per episode): spend 2 `[intel]`, roll `+Cohesion`. On 10+ pick 2; on 7–9 pick 1:
-  * Everyone gains +1 playbook hold.
-  * Everyone can spend a hold to roll with Advantage (once).
-  * Everyone can spend a hold to mark XP (once).
-* **Friends on the Inside**: Accessing files/scenes in your Sphere bypasses contact requirement on Hit the Streets; on 7–9 only pick 1 penalty.
+* **Run It**: Once per episode, when you sit the team down and walk through the information you've found, spend 2 `[intel]` and roll `+Cohesion`. On a `10+` pick two, on a `7–9` pick one:
+  * Everyone holds an additional playbook hold
+  * Everyone can spend a playbook hold to roll with Advantage (once)
+  * Everyone can spend a playbook hold to mark XP (once)
+* **Friends on the Inside**: When you need access to a restricted file, lab report, crime scene or other information from your Sphere, you do not need to declare an existing contact for Hit the Streets and on a `7–9` you only need to pick one option.
 * **Add an untyped Stress box**
 * **Advance a stat from -1 or 0**
 * **Advance a stat from -1, 0, or +1**
-* **Multiclass**: Select another playbook which is not currently in the team, and add one of its playbook hold options or starting moves.
+* **Multiclass**: Select another playbook which is not currently in the team, and add one of its playbook hold options or starting moves
 
 #### Season 2 Advances
-* **Back Alley Bruises**: Treat Tough damage as Cool damage; deal +1 untyped damage on Mix It Up.
-* **Inevitable Encounter**: Track down lost/hidden subjects, roll `+Gravity`. On 10+, cross paths unexpectedly. On 7–9, find them right as trouble strikes or bring heat with you.
-* **Expense Account**: Roll `+Style` instead of spending `[gear]`. On 10+, item arrives fast. On 7–9, arrives with a "small request" from backers.
-* **Actually, One More Thing**: Ask an extra follow-up question after On The Night Of:
+* **Back Alley Bruises**: You've been in enough alley brawls to know how to handle yourself, you may treat Tough damage as Cool damage, and deal +1 untyped damage for Mix it Up.
+* **Inevitable Encounter**: When you look for someone or something that is hiding or lost, roll `+Gravity`. On a `10+`, fate pulls you together. You stumble upon them in the most unlikely of places. On a `7–9`, you find them but you arrive just as they find themselves in trouble or you've brought unwanted attention with you.
+* **Expense Account**: Instead of spending +`[gear]` to have an item, you can roll `+Style`. On a `10+`, it's delivered to you quickly. On a `7–9`, you get it but your backer adds a note with a "small request" for you to do.
+* **Actually, One More Thing**: When you have finished interviewing a suspect, witness or other NPC with On the Night Of, you can ask an additional follow-up question. Add the following questions as options:
   * What do you crave forgiveness for, and of whom?
   * What do you wish I would do?
   * What do you most desire?
   * How are you vulnerable to me?
-* **Highly Connected**: Add a second Sphere of Influence and +1 Contact (no extra Backer).
-* **I Need Backup**: Spend a Clue and roll `+Style` to summon backer support. On 10+ pick 3; on 7–9 pick 2:
-  * ...arrives quickly.
-  * ...is well equipped.
-  * ...is highly capable.
-  * ...doesn't need compensation.
+* **Highly Connected**: Add another Sphere of Influence. Describe your connections and gain one contact. You do not gain another Backer.
+* **I Need Backup**: When you call for backup from your Backers, describe what you need, spend a Clue and roll `+Style`. On a `10+`, pick three. On a `7–9` pick two. The backup …
+  * … arrives quickly
+  * … is well equipped
+  * … is highly capable
+  * … doesn't need to be compensated
 * **Add an untyped stress box**
 * **Deal +1 untyped damage**
 * **Advance a stat from -1, 0, or +1**
@@ -748,7 +785,7 @@
 * **Gain a starting or Season 1 move from your second class**
 
 #### Season 3 Advances
-* **Trust No One**: Immune to psychological and supernatural mental domination (Fast Talk, Bare Your Fangs, Summons, etc.). Always discern lies.
+* **Trust No One**: Your innate distrust of everyone and everything makes you immune to both psychological and supernatural mental domination effects, such as Fast Talk, Bare Your Fangs, Summons, and so on. You know if someone is lying to you.
 * **Add an Any wound box with no penalty**
 * **Swap 1 damage to Tough for Mix it Up**
 * **Gain +piercing to damage**
@@ -764,43 +801,46 @@
 * **Wound Track Layout**: Any, Tough (-1), Cool (-1), Style (-1)
 
 #### Starting Moves
-* **Con Artist**: At start of episode, roll `+Style`. On 10+ hold 3 Charm; on 7–9 hold 2. On miss hold 1, but commit a serious social etiquette breach. Spend Charm to:
-  * Convince someone of a specific lie.
-  * Bluff to treat incoming Tough damage as Style damage.
-  * Impersonate someone's voice and mannerisms for a scene.
-* **The Distraction**: Make a dramatic, flamboyant entrance, roll `+Style`. On 7–9, pick one target to stop, watch, and listen. On 10+, everyone does; allies take `+1 forward` to remain unseen.
-* **Connections**: Mark XP if you join a story as your true self, not an assumed persona.
+* **Con Artist**: At the start of each episode, roll `+Style`. On a `10+`, hold 3 Charm. On a `7–9`, hold 2. On a `Miss`, hold 1 anyway, but during the episode you will commit a serious breach of etiquette. The GM will tell you when and what happens. You may spend Charm to:
+  * Convince someone of a specific lie
+  * Bluff to treat Tough as Style damage
+  * Impersonate someone's voice and mannerisms for a scene
+* **The Distraction**: When you make a showy entrance into a dangerous or important situation, such as playing the "damsel," the "drunk," or the "outraged customer", roll `+Style`. On a `7–9`, you pick one target to stop, watch and listen. On a `10+`, everyone does and your team takes `+1 forward` to not be noticed.
+* **Connections**: Mark XP if you join a story as your true self, not an assumed persona
 
 #### Season 1 Advances
-* **Persuasive**: On hit for Con Artist, hold `+Style` Charm.
-* **The Performance**: Perform art/grift for audience, roll `+Style`. On 7–9 pick 1; on 10+ pick 2:
-  * Gain admiration of powerful NPC.
-  * Gain overheard intel (`+[intel]`).
-  * Gain small group of helpers for minor tasks.
-  * Gain fame/standing in current environment for episode.
-* **Ahh, But You Have Heard of Me**: When meeting someone important, roll `+Style`. On hit, they have heard of you and you state what they heard. On 10+, take `+1 forward` with them. On miss, GM defines what they heard.
-* **Deep Cover**: Prep a fake persona, roll `+Sharp`. On 10+ hold 2 `[intel]` or `[gear]`; on 7–9 hold 1. Spend `[gear]` for verified documents (IDs, badges, permits); spend `[intel]` to establish false shared history.
-* **Cold Read**: Social Assess. On 10+, roll Fast Talk against them with Advantage. Questions:
+* **Persuasive**: On a hit for Con Artist, hold `+Style` Charm.
+* **The Performance**: When you perform your art (acting, singing, or just "the grift") for an audience, roll `+Style`. On a `7–9` pick 1, on `10+` pick 2. Gain:
+  * the admiration of a powerful NPC
+  * a piece useful overhead information (gain `[intel]`)
+  * a small group willing to help with a minor task
+  * fame, influence or social standing in the current environment for the rest of the episode
+* **Ahh, But You Have Heard of Me**: When you meet someone important (your call), roll `+Style`. On a hit, they’ve heard of you (or the persona you're portraying), and you say what they’ve heard; they will respond accordingly. On a `10+`, you take `+1 forward` for dealing with them. On a `Miss`, they’ve heard of you, but the GM will decide what it is that they’ve heard.
+* **Deep Cover**: When you spend time preparing a fake identity, roll `+Sharp`. On a `10+` hold 2 `[intel]` or `[gear]`. On a `7–9` hold 1. You can spend `[gear]` (obtained through this move or any other) to produce a piece of documentation to back up your story (an ID, an invitation, a permit) that stands up to scrutiny. You can spend `[intel]` to create or reference a piece of "shared history" with an NPC to gain their favor or allay suspicion.
+* **Cold Read**: When you closely Assess someone in a social situation, add the following questions. On a `10+`, roll with Advantage if you attempt to Fast Talk them.
   * What is this person’s secret vice or weakness?
   * Who are they most afraid of in this room?
   * What do they actually want right now?
   * Are they currently under some form of supernatural influence?
-* **Social Chameleon**: Roll `+Style` instead of `+Cool` to blend in via Act Under Pressure. On 10+, treated as a VIP.
+* **Social Chameleon**: When you Act Under Pressure to blend in, roll `+Style` instead of `+Cool`. On a `10+`, you are treated as a VIP.
 * **Add an untyped Stress box**
 * **Advance a stat from -1 or 0**
 * **Advance a stat from -1, 0, or +1**
-* **Multiclass**: Select another playbook which is not currently in the team, and add one of its playbook hold options or starting moves.
+* **Multiclass**: Select another playbook which is not currently in the team, and add one of its playbook hold options or starting moves
 
 #### Season 2 Advances
-* **Very Distracting**: On 10+ with The Distraction, allies roll with Advantage. On 7–9, wider crowd is distracted (`+1 forward` to allies), but you are stuck in an awkward social situation.
-* **The Long Con**: Spend 3 `[intel]` or `[gear]` to claim crisis was planned by you all along, roll `+Sharp`. On 10+, everything goes your way. On 7–9, GM adds an unexpected blind spot.
-* **Disguise Artist**: Spend 1 Charm to craft a prosthetic disguise mirroring another person until scene end or damage is taken.
-* **The Misdirect**: Use combat flourish to aid an ally, roll `+Style`. On hit, next attack on target deals +1 untyped damage (and with Advantage on 10+). On 7–9, target focuses on you.
-* **The Ensemble**: Coordinate group con, roll `+Cohesion`. On 10+ hold `3 + Style` Con; on 7–9 hold `1 + Style`. Spend Con to:
-  * Grant auto-success on ally's Act Under Pressure to stay in character.
-  * Reveal an unnamed NPC was an ally in disguise.
-  * Sucker punch someone without a roll for 1 Tough damage (ends con).
-* **The Faustian Loophole**: Bargain with supernatural power, roll `+Gravity`. On 10+, defer or divert the price. On 7–9, get your desire, but GM picks: 2 unpreventable Tough damage (healed only after episode); gain Dark Fate; or trigger major plot complication.
+* **Very Distracting**: When you get `10+` on The Distraction, allies roll with Advantage instead of at +1. On a `7–9`, more of the audience pays attention and allies take `+1 forward`, but you're stuck in an awkward social situation that's hard to leave.
+* **The Long Con**: When you spend a combination of 3 `[intel]` or `[gear]` and declare that the current crisis is actually a situation that you intentionally created and have prepared for, roll `+Sharp`. On a `10+`, describe how actually everything is working in your favor. On a `7–9`, the GM will add a detail that escaped your notice or planning.
+* **Disguise Artist**: You are a master of makeup, latex and prosthetics. You can spend 1 Charm to create a disguise that allows you to appear exactly like another person. This lasts for a scene, or until you take damage.
+* **The Misdirect**: When you use a fake-out, flourish or dramatic lie in combat to set up an ally, roll `+Style`. On any hit, the next attack against the target deals +1 untyped damage. On a `10+`, it’s rolled with Advantage. On a `7–9`, the target's attention is now focused on you.
+* **The Ensemble**: When you lead the team in a complex and coordinated deception, roll `+Cohesion`. On a `10+` hold `3+Style` Con. On a `7–9`, `1+Style`. Spend a Con to:
+  * Allow an ally to automatically succeed at an Act Under Pressure roll to act in character
+  * Swap an unnamed NPC for one of the characters (the waitress is actually The Hunter)
+  * Sucker punch someone unexpectedly without a roll dealing 1 Tough damage (and ending the deception)
+* **The Faustian Loophole**: When you strike a deal with a powerful supernatural entity such as a demon, minor godling or ancient spirit, roll `+Gravity`. On a `10+`, you find the loophole and divert the price agreed on to either a much later date, or to have it paid by someone else. On a `7–9`, you get what you want, but the entity is also a master of the contractual fine print. The GM chooses one:
+  * Take 2 unpreventable Tough damage that can only be healed after the episode, even by The Divine
+  * You gain a new Dark Fate, or a countdown clock of yours is advanced
+  * A major supernatural complication occurs, derailing ongoing plans
 * **Add an untyped stress box**
 * **Deal +1 untyped damage**
 * **Advance a stat from -1, 0, or +1**
@@ -808,7 +848,7 @@
 * **Gain a starting or Season 1 move from your second class**
 
 #### Season 3 Advances
-* **Deep Fake**: On hit for Con Artist, also hold `+Cohesion` Charm. When assuming a persona, spend Charm to gain a custom move from the GM while portraying them.
+* **Deep Fake**: On a hit for Con Artist, also hold `+Cohesion` Charm. When you take on a persona, spend a Charm and the GM will give you a custom move to use while you are portraying that character.
 * **Add an Any wound box with no penalty**
 * **Swap 1 damage to Tough for Mix it Up**
 * **Gain +piercing to damage**
@@ -818,49 +858,65 @@
 
 ---
 
-### 4.13 The Thief
+### 4.13 The Infiltrator
 
 #### Character Framing
 * **Wound Track Layout**: Any, Tough (-1), Cool (-1), Sharp (-1)
 
 #### Starting Moves
-* **Infiltration**: At start of episode, roll `+Cool`. On 10+ hold 3 Sneaky; on 7–9 hold 2. On miss hold 1, but get caught/exposed at a bad moment. Spend Sneaky to:
-  * Bypass a security system or guard.
-  * Pick someone's pocket.
-  * Learn about security systems or item value.
-* **Sleight of Hand**: Lockpick, pickpocket, disarm traps, or disable devices, roll `+Cool`. On 7–9 pick one:
-  * Takes longer than expected.
-  * Noisier/more noticeable than expected.
-  * You or something else is damaged.
-* **Stealthy**: When solo, take +1 to Act Under Pressure (acrobatics, climbing, stealth) and +1 to Assess.
-* **Connections**: Mark XP if you join a story and reveal criminal activities.
+* **Infiltration**: At the start of each episode, roll `+Cool`. On a `10+`, hold 3 Sneaky. On a `7–9`, hold 2. On a `Miss`, hold 1 anyway, but during the episode you will be discovered, cornered, or otherwise exposed. The GM will tell you when, and what happens. You may spend Sneaky to:
+  * Bypass a security system or guard
+  * Pick someone's pocket, including in combat
+  * When you would roll `+Cohesion`, you may roll `+Cool` instead
+* **Sleight of Hand**: When you unlock a lock, pickpocket someone, disarm a trap or disable a device, roll `+Cool`. On a `7–9` pick one:
+  * It takes longer than expected
+  * It's noisier or more noticeable than expected
+  * You or something else is damaged
+* **Stealthy**: When you are by yourself, you take +1 to Act Under Pressure for acrobatics, climbing and stealth and +1 to Assess
+* **Connections**: Mark XP if you join a story and reveal criminal activities
 
 #### Season 1 Advances
-* **Good Instincts**: On hit for Infiltration, hold `+Sharp` or `+Gravity` Sneaky (your choice).
-* **Lightning Reflexes**: Never surprised; always act first unless opponents have supernatural speed.
-* **Case the Joint**: Scope out a location for weaknesses, roll `+Sharp`. On 10+ hold 2 Sneaky; on 7–9 hold 1 Sneaky.
-* **Oh, Pretty**: Gain `+[gear]` whenever you spend Sneaky to bypass security.
-* **Outta Here**: Escape pursuit, roll `+Cool`. On 10+, clean escape. On 7–9, choose to stay or escape at a cost (leave something behind or bring unexpected baggage). On miss, trapped half-in, half-out.
-* **Fence**: End of episode: convert unspent `[gear]` or Sneaky into `[credit]`.
-* **Assassin**: Surprise attack to cripple: roll `+Cool` instead of `+Tough` for Mix It Up. Pick an extra option, including: `+piercing`, or ask an Assess/Research question.
-* **Air Ducts**: Navigate vents/sewers/ducts, roll `+Cool`. On 10+, arrive on time undetected. On 7–9 pick: leave traces behind, emerge filthy/encumbered, or takes far longer.
+* **Good Instincts**: On a hit for Infiltration, hold `+Sharp` (you're smart and perceptive) or `+Gravity` (you're just lucky) Sneaky, your choice.
+* **Lightning Reflexes**: You're never surprised, and always go first in a fight unless there are supernaturally fast combatants.
+* **Oh, Pretty**: When you spend Sneaky to bypass security, you also gain +`[gear]`, if the situation allows
+* **Case the Joint**: When you take the time to research or investigate a target for security weaknesses before going in, roll `+Sharp`. On a `10+`, hold +2 Sneaky, or on a `7–9`, hold +1.
+* **Fence**: At the end of the episode you may trade any remaining `[gear]` or Sneaky into `[credit]`s.
+* **Assassin**: If your target is unaware of your attack, and you wish to deal a crippling blow, roll `+Cool` instead of `+Tough` for Mix It Up. Pick an additional option, including from:
+  * Change one untyped damage into Tough or Cool damage
+  * Ask a question from Assess or Research
+* **Air Ducts**: When you use an unconventional route (vents, elevator shafts, sewers, ceiling tiles) to escape or move through a location, roll `+Cool`. You may spend a Sneaky to bring someone with you. On a `10+` you arrive at your destination exactly when you want to, undetected. On a `7–9` you get there but pick one:
+  * You leave something behind, or bring something unexpected with you
+  * You emerge filthy, exhausted or somewhere inconvenient
+  * You attract unwanted attention
+* **Mother Duck**: You can use Stealthy when with up to your Cool other people, and the bonus also applies to Act as One.
 * **Add an untyped Stress box**
 * **Advance a stat from -1 or 0**
 * **Advance a stat from -1, 0, or +1**
-* **Multiclass**: Select another playbook which is not currently in the team, and add one of its playbook hold options or starting moves.
+* **Multiclass**: Select another playbook which is not currently in the team, and add one of its playbook hold options or starting moves
 
 #### Season 2 Advances
-* **Past "Acquisitions"**: Spend a `[gear]` to produce stolen, high-value unique loot (art, magic artifacts, rare prototypes).
-* **Chandelier Swing**: Use environment for acrobatic maneuver, roll `+Cool`. On 7–9 pick 1; on 10+ pick 2:
-  * Arrive safely nearby.
-  * Deal base damage to an opponent.
-  * Put an opponent at a disadvantage.
-  * Gain onlooker admiration.
-* **Mother Duck**: Lead group stealth: spend 1 Sneaky to roll Act as One with Advantage.
-* **Guards and Wards**: Bypass magical wards, roll `+Gravity`. On 10+, spend either `[gear]` or Sneaky. On 7–9, spend both.
-* **Missed Me**: Roll `+Cool` instead of `+Tough` for Fight Another Day. On 10+, attack missed completely; heal all damage taken from it.
-* **Second Story Job**: Case the Joint allows asking: "What is the most valuable thing here that isn't the objective?" Stealing it marks XP (Group marks XP if they helped).
-* **Ninja**: Mix It Up with Assassin allows selecting an additional option.
+* **Storage Locker**: You can spend a `[gear]` to produce highly valuable or unique objects that you have previously "acquired" such as artwork, jewelry, magical artifacts, or very expensive technology. It is known to have been stolen.
+* **Chandelier Swing**: When you use the surroundings to your advantage when moving, roll `+Cool`. On a `7–9` pick 1, on a `10+` pick 2:
+  * You arrive anywhere nearby, unscathed
+  * You deal base damage to an opponent
+  * You put an opponent at a disadvantage
+  * You gain the support or admiration of onlookers
+* **Guards and Wards**: When you try to bypass a magical ward or seal, roll `+Gravity`. On a `10+`, you're through but have to spend either a `[gear]` or a Sneaky. On a `7–9` you have to spend both.
+* **Missed Me**: When you are hit by an attack, spend 1 Sneaky to avoid the effects, and pick one of the options:
+  * *Redirect*: The attack hits something else, your choice
+  * *Overextend*: They stumble, fall or drop something
+  * *Vanish*: You slip into the shadows or take up an advantageous position
+  * *Opening*: The next attack is rolled with Advantage
+* **Second Story Job**: When you Case the Joint, also ask the GM: What is the most valuable thing here that isn't the objective?  If you steal it, you mark XP. If the team helps you to steal it, The Group marks XP.
+* **Ninja**: When you successfully Mix It Up with Assassin, select an additional option.
+* **Set 'em Up**: When you distract an opponent in combat, roll `+Cool`. On at `10+` pick 2, on a `7–9` pick 1:
+  * You steal something from the target, or cause them to lose focus on what they're doing
+  * The next hit on the target finds a weak spot: +piercing
+  * You avoid retribution
+  * An ally of your choice can immediately Mix It Up with the target, rolling with Advantage, and can also select from the following options:
+    * You and The Infiltrator both heal 1 stress
+    * Swap one damage to a type of your choice
+    * The Group marks XP (once per Scene)
 * **Add an untyped stress box**
 * **Deal +1 untyped damage**
 * **Advance a stat from -1, 0, or +1**
@@ -868,7 +924,7 @@
 * **Gain a starting or Season 1 move from your second class**
 
 #### Season 3 Advances
-* **Spiderclimb**: Spend `[gear]` and Act Under Pressure to scale impossible surfaces or perform impossible parkour feats.
+* **Spiderclimb**: You can spend a `[gear]` and Act Under Pressure to move across an "impossible" space, or perform an "impossible" feat of acrobatics.
 * **Add an Any wound box with no penalty**
 * **Swap 1 damage to Tough for Mix it Up**
 * **Gain +piercing to damage**
@@ -884,41 +940,41 @@
 * **Wound Track Layout**: Any, Tough (-1), Sharp (-1), Style (-1)
 
 #### Starting Moves
-* **That was Lucky!**: At start of episode, roll `+Gravity`. On 10+ hold 3 Luck; on 7–9 hold 2. On miss hold 1, and the GM has you stumble into traps, gear failures, or monster notice. Spend Luck to:
-  * Convert a rolled miss into a 7–9 outcome.
-  * Reduce incoming attack damage to 0 by destroying a carried object (mark XP if sentimental or mystery-relevant).
-  * Find a convenient backdoor/exit where none should exist.
-  * Cancel the effect of GM spending Doom.
-* **Eternal Victim**: When an ally protects you, you choose whether they or the Group marks XP. If captured by monsters, both you and the Group mark XP (once per scene). If the team uses your capture as a tactical distraction to secure an objective, everyone (including Group) marks XP.
-* **Connections**: Mark XP if you join a story as a victim.
+* **That was Lucky!**: At the start of each episode, roll `+Gravity`. On a `10+` hold 3 Luck, on a `7–9` hold 2. On a `Miss`, hold 1 and the GM can will have you stumble into a trap, have your gear fail, or have a monster notice you first. You can spend Luck to:
+  * Change a miss you rolled into a `7–9` result
+  * Reduce the damage from an attack against you to 0, but it destroys something you're carrying. If the object was important to the mystery, or had sentimental value for your character, mark XP
+  * Find a back door or exit where there really shouldn't be one
+  * Cancel the effects of the GM spending Doom
+* **Eternal Victim**: When someone protects you from danger, you choose whether they mark XP or the Group marks XP. If you are captured by a monster, then you and the Group mark XP. Each character can only mark XP once per scene in this way. If the team uses your capture as a distraction or benefit which helps secure an objective, then everyone including The Group marks XP.
+* **Connections**: Mark XP if you join a story as a victim
 
 #### Season 1 Advances
-* **Luckier Together**: On a hit for That was Lucky!, hold `+Cohesion` Luck.
-* **I'll Check It Out**: Go off alone to check out somewhere terrifying: mark XP.
-* **Wait, What's … This?**: Stumble across utility, roll `+Gravity`. On 10+ pick 2; on 7–9 pick 1. On miss, break or trigger something dangerous:
-  * Point out overlooked detail advancing the mystery.
-  * Hold `+[intel]` or `+[gear]`.
-  * Spend `[gear]` to make what you found `+magic`.
-* **Oh, Don't Mind Me**: Blend into crowd/restricted area, roll `+Style`. On hit, monsters/mortals ignore you. On 10+, overhear secrets (`+[intel]`).
-* **Heart of the Team**: Boost low team morale, roll `+Cohesion`. On 10+, everyone gains +1 playbook hold. On 7–9, you gain +1 Luck.
-* **What Could Go Wrong**: Charge into danger without a plan: hold +2 Luck.
-* **Ultra-Normal**: Never contribute Gravity to the Doom pool calculation.
-* **Let's Get Out of Here**: Flee dragging someone with you, roll `+Cool`. On 10+, both escape. On 7–9, pick one left behind: you, important gear, or the passenger.
+* **Luckier Together**: On a hit for That was Lucky, hold `+Cohesion` Luck.
+* **I'll Check It Out**: When you go off by yourself to check out something, someone or somewhere scary or dangerous, mark XP.
+* **Wait, What's … This?**: When you want to stumble across something useful, roll `+Gravity`. On a `10+`, pick two. On a `7–9` pick one. On a `Miss`, you accidentally activate or break it or something else important in the process.
+  * Point out something that has been overlooked and advances the mystery (the GM may let you narrate it, or may tell you)
+  * Hold +`[intel]` or +`[gear]`
+  * Spend a `[gear]`, and what you find is +magic
+* **Oh, Don't Mind Me**: When you try to blend into a crowd or look like you belong in a restricted area, roll `+Style`. On a hit, people (and monsters) ignore you unless you do something to draw attention to yourself. On a `10+`, you also overhear some juicy information, hold +`[intel]`.
+* **Heart of the Team**: When the team is arguing or morale is low and you remind them of what you're all fighting for, roll `+Cohesion`. On a `10+`, everyone holds +1 playbook hold. On a `7–9`, you hold +1 Luck.
+* **What Could Go Wrong**: When you charge into a dangerous situation without a plan, hold +2 Luck.
+* **Ultra-Normal**: You never contribute Gravity to the total for determining Doom.
+* **Let's Get Out of Here**: When you want to flee and drag someone with you, roll `+Cool`. On a `10+` you're both out. On a `7–9`, pick one to remain behind: you, something inopportune, or the person you were escaping with.
 * **Add an untyped Stress box**
 * **Advance a stat from -1 or 0**
 * **Advance a stat from -1, 0, or +1**
-* **Multiclass**: Select another playbook which is not currently in the team, and add one of its playbook hold options or starting moves.
+* **Multiclass**: Select another playbook which is not currently in the team, and add one of its playbook hold options or starting moves
 
 #### Season 2 Advances
-* **Uh Guys, What's … That?**: Mark XP when pointing out something dangerous or narrating a threat into existence.
-* **I Had One of These As a Kid**: Use unfamiliar magic/tech, roll `+Cool`. On 10+, works as intended. On 7–9, works, but breaks immediately.
-* **Hey, Over Here!**: Roll `+Style` instead of `+Cohesion` to Assist by drawing fire. On 10+, gain 1 untyped Stress armor for the scene.
-* **I've Seen This Episode**: Recall monster tropes, roll `+Sharp`. On 10+ ask 2; on 7–9 ask 1:
+* **Uh Guys, What's … That?**: When you point out something dangerous, including narrating something into existence, mark XP.
+* **I Had One of These As a Kid**: When you use a piece of magic or technology that you have no business knowing how to use, roll `+Cool`. On a `10+`, it works exactly as intended. On a `7–9`, it works, but you break it in the process.
+* **Hey, Over Here!**: You can roll `+Style` instead of `+Cohesion` to Assist by attracting attention to yourself, perhaps unwittingly. On a `10+`, you also gain 1 untyped Stress armor for the rest of the scene.
+* **I've Seen This Episode**: When you encounter a supernatural creature, item or event, and recall a classic trope or legend about it, roll `+Sharp`. On a `10+` ask two questions from the list below, on a `7–9` ask one:
   * What is this thing's most cliché weakness or power?
   * What is the "one rule" that we absolutely must not break right now?
   * What's the most likely plot twist that's about to happen?
-* **Low Priority Target**: As long as you brandish no weapons and don't attack, you are ignored in combat, letting you rescue allies or snatch items freely.
-* **Reality Anchor**: Talk an ally out of Rage, Blood Frenzy, or Dark Fate effects, roll `+Cohesion`. On 10+, snaps out instantly and reduces countdown clock by 1. On 7–9, snaps out after one final act. On miss, they target you.
+* **Low Priority Target**: So long as you are not brandishing a weapon, attack or otherwise appear dangerous, you will be ignored in combat. You can perform normal (but still useful) tasks such as rescuing someone or grabbing equipment.
+* **Reality Anchor**: When you talk a teammate down out of a Rage, Blood Frenzy, the effects of a Dark Fate, or similar, roll `+Cohesion`. On a `10+`, they snap out of it instantly and they can reduce a countdown clock by 1. On a `7–9`, they snap out of it, but not before one last act. On a `Miss`, they focus on you, the eternal victim.
 * **Add an untyped stress box**
 * **Deal +1 untyped damage**
 * **Advance a stat from -1, 0, or +1**
@@ -926,10 +982,13 @@
 * **Gain a starting or Season 1 move from your second class**
 
 #### Season 3 Advances
-* **Yeah, I Unplugged It**: Apply mundane solutions to magical problems, roll `+Gravity`. On 10+, resolves completely. On 7–9, costs 1 `[gear]` or 1 Luck.
+* **Yeah, I Unplugged It**: When you try a boring and mundane solution to a supernatural problem, describe your solution and roll `+Gravity`. On a `10+`, it works completely. On a `7–9`, it also costs a `[gear]` or a Luck.
 * **Add an Any wound box with no penalty**
 * **Swap 1 damage to Tough for Mix it Up**
 * **Gain +piercing to damage**
 * **Swap the type of any Stress box to another**
 * **Advance a stat from -1, 0, +1, or +2**
 * **Gain a starting, Season 1, or 2 move from your second class**
+
+---
+

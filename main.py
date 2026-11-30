@@ -1,30 +1,16 @@
 import json
-from fastapi import FastAPI, WebSocket, Request, HTTPException, WebSocketDisconnect, UploadFile, File
+from fastapi import FastAPI, WebSocket, Request, HTTPException, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from typing import List, Optional
+from typing import Dict, List, Optional
 import os
 import re
 from contextlib import asynccontextmanager
 from hypercorn.asyncio import serve
 from hypercorn.config import Config
 import asyncio
-import tempfile
-import concurrent.futures
-from gibson.asr import (
-    load_asr_model,
-    resolve_model_name,
-    AVAILABLE_MODELS_METADATA,
-    SUPPORTED_MODELS,
-    VibeVoiceASR,
-    VibeVoiceResult,
-    Qwen3ASR,
-    Qwen3Result,
-    from_pretrained,
-)
-
 from gibson.db import init_db, get_db_pool
 from gibson.models import *
 from gibson.tunnel import connect_ngrok
@@ -37,60 +23,9 @@ async def lifespan(app: FastAPI):
     app.state.tabletop_connections = []
     app.state.dw_tabletop_connections = []
     app.state.ufotw_tabletop_connections = []
-    app.state.asr_executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
-    
-    # Load configured ASR model (configured via ASR_MODEL env var)
-    asr_model_name = resolve_model_name(os.getenv("ASR_MODEL"))
-    print(f"Loading ASR model ({asr_model_name})...")
-    try:
-        app.state.asr_model = load_asr_model(asr_model_name)
-        app.state.asr_model_name = asr_model_name
-        app.state.asr_models = {asr_model_name: app.state.asr_model}
-        print(f"ASR model '{asr_model_name}' loaded successfully")
-    except Exception as e:
-        print(f"Warning: Could not initialize ASR model '{asr_model_name}': {e}")
-        app.state.asr_model = None
-        app.state.asr_model_name = None
-        app.state.asr_models = {}
-    
     yield
     # Shutdown
-    if hasattr(app.state, "asr_executor") and app.state.asr_executor:
-        app.state.asr_executor.shutdown(wait=False)
     await app.state.pool.close()
-
-async def run_asr_transcribe(model, path: str):
-    """
-    Offload synchronous ASR transcription to a dedicated worker thread,
-    preventing MLX neural network inference from blocking the asyncio event loop.
-    """
-    executor = getattr(app.state, "asr_executor", None)
-    if executor is not None:
-        loop = asyncio.get_running_loop()
-        return await loop.run_in_executor(executor, model.transcribe, path)
-    return await asyncio.to_thread(model.transcribe, path)
-
-def get_or_load_asr_model(app: FastAPI, model_name: Optional[str] = None):
-    """
-    Get or dynamically load an ASR model by name or identifier.
-    Caches loaded models in app.state.asr_models.
-    """
-    if not hasattr(app.state, "asr_models"):
-        app.state.asr_models = {}
-
-    if not model_name:
-        return getattr(app.state, "asr_model", None)
-
-    canonical = resolve_model_name(model_name)
-    if canonical == getattr(app.state, "asr_model_name", None) and getattr(app.state, "asr_model", None) is not None:
-        return app.state.asr_model
-
-    if canonical in app.state.asr_models:
-        return app.state.asr_models[canonical]
-
-    model = load_asr_model(canonical)
-    app.state.asr_models[canonical] = model
-    return model
 
 async def broadcast_tabletop(app, message: dict):
     for connection in app.state.tabletop_connections:
@@ -197,152 +132,6 @@ async def websocket_ufotw_tabletop(websocket: WebSocket):
         print(f"UFotW Tabletop WS Error: {e}")
         if websocket in app.state.ufotw_tabletop_connections:
             app.state.ufotw_tabletop_connections.remove(websocket)
-
-@app.websocket("/ws/audio/{char_id}")
-async def websocket_audio_stream(websocket: WebSocket, char_id: int, model: Optional[str] = None):
-    """
-    WebSocket endpoint for continuous audio streaming with wake word detection.
-    State machine: LISTENING -> WAKE_WORD_DETECTED -> COMMAND_MODE -> LISTENING
-    Supports optional ?model= parameter to override ASR model.
-    """
-    await websocket.accept()
-    pool = app.state.pool
-    
-    # State: "listening" or "command"
-    state = "listening"
-    
-    try:
-        await websocket.send_json({"type": "state", "state": "listening", "message": "Listening for 'Gibson'..."})
-        
-        while True:
-            # Receive binary audio data
-            data = await websocket.receive_bytes()
-            
-            # Save to temp file
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as temp_audio:
-                temp_audio.write(data)
-                temp_path = temp_audio.name
-            
-            try:
-                # Transcribe audio chunk (offloaded to thread)
-                selected_model = get_or_load_asr_model(app, model) if model else app.state.asr_model
-                if selected_model is None:
-                    raise RuntimeError("ASR model is not initialized or loaded.")
-                result = await run_asr_transcribe(selected_model, temp_path)
-                text = result.text.strip().lower()
-                
-                print(f"[Audio Stream {char_id}] State: {state}, Transcribed: '{text}'")
-                
-                if state == "listening":
-                    # Check for wake word
-                    if "gibson" in text:
-                        state = "command"
-                        await websocket.send_json({
-                            "type": "state", 
-                            "state": "wake_word_detected",
-                            "message": "Wake word detected! Speak your command..."
-                        })
-                        print(f"[Audio Stream {char_id}] Wake word detected!")
-                    
-                elif state == "command":
-                    # Process command
-                    if text:  # Non-empty transcription
-
-                        # Execute command using existing logic
-                        response = ""
-                        updated = False
-                        
-                        # Normalize the text
-                        text = text.lower().strip()
-                        
-                        # Fix accent phonetic quirks with word boundaries
-                        text = re.sub(r'\btin\b', 'ten', text)
-                        text = re.sub(r'\bsit\b', 'set', text)
-
-                        # Replace number words with digits using word boundaries
-                        num_words = {
-                            'zero': '0', 'one': '1', 'two': '2', 'three': '3',
-                            'four': '4', 'five': '5', 'six': '6', 'seven': '7',
-                            'eight': '8', 'nine': '9', 'ten': '10', 'twenty': '20'
-                        }
-                        for word, digit in num_words.items():
-                            text = re.sub(rf'\b{word}\b', digit, text)
-
-                        await websocket.send_json({
-                            "type": "command_received",
-                            "text": text
-                        })
-
-                        # Health command parsing (copied from existing WS logic)
-                        damage_match = re.search(r'(take|suffer)\s+(\d+)', text)
-                        heal_match = re.search(r'(heal|recover)\s+(\d+)', text)
-                        set_match = re.search(r'set\s+health\s+(?:to\s+)?(\d+)', text)
-                        
-                        delta = 0
-                        set_val = None
-                        
-                        if damage_match:
-                            delta = -int(damage_match.group(2))
-                            response = f"Taking {-delta} damage."
-                        elif heal_match:
-                            delta = int(heal_match.group(2))
-                            response = f"Healing {delta} points."
-                        elif set_match:
-                            set_val = int(set_match.group(1))
-                            response = f"Health set to {set_val}."
-                        
-                        if delta != 0 or set_val is not None:
-                            async with pool.acquire() as conn:
-                                curr = await conn.fetchval("SELECT health FROM characters WHERE id = $1", char_id)
-                                max_hp = await conn.fetchval("SELECT max_health FROM characters WHERE id = $1", char_id) or 25
-                                
-                                if set_val is not None:
-                                    new_val = set_val
-                                else:
-                                    new_val = curr + delta
-                                
-                                new_val = max(0, min(new_val, max_hp))
-                                await conn.execute("UPDATE characters SET health = $1 WHERE id = $2", new_val, char_id)
-                                updated = True
-                        
-                        if updated:
-                            async with pool.acquire() as conn:
-                                updated_character = await get_character_internal(conn, char_id)
-                            await broadcast_tabletop(app, {"type": "character_update", "payload": updated_character.model_dump()})
-                        
-                        await websocket.send_json({
-                            "type": "command_processed",
-                            "response": response or "Command received",
-                            "updated": updated
-                        })
-                        
-                    # Return to listening state
-                    state = "listening"
-                    await websocket.send_json({
-                        "type": "state",
-                        "state": "listening",
-                        "message": "Listening for 'Gibson'..."
-                    })
-                    
-            except Exception as e:
-                print(f"[Audio Stream {char_id}] Transcription error: {e}")
-                await websocket.send_json({
-                    "type": "error",
-                    "message": f"Transcription failed: {str(e)}"
-                })
-            finally:
-                # Clean up temp file
-                if os.path.exists(temp_path):
-                    os.unlink(temp_path)
-                    
-    except WebSocketDisconnect:
-        print(f"[Audio Stream {char_id}] Client disconnected")
-    except Exception as e:
-        print(f"[Audio Stream {char_id}] Error: {e}")
-        try:
-            await websocket.send_json({"type": "error", "message": str(e)})
-        except:
-            pass
 
 @app.websocket("/ws/{char_id}")
 async def websocket_endpoint(websocket: WebSocket, char_id: int):
@@ -834,7 +623,9 @@ UFOTW_CHARACTER_SELECT_QUERY = """
                 'name', rm.name,
                 'description', rm.description,
                 'stat', rm.stat,
-                'type', rm.type
+                'type', rm.type,
+                'playbook', rm.playbook,
+                'season', rm.season
             ) ORDER BY rm.name ASC)
             FROM ufotw_character_moves cm
             JOIN ufotw_reference_moves rm ON cm.move_id = rm.id
@@ -887,7 +678,11 @@ def _row_to_ufotw_character(row) -> UFotWCharacter:
         data['options'] = json.loads(options_val)
     elif options_val is None:
         data['options'] = {}
-    for json_col in ('stress_types', 'wound_types', 'advances'):
+    if isinstance(data.get('hold'), str):
+        data['hold'] = json.loads(data['hold'])
+    elif data.get('hold') is None:
+        data['hold'] = {}
+    for json_col in ('stress_types', 'wound_types', 'advances', 'stress_marked', 'wounds_marked'):
         jv = data.get(json_col)
         if isinstance(jv, str):
             data[json_col] = json.loads(jv)
@@ -936,9 +731,9 @@ async def create_ufotw_character(char: UFotWCharacterCreate):
     async with pool.acquire() as conn:
         options_json = json.dumps(char.options) if char.options else '{}'
         row = await conn.fetchrow("""
-            INSERT INTO ufotw_characters (name, playbook, look, options, tough, cool, sharp, style, gravity, cohesion,
-                                          playbook_hold, intel, gear, credit, momentum, xp, stress, wounds, critical, kod)
-            VALUES ($1, $2, $3, $4::jsonb, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, FALSE, FALSE)
+            INSERT INTO ufotw_characters (name, playbook, look, options, tough, cool, sharp, style, gravity,
+                                          playbook_hold, intel, gear, credit, xp, stress, wounds, critical, kod)
+            VALUES ($1, $2, $3, $4::jsonb, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, FALSE, FALSE)
             RETURNING id
         """, char.name, char.playbook, char.look, options_json)
         char_id = row['id']
@@ -978,11 +773,16 @@ async def update_ufotw_character(char_id: int, update: UFotWCharacterUpdate):
     pool = app.state.pool
     update_data = update.model_dump(exclude_unset=True)
     async with pool.acquire() as conn:
+        for kind in ('complication', 'conviction'):
+            name = update_data.get(kind)
+            if name and not await conn.fetchval(
+                    "SELECT 1 FROM ufotw_drives WHERE kind = $1 AND name = $2", kind, name):
+                raise HTTPException(status_code=400, detail=f"Unknown {kind}: {name}")
         if update_data:
             set_clauses = []
             values = []
             for i, (key, value) in enumerate(update_data.items(), start=1):
-                if key in ('options', 'stress_types', 'wound_types', 'advances') and (isinstance(value, (dict, list))):
+                if key in ('options', 'stress_types', 'wound_types', 'advances', 'stress_marked', 'wounds_marked') and (isinstance(value, (dict, list))):
                     set_clauses.append(f"{key} = ${i}::jsonb")
                     values.append(json.dumps(value))
                 else:
@@ -1009,6 +809,90 @@ async def delete_ufotw_character(char_id: int):
     return None
 
 # Contacts
+@app.post("/ufotw/characters/{char_id}/moves", response_model=UFotWCharacter)
+async def add_ufotw_character_move(char_id: int, body: Dict[str, int]):
+    """Give a character a move from another playbook (Multiclass and second-class advances)."""
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        if not await conn.fetchval("SELECT 1 FROM ufotw_reference_moves WHERE id = $1", body.get("move_id")):
+            raise HTTPException(status_code=400, detail="Unknown move")
+        await conn.execute(
+            "INSERT INTO ufotw_character_moves (character_id, move_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+            char_id, body["move_id"])
+        updated_char = await get_ufotw_character_internal(conn, char_id)
+        await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": updated_char.model_dump()})
+        return updated_char
+
+@app.delete("/ufotw/characters/{char_id}/moves/{move_id}", response_model=UFotWCharacter)
+async def remove_ufotw_character_move(char_id: int, move_id: int):
+    """Take a move away again (GM undoing a Multiclass or second-class advance)."""
+    pool = app.state.pool
+    async with pool.acquire() as conn:
+        await conn.execute("DELETE FROM ufotw_character_moves WHERE character_id = $1 AND move_id = $2", char_id, move_id)
+        updated_char = await get_ufotw_character_internal(conn, char_id)
+        await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": updated_char.model_dump()})
+        return updated_char
+
+PLAYBOOK_HOLD_MAX = 6   # rules/ufotw/hold.md: a playbook hold pool can never go above 6
+HOLD_COLUMNS = {'playbook': 'playbook_hold', 'intel': 'intel', 'gear': 'gear'}
+
+def _apply_hold(row, pool: str, delta: Optional[int], value: Optional[int]):
+    """New (column, value) for a hold change; named pools live in the hold JSONB and vanish at 0."""
+    key = pool.strip()
+    col = HOLD_COLUMNS.get(key.lower())
+    if col:
+        cur = row[col] or 0
+    else:
+        hold = row['hold'] if isinstance(row['hold'], dict) else json.loads(row['hold'] or '{}')
+        cur = hold.get(key, 0)
+    new = value if value is not None else cur + (delta or 0)
+    new = max(0, new)
+    if col == 'playbook_hold':
+        new = min(PLAYBOOK_HOLD_MAX, new)
+    if col:
+        return col, new
+    if new:
+        hold[key] = new
+    else:
+        hold.pop(key, None)
+    return 'hold', hold
+
+async def _set_hold(conn, char_id: int, pool: str, delta: Optional[int], value: Optional[int]):
+    row = await conn.fetchrow(
+        "SELECT playbook_hold, intel, gear, hold FROM ufotw_characters WHERE id = $1 FOR UPDATE", char_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="UFotW Character not found")
+    col, new = _apply_hold(row, pool, delta, value)
+    if col == 'hold':
+        await conn.execute("UPDATE ufotw_characters SET hold = $1 WHERE id = $2", new, char_id)   # codec encodes the dict
+    else:
+        await conn.execute(f"UPDATE ufotw_characters SET {col} = $1 WHERE id = $2", new, char_id)
+
+@app.post("/ufotw/characters/{char_id}/hold", response_model=UFotWCharacter)
+async def change_ufotw_hold(char_id: int, change: UFotWHoldChange):
+    """Gain, spend or set one hold pool (sheet, GM panel and, later, the live transcript all use this)."""
+    if change.delta is None and change.value is None:
+        raise HTTPException(status_code=400, detail="Give delta or value")
+    async with app.state.pool.acquire() as conn:
+        async with conn.transaction():
+            await _set_hold(conn, char_id, change.pool, change.delta, change.value)
+        updated_char = await get_ufotw_character_internal(conn, char_id)
+    await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": updated_char.model_dump()})
+    return updated_char
+
+@app.post("/ufotw/hold/everyone", response_model=List[UFotWCharacter])
+async def set_ufotw_hold_everyone(change: UFotWHoldEveryone):
+    """Set a pool for every active character (Here's the Plan: everyone holds 3)."""
+    async with app.state.pool.acquire() as conn:
+        ids = [r['id'] for r in await conn.fetch("SELECT id FROM ufotw_characters WHERE active IS NOT FALSE ORDER BY id")]
+        async with conn.transaction():
+            for cid in ids:
+                await _set_hold(conn, cid, change.pool, None, change.value)
+        chars = [await get_ufotw_character_internal(conn, cid) for cid in ids]
+    for c in chars:
+        await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": c.model_dump()})
+    return chars
+
 @app.post("/ufotw/characters/{char_id}/contacts", response_model=UFotWCharacter)
 async def add_ufotw_contact(char_id: int, contact: UFotWContactAdd):
     pool = app.state.pool
@@ -1110,28 +994,75 @@ async def delete_ufotw_note(char_id: int, note_id: int):
         return updated_char
 
 # Gamestate & Clocks
-@app.get("/api/ufotw/gamestate", response_model=GameState)
+@app.get("/api/ufotw/gamestate", response_model=UFotWGameState)
 async def get_ufotw_gamestate():
     pool = app.state.pool
     async with pool.acquire() as conn:
-        row = await conn.fetchrow("SELECT map_image FROM ufotw_game_state ORDER BY id LIMIT 1")
+        row = await conn.fetchrow("SELECT map_image, doom FROM ufotw_game_state ORDER BY id LIMIT 1")
         if not row:
-            await conn.execute("INSERT INTO ufotw_game_state (map_image) VALUES (NULL)")
-            return {"map_image": None}
+            row = await conn.fetchrow("INSERT INTO ufotw_game_state (map_image) VALUES (NULL) RETURNING map_image, doom")
         return dict(row)
 
-@app.put("/api/ufotw/gamestate", response_model=GameState)
-async def update_ufotw_gamestate(state: GameStateUpdate):
+@app.put("/api/ufotw/gamestate", response_model=UFotWGameState)
+async def update_ufotw_gamestate(state: UFotWGameStateUpdate):
+    """Partial update: only the fields sent are changed (map_image, doom)."""
     pool = app.state.pool
+    data = state.model_dump(exclude_unset=True)
     async with pool.acquire() as conn:
         row = await conn.fetchrow("SELECT id FROM ufotw_game_state ORDER BY id LIMIT 1")
         if not row:
-            await conn.execute("INSERT INTO ufotw_game_state (map_image) VALUES ($1)", state.map_image)
-        else:
-            await conn.execute("UPDATE ufotw_game_state SET map_image = $1 WHERE id = $2", state.map_image, row['id'])
-        res = {"map_image": state.map_image}
+            row = await conn.fetchrow("INSERT INTO ufotw_game_state (map_image) VALUES (NULL) RETURNING id")
+        if data:
+            sets = ", ".join(f"{k} = ${i}" for i, k in enumerate(data, start=1))
+            await conn.execute(f"UPDATE ufotw_game_state SET {sets} WHERE id = ${len(data) + 1}",
+                               *data.values(), row['id'])
+        res = dict(await conn.fetchrow("SELECT map_image, doom FROM ufotw_game_state WHERE id = $1", row['id']))
         await broadcast_ufotw_tabletop(app, {"type": "gamestate_update", "payload": res})
         return res
+
+# The Group (shared by all characters)
+UFOTW_GROUP_COLUMNS = list(UFotWGroup.model_fields)
+
+async def _get_ufotw_group(conn) -> dict:
+    cols = ", ".join(UFOTW_GROUP_COLUMNS)
+    row = await conn.fetchrow(f"SELECT id, {cols} FROM ufotw_group ORDER BY id LIMIT 1")
+    if not row:
+        row = await conn.fetchrow(f"INSERT INTO ufotw_group (cohesion) VALUES (-1) RETURNING id, {cols}")
+    return dict(row)
+
+@app.get("/api/ufotw/group", response_model=UFotWGroup)
+async def get_ufotw_group():
+    async with app.state.pool.acquire() as conn:
+        return await _get_ufotw_group(conn)
+
+@app.put("/api/ufotw/group", response_model=UFotWGroup)
+async def update_ufotw_group(update: UFotWGroupUpdate):
+    """Partial update of The Group. Momentum is capped at Cohesion + 2."""
+    data = update.model_dump(exclude_unset=True)
+    async with app.state.pool.acquire() as conn:
+        async with conn.transaction():
+            group = await _get_ufotw_group(conn)
+            cohesion = data.get('cohesion', group['cohesion'])
+            momentum = data.get('momentum', group['momentum'])
+            if momentum > cohesion + 2:
+                if 'momentum' in data:
+                    raise HTTPException(status_code=400,
+                                        detail=f"Momentum is capped at Cohesion + 2 ({cohesion + 2})")
+                data['momentum'] = max(0, cohesion + 2)  # lowering Cohesion trims Momentum to the new cap
+            if data:
+                sets = ", ".join(f"{k} = ${i}" for i, k in enumerate(data, start=1))
+                await conn.execute(f"UPDATE ufotw_group SET {sets} WHERE id = ${len(data) + 1}",
+                                   *data.values(), group['id'])
+            res = UFotWGroup(**await _get_ufotw_group(conn))
+        await broadcast_ufotw_tabletop(app, {"type": "group_update", "payload": res.model_dump()})
+        return res
+
+@app.get("/ufotw/drives", response_model=List[UFotWDrive])
+async def list_ufotw_drives():
+    """The Complications and Convictions a character can pick."""
+    async with app.state.pool.acquire() as conn:
+        rows = await conn.fetch("SELECT kind, name, trigger FROM ufotw_drives ORDER BY kind, name")
+        return [dict(r) for r in rows]
 
 @app.get("/api/ufotw/clocks", response_model=List[Clock])
 async def list_ufotw_clocks():
@@ -1797,79 +1728,6 @@ async def delete_dw_clock(clock_id: int):
             raise HTTPException(status_code=404, detail="Clock not found")
     await broadcast_dw_tabletop(app, {"type": "clock_delete", "payload": {"id": clock_id}})
     return None
-
-@app.get("/api/asr/config")
-async def get_asr_config():
-    """
-    Returns current ASR configuration and list of supported models.
-    """
-    return {
-        "current_model": getattr(app.state, "asr_model_name", None),
-        "is_loaded": getattr(app.state, "asr_model", None) is not None,
-        "available_models": AVAILABLE_MODELS_METADATA,
-    }
-
-@app.post("/api/asr/config")
-async def set_asr_config(config: ASRConfigRequest):
-    """
-    Dynamically change or load the active ASR model for the server.
-    """
-    canonical = resolve_model_name(config.model)
-    try:
-        model = get_or_load_asr_model(app, canonical)
-        if model is None:
-            model = load_asr_model(canonical)
-            app.state.asr_models[canonical] = model
-        
-        app.state.asr_model = model
-        app.state.asr_model_name = canonical
-        return {
-            "status": "success",
-            "current_model": canonical,
-            "message": f"Active ASR model set to {canonical}",
-        }
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Failed to configure ASR model '{config.model}': {e}")
-
-@app.post("/api/transcribe")
-async def transcribe_audio(
-    audio: UploadFile = File(...),
-    model: Optional[str] = None,
-):
-    """
-    Accepts an audio file (WAV format) and returns the transcribed text.
-    Supports 'Qwen/Qwen3-ASR-1.7B-hf', 'microsoft/VibeVoice-ASR-HF', and 'mlx-community/parakeet-tdt-0.6b-v2'.
-    """
-    asr_model = get_or_load_asr_model(app, model)
-    if asr_model is None:
-        raise HTTPException(
-            status_code=503,
-            detail="ASR model is not loaded or configured. Ensure dependencies are installed or set ASR_MODEL."
-        )
-
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as temp_audio:
-        content = await audio.read()
-        temp_audio.write(content)
-        temp_path = temp_audio.name
-
-    try:
-        # Transcribe offloaded to thread
-        result = await run_asr_transcribe(asr_model, temp_path)
-        
-        # Extract text from result
-        text = result.text.strip()
-        response_data = {"text": text}
-        if hasattr(result, "parsed") and result.parsed is not None:
-            response_data["parsed"] = result.parsed
-        if hasattr(result, "language") and result.language is not None:
-            response_data["language"] = result.language
-    finally:
-        if os.path.exists(temp_path):
-            os.unlink(temp_path)
-        
-    return response_data
-
-
 
 if __name__ == "__main__":
     import argparse

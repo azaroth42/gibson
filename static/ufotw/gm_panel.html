@@ -82,6 +82,121 @@
             background: #c77dff;
         }
 
+        .btn-unlock {
+            background: transparent;
+            color: #d69e2e;
+            border: 1px solid #d69e2e;
+            border-radius: 4px;
+            padding: 3px 8px;
+            font-size: 0.8em;
+            cursor: pointer;
+            margin-right: 6px;
+        }
+
+        .hold-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 10px;
+            border: 1px solid #2d3748;
+            border-radius: 6px;
+            background: rgba(0, 0, 0, 0.25);
+            margin-bottom: 8px;
+        }
+        .hold-char { font-weight: bold; color: #c77dff; min-width: 170px; }
+        .hold-pools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .hold-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 8px;
+            border: 2px solid color-mix(in srgb, var(--hold-color) 70%, #2d3748);
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.03);
+            font-size: 0.85em;
+        }
+        .hold-chip .btn-primary { padding: 0 7px; font-size: 0.95em; line-height: 1.5; }
+        .hold-chip strong { min-width: 1.2em; text-align: center; }
+        .hold-add {
+            width: auto;
+            padding: 3px 6px;
+            margin: 0;
+            font-size: 0.85em;
+            background: #11151c;
+            color: #e2e8f0;
+            border: 1px dashed #4a5568;
+            border-radius: 6px;
+        }
+
+        .btn-active {
+            background: transparent;
+            color: #a0aec0;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            padding: 3px 8px;
+            font-size: 0.8em;
+            cursor: pointer;
+            margin-right: 6px;
+        }
+
+        .btn-active.is-active {
+            color: #68d391;
+            border-color: #48bb78;
+        }
+
+        /* Not in play this season: greyed out, but the Active button stays clickable */
+        .list-item.char-inactive > div:first-child,
+        .list-item.char-inactive .btn-unlock,
+        .list-item.char-inactive .btn-primary,
+        .list-item.char-inactive .btn-delete {
+            opacity: 0.4;
+        }
+
+        .list-item.char-inactive {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-unlock.is-unlocked {
+            background: #d69e2e;
+            color: #1a202c;
+            font-weight: bold;
+        }
+
+        .adv-section {
+            font-size: 0.95em;
+            color: #a0aec0;
+            margin: 14px 0 6px;
+        }
+
+        .adv-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 8px;
+        }
+
+        .adv-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid #2d3748;
+            border-radius: 6px;
+            padding: 8px 10px;
+        }
+
+        .adv-row.taken { border-color: #48bb78; background: rgba(72, 187, 120, 0.08); }
+        .adv-row.blocked { opacity: 0.55; }
+        .adv-text { font-size: 0.8em; color: #a0aec0; margin-top: 3px; }
+        .adv-why { font-size: 0.78em; color: #f6ad55; margin-top: 3px; }
+        .adv-count { font-size: 0.8em; color: #a0aec0; }
+        .adv-actions { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .adv-actions .btn-primary { padding: 3px 10px; font-size: 0.8em; }
+        .adv-actions .btn-delete { margin-left: 0; font-size: 1.2em; }
+        .hq-details { margin: 10px 0 4px; padding: 10px; border: 1px dashed #4a5568; border-radius: 6px; }
+        .perk { display: flex; align-items: center; gap: 8px; font-size: 0.85em; margin: 4px 0; cursor: pointer; }
+        .perk input[type="checkbox"] { width: auto; margin: 0; padding: 0; flex-shrink: 0; }
+
         .btn-delete {
             color: #e53e3e;
             cursor: pointer;
@@ -149,6 +264,22 @@
             min-height: 38px;
             touch-action: manipulation;
         }
+        .trigger-label {
+            display: block;
+            font-size: 0.85em;
+            color: #a0aec0;
+            margin-bottom: 8px;
+        }
+        .trigger-label select {
+            display: block;
+            width: 100%;
+            margin-top: 4px;
+            background: #11151c;
+            border: 1px solid #2d3748;
+            color: #fff;
+            padding: 6px 8px;
+            border-radius: 4px;
+        }
     </style>
 </head>
 <body>
@@ -161,6 +292,12 @@
     </div>
 
     <div class="container">
+        <!-- Characters Overview Panel -->
+        <div class="panel">
+            <h2>Active Protagonists</h2>
+            <div id="chars-list"></div>
+        </div>
+
         <!-- Countdown Clocks Panel -->
         <div class="panel">
             <h2>Countdown Clocks</h2>
@@ -171,13 +308,64 @@
             <button class="btn-primary" onclick="createClock()">Create Clock (6-Segment)</button>
         </div>
 
-        <!-- Characters Overview Panel -->
+        <!-- Hold Panel -->
+        <div class="panel" style="grid-column: 1 / -1;">
+            <h2>Hold</h2>
+            <div class="list-item" style="margin-bottom:12px;">
+                <div>
+                    <strong>Here's the Plan</strong>
+                    <div style="font-size:0.85em; color:#a0aec0;">Everyone active holds Plan: 3 on a 10+, 2 on a 7–9.</div>
+                </div>
+                <div style="white-space:nowrap; margin-left:10px;">
+                    <button class="btn-primary" style="padding:4px 10px; font-size:0.8em;" onclick="heresThePlan(3)">Everyone holds 3</button>
+                    <button class="btn-primary" style="padding:4px 10px; font-size:0.8em;" onclick="heresThePlan(2)">Everyone holds 2</button>
+                    <button class="btn-primary" style="padding:4px 10px; font-size:0.8em; background:#4a5568;" onclick="heresThePlan(0)">Clear Plan</button>
+                </div>
+            </div>
+            <div id="hold-list"></div>
+        </div>
+
+        <!-- The Group Panel -->
         <div class="panel">
-            <h2>Active Protagonists</h2>
-            <div id="chars-list"></div>
+            <h2>The Group</h2>
+            <div id="group-counters"></div>
+            <h3 style="margin-top:16px; font-size:1em; color:#a0aec0;">Group XP Triggers</h3>
+            <div style="font-size:0.85em; color:#a0aec0; margin-bottom:6px;">Teamwork is always on. Players pick an Emotion or an Action; the GM picks from the other set.</div>
+            <label class="trigger-label">Emotion
+                <select id="emotion-trigger" onchange="updateGroup({ emotion_trigger: this.value || null })"></select>
+            </label>
+            <label class="trigger-label">Action
+                <select id="action-trigger" onchange="updateGroup({ action_trigger: this.value || null })"></select>
+            </label>
+
+        </div>
+
+        <!-- Doom Panel -->
+        <div class="panel">
+            <h2>Doom</h2>
+            <div class="list-item">
+                <div>
+                    <strong>Doom pool</strong>
+                    <div style="font-size:0.85em; color:#a0aec0;">Gain the Gravity of characters entering a scene, ignoring one per Cohesion. Empties at the end of the episode.</div>
+                </div>
+                <div style="white-space:nowrap; margin-left:10px;">
+                    <button class="btn-primary" style="padding:4px 8px; font-size:0.8em;" onclick="adjustDoom(-1)">-1</button>
+                    <span id="doom-val" style="display:inline-block; min-width:2em; text-align:center; font-weight:bold;">0</span>
+                    <button class="btn-primary" style="padding:4px 8px; font-size:0.8em;" onclick="adjustDoom(1)">+1</button>
+                    <button class="btn-primary" style="padding:4px 8px; font-size:0.8em;" onclick="setDoom(0)">Empty</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Group Advances & HQ Panel -->
+        <div class="panel" style="grid-column: 1 / -1;">
+            <h2>Group Advances &amp; HQ</h2>
+            <div style="font-size:0.85em; color:#a0aec0; margin-bottom:6px;">Each advance costs 7 Group XP. Rooms need HQ, and each Home Improvement allows one room.</div>
+            <div id="group-advances"></div>
         </div>
     </div>
 
+    <script src="/static/ufotw/hold.js"></script>
     <script>
         async function loadClocks() {
             try {
@@ -208,10 +396,368 @@
             } catch (e) { console.error(e); }
         }
 
+        const GROUP_EMOTIONS = ['The Hangout', 'The Heart-to-Heart', 'The Rescue', 'The Right Thing'];
+        const GROUP_ACTIONS = ['The Plan Comes Together', 'The Pivot', 'The Big Score', 'The Defense'];
+        // [field, label, min, max(group) -> number]
+        const GROUP_COUNTERS = [
+            ['cohesion', 'Cohesion', -1, () => 3],
+            ['xp', 'Group XP (7 to advance)', 0, () => Infinity],
+            ['momentum', 'Momentum (max Cohesion + 2)', 0, g => g.cohesion + 2],
+            ['intel', 'Knowledge Pool [intel]', 0, () => Infinity],
+            ['gear', 'Gear Pool [gear]', 0, () => Infinity],
+        ];
+        let group = null;
+        let doom = 0;
+
+        async function loadGroup() {
+            try {
+                group = await (await fetch('/api/ufotw/group')).json();
+                renderGroup();
+            } catch (e) { console.error(e); }
+        }
+
+        function renderGroup() {
+            if (!group) return;
+            renderGroupAdvances();
+            const container = document.getElementById('group-counters');
+            container.innerHTML = '';
+            GROUP_COUNTERS.forEach(([field, label]) => {
+                const v = group[field];
+                const div = document.createElement('div');
+                div.className = 'list-item';
+                div.innerHTML = `
+                    <div><strong>${label}</strong></div>
+                    <div>
+                        <button class="btn-primary" style="padding:4px 8px; font-size:0.8em;" onclick="adjustGroup('${field}', -1)">-1</button>
+                        <span style="display:inline-block; min-width:2em; text-align:center; font-weight:bold;">${field === 'cohesion' && v > 0 ? '+' + v : v}</span>
+                        <button class="btn-primary" style="padding:4px 8px; font-size:0.8em;" onclick="adjustGroup('${field}', 1)">+1</button>
+                    </div>`;
+                container.appendChild(div);
+            });
+            [['emotion-trigger', GROUP_EMOTIONS, group.emotion_trigger], ['action-trigger', GROUP_ACTIONS, group.action_trigger]]
+                .forEach(([id, names, current]) => {
+                    const sel = document.getElementById(id);
+                    sel.innerHTML = '<option value="">(not chosen)</option>' + names.map(n => `<option>${n}</option>`).join('');
+                    sel.value = current || '';
+                });
+        }
+
+        async function updateGroup(patch) {
+            const res = await fetch('/api/ufotw/group', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(patch)
+            });
+            if (res.ok) { group = await res.json(); renderGroup(); }
+            else console.error(await res.text());
+        }
+
+        function adjustGroup(field, delta) {
+            const [, , min, max] = GROUP_COUNTERS.find(c => c[0] === field);
+            const v = Math.max(min, Math.min(max(group), group[field] + delta));
+            if (v !== group[field]) updateGroup({ [field]: v });
+        }
+
+        // ---- Group advances and HQ (rules/ufotw/playbooks/group.md) ----
+        // group.advances holds advance names; repeatable ones (Home Improvements, Dungeon) appear once per purchase.
+        // requires(g) returns why an advance can't be taken yet, or null.
+        const COHESION_STEPS = { 'Getting Along': 0, 'Teamwork': 1, 'Well-Oiled Machine': 2, 'Dreamwork': 3 };
+        const ROOM_NAMES = ['Lounge', 'Library', 'Occult Library', 'Magical Laboratory', 'Protective Wards', 'Consecrated Ground',
+                            'Armory', 'Infirmary', 'Defenses', 'Workshop', 'Garage', 'Dungeon', 'Magical Armory', 'The Cleaner'];
+        const hasAdv = (g, name) => (g.advances || []).filter(a => a === name).length;
+        const roomCount = g => (g.advances || []).filter(a => ROOM_NAMES.includes(a)).length;
+        const needs = (cond, why) => (cond ? null : why);
+        const roomRule = extra => g => needs(hasAdv(g, 'HQ'), 'Needs HQ') ||
+            needs(roomCount(g) < hasAdv(g, 'Home Improvements'), 'One room per Home Improvement') || (extra ? extra(g) : null);
+
+        const GROUP_ADVANCES = [
+            { section: 'Cohesion & Pools', name: 'Getting Along', text: 'Advance Cohesion from -1 to 0' },
+            { section: 'Cohesion & Pools', name: 'Teamwork', text: 'Advance Cohesion from 0 to 1', requires: g => needs(hasAdv(g, 'Getting Along'), 'Needs Getting Along') },
+            { section: 'Cohesion & Pools', name: 'Well-Oiled Machine', text: 'Advance Cohesion to 2', requires: g => needs(hasAdv(g, 'Teamwork'), 'Needs Teamwork') },
+            { section: 'Cohesion & Pools', name: 'Dreamwork', text: 'Advance Cohesion from 2 to 3', requires: g => needs(hasAdv(g, 'Well-Oiled Machine'), 'Needs Well-Oiled Machine') },
+            { section: 'Cohesion & Pools', name: 'Gear Pool', text: 'The group manages a shared pool for [gear] instead of each team member having their own pools',
+              requires: g => needs(g.cohesion >= 0, 'Needs Cohesion 0') || needs(hasAdv(g, 'Armory') || hasAdv(g, 'Workshop'), 'Needs an Armory or Workshop') },
+            { section: 'Cohesion & Pools', name: 'Knowledge Pool', text: 'A shared pool for [intel]',
+              requires: g => needs(g.cohesion >= 1, 'Needs Cohesion +1') || needs(hasAdv(g, 'Library') || hasAdv(g, 'Occult Library'), 'Needs a Library or Occult Library') },
+            { section: 'Cohesion & Pools', name: 'Momentum Pool', text: 'You have a pool of Momentum.', requires: g => needs(g.cohesion >= 2, 'Needs Cohesion +2') },
+            { section: 'Cohesion & Pools', name: 'Rolling Start', text: 'You start with 1 [momentum]', requires: g => needs(hasAdv(g, 'Momentum Pool'), 'Needs Momentum Pool') },
+            { section: 'Resources', name: 'Base Income', text: 'At the start of each episode, you gain a resource: an [intel], a [gear] or a [credit]. If you have Gear Pool or Knowledge Pool, the resources are in the pool. If you do not, then the team decides who has them.' },
+            { section: 'Resources', name: 'You start with 2 resources', text: '', requires: g => needs(hasAdv(g, 'Base Income'), 'Needs Base Income') },
+            { section: 'Resources', name: 'You start with 3 resources', text: '', requires: g => needs(hasAdv(g, 'You start with 2 resources'), 'Needs 2 resources') },
+            { section: 'Resources', name: 'You start with 4 resources', text: '', requires: g => needs(hasAdv(g, 'You start with 3 resources'), 'Needs 3 resources') },
+            { section: 'HQ', name: 'HQ', text: "You take control of a location to be your team's headquarters. Pick a location and two options (below)." },
+            { section: 'HQ', name: 'Home Improvements', max: 4, text: 'Pick another option for HQ. For each Home Improvement, you can also buy a special room.',
+              requires: g => needs(hasAdv(g, 'HQ'), 'Needs HQ') },
+            { section: 'Rooms', name: 'Lounge', text: 'When you chill out at HQ, have a heart to heart or serious discussion, note down one XP that can only be used at the end of this session to pay for Defy Fate.' },
+            { section: 'Rooms', name: 'Library', text: 'When you hit the books, take +1 forward to Research on normal topics at HQ.' },
+            { section: 'Rooms', name: 'Occult Library', text: 'Your Library has occult tomes and grimoires, take +1 forward to Research about supernatural topics as well.',
+              requires: g => needs(hasAdv(g, 'Library'), 'Needs Library') },
+            { section: 'Rooms', name: 'Magical Laboratory', text: 'When you perform magical rituals, spells or other supernatural effects that could be helped by the right potions, chemicals, artifacts or mystical tomes, take +1 forward on the roll if performed in the Lab.' },
+            { section: 'Rooms', name: 'Protective Wards', text: 'Your haven is safe from monsters: they cannot enter. Powerful monsters might be able to do something special to evade the wards, but not easily.' },
+            { section: 'Rooms', name: 'Consecrated Ground', text: 'The first scene at HQ per episode does not generate any Doom.' },
+            { section: 'Rooms', name: 'Armory', text: 'A stockpile of rare monster-killing weapons and items. If you need a particular special weapon, roll +Cohesion. On a 10+ you have it. On a 7–9 you have it, but only one use or it needs work to fix it.' },
+            { section: 'Rooms', name: 'Infirmary', text: 'Pick an additional option for First Aid.' },
+            { section: 'Rooms', name: 'Defenses', text: 'Your HQ has its own built-in defense and security systems. You roll at +1 to Mix It Up at HQ.' },
+            { section: 'Rooms', name: 'Workshop', text: 'You have a space for building and repairing guns, cars and other technology.' },
+            { section: 'Rooms', name: 'Garage', text: 'You have a large garage with a variety of vehicles at your disposal.' },
+            { section: 'Rooms', name: 'Dungeon', max: 2, text: 'Magically and spiritually warded so that no creature, including incorporeal ones, can get out. Space for one creature in each dungeon.' },
+            { section: 'Rooms', name: 'Magical Armory', text: 'A secret space between the Armory and Lab where the "good stuff" is kept. Spend 2 [gear] to get a (likely temporary) restricted, military-grade or magical piece of equipment.',
+              requires: g => needs(hasAdv(g, 'Armory') && hasAdv(g, 'Magical Laboratory'), 'Needs Armory and Magical Laboratory') },
+            { section: 'Rooms', name: 'The Cleaner', text: 'A "Cleaner" on speed-dial. When you leave a scene of supernatural or criminal chaos and don\'t want it tracked back to you, roll +Cohesion. 10+: the scene is scrubbed. 7–9: most of it is gone, but the GM holds the one thing that was missed. Miss: the GM advances a countdown clock.' },
+        ];
+        GROUP_ADVANCES.filter(a => a.section === 'Rooms').forEach(a => { a.requires = roomRule(a.requires); });
+
+        const HQ_LOCATIONS = ['An abandoned warehouse', 'A top floor apartment … in a bad part of town', 'A shipping container or two',
+                              'A bar or club', 'A boring 3 bed, 2 bath in suburbia'];
+        const HQ_PERKS = ['It has some security', 'It is relatively anonymous', "The neighbors aren't suspicious. Yet.",
+                          "It has someone who looks after it when you're not there", 'You are the rightful owner and your presence is uncontested',
+                          'Your location, or its entrance, is hard to find', 'You share in the profits, and the danger'];
+
+        function renderGroupAdvances() {
+            const container = document.getElementById('group-advances');
+            if (!group || !container) return;
+            container.innerHTML = '';
+            [...new Set(GROUP_ADVANCES.map(a => a.section))].forEach(section => {
+                const h = document.createElement('h3');
+                h.className = 'adv-section';
+                h.textContent = section === 'Rooms'
+                    ? `Rooms (${roomCount(group)} of ${hasAdv(group, 'Home Improvements')} allowed by Home Improvements)` : section;
+                container.appendChild(h);
+                const grid = document.createElement('div');
+                grid.className = 'adv-grid';
+                GROUP_ADVANCES.filter(a => a.section === section).forEach(a => {
+                    const n = hasAdv(group, a.name), max = a.max || 1;
+                    const blocked = n < max && a.requires ? a.requires(group) : null;
+                    const row = document.createElement('div');
+                    row.className = `adv-row ${n ? 'taken' : ''} ${blocked ? 'blocked' : ''}`;
+                    row.innerHTML = `
+                        <div class="adv-main">
+                            <div><strong>${n ? '&#10003; ' : ''}${a.name}</strong>${max > 1 ? ` <span class="adv-count">${n}/${max}</span>` : ''}</div>
+                            ${a.text ? `<div class="adv-text">${a.text}</div>` : ''}
+                            ${blocked ? `<div class="adv-why">${blocked}</div>` : ''}
+                        </div>
+                        <div class="adv-actions">
+                            ${n < max && !blocked ? `<button class="btn-primary adv-take">Take</button>` : ''}
+                            ${n ? `<span class="btn-delete adv-remove" title="Remove one">&times;</span>` : ''}
+                        </div>`;
+                    const take = row.querySelector('.adv-take'), rm = row.querySelector('.adv-remove');
+                    if (take) take.onclick = () => takeGroupAdvance(a);
+                    if (rm) rm.onclick = () => removeGroupAdvance(a);
+                    grid.appendChild(row);
+                });
+                container.appendChild(grid);
+                if (section === 'HQ' && hasAdv(group, 'HQ')) container.appendChild(renderHQDetails());
+            });
+        }
+
+        // Location and perks for a taken HQ: two perks, plus one per Home Improvement.
+        function renderHQDetails() {
+            const hq = group.hq || {};
+            const perks = hq.perks || [];
+            const allowed = 2 + hasAdv(group, 'Home Improvements');
+            const custom = hq.location && !HQ_LOCATIONS.includes(hq.location);
+            const div = document.createElement('div');
+            div.className = 'hq-details';
+            div.innerHTML = `
+                <label class="trigger-label">Location
+                    <select id="hq-location">
+                        <option value="">(not chosen)</option>
+                        ${HQ_LOCATIONS.map(l => `<option ${hq.location === l ? 'selected' : ''}>${l}</option>`).join('')}
+                        <option value="__other" ${custom ? 'selected' : ''}>Another location…</option>
+                    </select>
+                </label>
+                <input type="text" id="hq-location-other" placeholder="Describe the location" value="${custom ? hq.location.replace(/"/g, '&quot;') : ''}"
+                       style="display:${custom ? 'block' : 'none'}; margin:6px 0;">
+                <div class="adv-section" style="margin-top:10px;">Options (${perks.length} of ${allowed})</div>
+                ${HQ_PERKS.map((p, i) => `<label class="perk"><input type="checkbox" data-perk="${i}" ${perks.includes(p) ? 'checked' : ''}> ${p}</label>`).join('')}
+            `;
+            const sel = div.querySelector('#hq-location'), other = div.querySelector('#hq-location-other');
+            sel.onchange = () => {
+                if (sel.value === '__other') { other.style.display = 'block'; other.focus(); return; }
+                updateGroup({ hq: { ...hq, location: sel.value || null } });
+            };
+            other.onchange = () => updateGroup({ hq: { ...hq, location: other.value.trim() || null } });
+            div.querySelectorAll('input[data-perk]').forEach(box => {
+                box.onchange = async () => {
+                    const p = HQ_PERKS[parseInt(box.dataset.perk)];
+                    let next = perks.filter(x => x !== p);
+                    if (box.checked) {
+                        if (perks.length >= allowed) {
+                            box.checked = false;
+                            await showConfirmDialog(`The HQ has ${allowed} options. Take Home Improvements for more.`, { title: 'No Options Left', confirmText: 'OK' });
+                            return;
+                        }
+                        next = [...perks, p];
+                    }
+                    updateGroup({ hq: { ...hq, perks: next } });
+                };
+            });
+            return div;
+        }
+
+        async function takeGroupAdvance(a) {
+            const target = COHESION_STEPS[a.name];
+            const raises = target !== undefined && group.cohesion < target;
+            const ok = await showConfirmDialog(
+                `<strong>${a.name}</strong>${a.text ? `<br><span style="color:#a0aec0;">${a.text}</span>` : ''}` +
+                `<label class="perk" style="margin-top:12px;"><input type="checkbox" id="adv-spend" checked> Spend 7 Group XP (The Group has ${group.xp})</label>` +
+                (raises ? `<div style="margin-top:6px;">Cohesion goes from ${fmtCohesion(group.cohesion)} to ${fmtCohesion(target)}.</div>`
+                        : target !== undefined ? `<div style="margin-top:6px; color:#a0aec0;">Cohesion is already ${fmtCohesion(group.cohesion)}, so this just records the advance (untick XP if it was paid for earlier).</div>` : ''),
+                { title: 'Take Group Advance', confirmText: 'Take Advance' });
+            if (!ok) return;
+            const spend = document.getElementById('adv-spend').checked;
+            if (spend && group.xp < 7) {
+                await showConfirmDialog(`The Group has only ${group.xp} XP; an advance costs 7.`, { title: 'Not Enough XP', confirmText: 'OK' });
+                return;
+            }
+            const patch = { advances: [...(group.advances || []), a.name] };
+            if (spend) patch.xp = group.xp - 7;
+            if (raises) patch.cohesion = target;
+            await updateGroup(patch);
+        }
+
+        async function removeGroupAdvance(a) {
+            const target = COHESION_STEPS[a.name];
+            const lowers = target !== undefined && group.cohesion === target;
+            const ok = await showConfirmDialog(
+                `Remove <strong>${a.name}</strong>${a.max > 1 ? ' (one of them)' : ''}?` +
+                `<label class="perk" style="margin-top:12px;"><input type="checkbox" id="adv-refund" checked> Refund 7 Group XP</label>` +
+                (lowers ? `<label class="perk"><input type="checkbox" id="adv-lower" checked> Lower Cohesion to ${fmtCohesion(target - 1)}</label>` : ''),
+                { title: 'Remove Group Advance', confirmText: 'Remove' });
+            if (!ok) return;
+            const advs = [...(group.advances || [])];
+            advs.splice(advs.lastIndexOf(a.name), 1);
+            const patch = { advances: advs };
+            if (document.getElementById('adv-refund').checked) patch.xp = group.xp + 7;
+            if (lowers && document.getElementById('adv-lower').checked) patch.cohesion = target - 1;
+            if (a.name === 'HQ') patch.hq = {};
+            await updateGroup(patch);
+        }
+
+        const fmtCohesion = v => (v > 0 ? `+${v}` : `${v}`);
+
+        async function loadDoom() {
+            try {
+                doom = (await (await fetch('/api/ufotw/gamestate')).json()).doom || 0;
+                document.getElementById('doom-val').textContent = doom;
+            } catch (e) { console.error(e); }
+        }
+
+        async function setDoom(v) {
+            await fetch('/api/ufotw/gamestate', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ doom: Math.max(0, v) })
+            });
+            loadDoom();
+        }
+
+        function adjustDoom(delta) { setDoom(doom + delta); }
+
+        // ---- Hold (see /static/ufotw/hold.js) ----
+        let holdChars = {};      // id -> character, kept live over the websocket
+        let gmHoldNames = {};    // playbook -> its hold's name
+
+        async function loadHold() {
+            try {
+                gmHoldNames = playbookHoldNames(await (await fetch('/ufotw/reference-moves')).json());
+                const chars = await (await fetch('/ufotw/characters')).json();
+                holdChars = {};
+                chars.forEach(c => { holdChars[c.id] = c; });
+                renderHold();
+            } catch (e) { console.error(e); }
+        }
+
+        function renderHold() {
+            const container = document.getElementById('hold-list');
+            if (!container) return;
+            const chars = Object.values(holdChars).filter(c => c.active !== false)
+                .sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
+            container.innerHTML = '';
+            chars.forEach(c => {
+                const pools = characterPools(c, gmHoldNames).filter(p => p.persistent || p.value > 0);
+                const shown = new Set(pools.map(p => p.key));
+                const row = document.createElement('div');
+                row.className = 'hold-row';
+                row.innerHTML = `
+                    <div class="hold-char">${c.name} <span style="font-size:0.8em; color:#a0aec0;">(${c.playbook.replace(/^The /, '')})</span></div>
+                    <div class="hold-pools">
+                        ${pools.map(p => `
+                            <div class="hold-chip" style="--hold-color:${holdColor(p.name)}">
+                                ${holdTokenHtml(p.name, 14)}
+                                <span class="hold-chip-name">${p.name}</span>
+                                <button class="btn-primary" data-pool="${p.key}" data-delta="-1">−</button>
+                                <strong>${p.value}</strong>
+                                <button class="btn-primary" data-pool="${p.key}" data-delta="1">+</button>
+                            </div>`).join('')}
+                        <select class="hold-add">
+                            <option value="">+ hold…</option>
+                            ${COMMON_POOLS.filter(p => !shown.has(p.name)).map(p => `<option value="${p.name}">${p.name}</option>`).join('')}
+                            ${['intel', 'gear'].filter(k => !shown.has(k)).map(k => `<option value="${k}">${k === 'intel' ? 'Intel' : 'Gear'}</option>`).join('')}
+                            <option value="__other">Other…</option>
+                        </select>
+                    </div>`;
+                row.querySelectorAll('button[data-pool]').forEach(btn => {
+                    btn.onclick = () => gmChangeHold(c.id, btn.dataset.pool, parseInt(btn.dataset.delta));
+                });
+                const add = row.querySelector('.hold-add');
+                add.onchange = async () => {
+                    let pool = add.value;
+                    if (pool === '__other') {
+                        const name = await promptHoldName();
+                        pool = name;
+                    }
+                    if (pool) await gmChangeHold(c.id, pool, 1);
+                    else add.value = '';
+                };
+                container.appendChild(row);
+            });
+        }
+
+        async function promptHoldName() {
+            const ok = await showConfirmDialog(
+                `Name of the hold:<input type="text" id="hold-name-input" placeholder="e.g. Defense" style="margin-top:8px;">`,
+                { title: 'Add Hold', confirmText: 'Add' });
+            const v = ok ? document.getElementById('hold-name-input').value.trim() : '';
+            if (!v) renderHold();
+            return v;
+        }
+
+        async function gmChangeHold(id, pool, delta) {
+            try {
+                const c = await changeHold(id, pool, delta);
+                holdChars[c.id] = c;
+                renderHold();
+            } catch (e) { console.error(e); }
+        }
+
+        // Here's the Plan: "On a 10+, everyone holds 3. On a 7–9, everyone holds 2."
+        async function heresThePlan(value) {
+            try {
+                (await setHoldForEveryone('Plan', value)).forEach(c => { holdChars[c.id] = c; });
+                renderHold();
+            } catch (e) { console.error(e); }
+        }
+
+        // Keep hold in step with sheets and the tabletop.
+        function listenForCharacterUpdates() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const ws = new WebSocket(`${protocol}//${window.location.host}/ws/ufotw/tabletop`);
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                if (msg.type === 'character_update') {
+                    holdChars[msg.payload.id] = msg.payload;
+                    renderHold();
+                }
+            };
+            ws.onclose = () => setTimeout(listenForCharacterUpdates, 2000);
+        }
+
         async function loadCharacters() {
             try {
                 const res = await fetch('/ufotw/characters');
                 const chars = await res.json();
+                chars.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
                 const container = document.getElementById('chars-list');
                 container.innerHTML = '';
                 if (chars.length === 0) {
@@ -220,17 +766,22 @@
                 }
                 chars.forEach(c => {
                     const div = document.createElement('div');
-                    div.className = 'list-item';
+                    const active = c.active !== false;
+                    div.className = `list-item ${active ? '' : 'char-inactive'}`;
                     div.innerHTML = `
                         <div>
                             <a href="/static/ufotw/ufotw_sheet.html?id=${c.id}" style="color:#c77dff; text-decoration:none; font-weight:bold;">
                                 ${c.name} <span style="font-size:0.85em; color:#a0aec0;">(${c.playbook})</span>
                             </a>
                             <div style="font-size:0.8em; color:#718096; margin-top:3px;">
-                                Stress: ${c.stress}/6 | Wounds: ${c.wounds}/4 | Intel: ${c.intel} | Gear: ${c.gear}
+                                Stress: ${c.stress}/${Math.max(6, (c.stress_types || []).length)} | Wounds: ${c.wounds}/${Math.max(4, (c.wound_types || []).length)} | Intel: ${c.intel} | Gear: ${c.gear}
                             </div>
                         </div>
-                        <div>
+                        <div style="display:flex; align-items:center; flex-shrink:0; white-space:nowrap;">
+                            <button class="btn-active ${active ? 'is-active' : ''}" onclick="toggleActive(${c.id}, ${!active})"
+                                title="${active ? 'Mark as not in play this season' : 'Mark as in play this season'}">${active ? 'Active' : 'Inactive'}</button>
+                            ${c.finalized ? `<button class="btn-unlock ${c.unlocked ? 'is-unlocked' : ''}" onclick="toggleUnlock(${c.id}, ${!c.unlocked})"
+                                title="${c.unlocked ? 'Lock the sheet again' : 'Let the sheet change stats and remove advances'}">${c.unlocked ? '&#128275; Unlocked' : '&#128274; Unlock'}</button>` : ''}
                             <a href="/static/ufotw/ufotw_sheet.html?id=${c.id}" class="btn-primary" style="text-decoration:none; font-size:0.8em; padding:4px 8px;">Open Sheet</a>
                             <span class="btn-delete" onclick="deleteChar(${c.id})">DELETE</span>
                         </div>
@@ -298,6 +849,24 @@
             loadClocks();
         }
 
+        async function toggleActive(id, active) {
+            await fetch(`/ufotw/characters/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ active })
+            });
+            loadCharacters();
+        }
+
+        async function toggleUnlock(id, unlocked) {
+            await fetch(`/ufotw/characters/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ unlocked })
+            });
+            loadCharacters();
+        }
+
         async function deleteChar(id) {
             const confirmed = await showConfirmDialog("Are you sure you want to delete this character? This cannot be undone.", { title: "Delete Character", confirmText: "Delete Character" });
             if (!confirmed) return;
@@ -308,6 +877,10 @@
 
         loadClocks();
         loadCharacters();
+        loadGroup();
+        loadHold();
+        listenForCharacterUpdates();
+        loadDoom();
     </script>
 
     <!-- In-Page Confirm Modal -->

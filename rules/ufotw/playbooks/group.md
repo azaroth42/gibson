@@ -1,145 +1,118 @@
+# The Group
 
-## 5. The Group Mechanics & Headquarters
+The Group is not played by any single character, it represents the abilities of the team as a whole. *(not in Beta-4 decks)*
 
-### 5.1 Group XP Triggers
-Mark Group XP when any of the following occur during play:
+## Statistics
 
-#### Emotional Triggers
-* **The Hangout**: Group spends a mundane scene together recovering from stress.
-* **The Heart-to-Heart**: Two or more characters share a vulnerability, secret, or fear without judgment.
-* **The Rescue**: Group abandons a tactical objective/advantage to save an endangered member.
-* **The Right Thing**: Group foregoes profit/payment to do the moral thing.
+Cohesion: The group’s ability to work together cohesively
 
-#### Action Triggers
-* **The Plan Comes Together**: Group executes a complex plan where at least three characters contribute distinct move types.
-* **The Pivot**: Plan goes wrong, but group improvises a solution without arguing or fracturing.
-* **The Big Score**: Group takes a significant step toward defeating their nemesis.
-* **The Defense**: Group defends their community, resources, or innocents from external threats.
+Cohesion is a shared Group statistic, not a character stat. Track: `-1` `0` `+1` `+2` `+3`.
 
-#### Session-Wide Trigger
-* **Teamwork**: Group worked together to accomplish shared goals during the episode.
+*Starting value: not stated in the Beta-4 decks. The first Group advance, Getting Along, advances Cohesion from `-1` to `0`, which implies The Group starts at `-1`.*
 
-### 5.2 Group Advances
-Spend **7 Group XP** to advance:
-* **Getting Along**: Advance Cohesion from -1 to 0.
-* **Gear Pool**: *(Req: Cohesion 0 & Armory or Workshop)*. Group shares a joint `[gear]` pool.
-* **Teamwork**: Advance Cohesion from 0 to 1.
-* **Knowledge Pool**: *(Req: Cohesion 1 & Library or Occult Library)*. Group shares a joint `[intel]` pool.
-* **Well-Oiled Machine**: Advance Cohesion from 1 to 2.
-* **Momentum Pool**: *(Req: Cohesion 2)*. Unlocks Momentum mechanic.
-* **Rolling Start**: Party starts each episode with 1 `[momentum]`.
-* **Dreamwork**: Advance Cohesion from 2 to 3.
-* **Base Income**: Start each episode with 1 free resource (`[intel]`, `[gear]`, or `[credit]`).
-* **Base Income Tier 2**: Start each episode with 2 resources.
-* **Base Income Tier 3**: Start each episode with 3 resources.
-* **Base Income Tier 4**: Start each episode with 4 resources.
+## Group XP
 
-### 5.3 Momentum System
-* Starts at 0 per episode.
-* Exchange 1 `[gear]` or `[intel]` for 1 `[momentum]` at the end of a scene with major mystery progress.
-* Max capacity: `Cohesion + 2`.
-* **Momentum Spend Options**:
-  * Ignore all damage from a single attack.
-  * Deal damage to a target you cannot otherwise harm.
-  * Hold +1 playbook hold.
+The Group playbook also improves with experience, however it gains that experience in different ways based on the actions of the characters. The Group improves when the characters generate emotional bonds (Emotions) or work together effectively towards their common goal (Actions). The selection of these is slightly different: before the first episode, and every time The Group advances, the players collectively pick either an Emotion or an Action for The Group. The GM then picks an option from the set which the players did not pick from.
 
-### 5.4 Headquarters (HQ) Creation & Upgrades
+### Always
 
-#### Base Location (Choose 1)
-* Abandoned warehouse
-* Top floor apartment in a bad part of town
-* Shipping container complex
-* Bar or nightclub
-* Suburban 3 bed, 2 bath house
-* Custom location
+The "Teamwork" option is always in effect:
 
-#### Base Perks (Choose 2)
-* Some security installed.
-* Relatively anonymous.
-* Neighbors aren't suspicious (yet).
-* Caretaker/custodian maintains it while you're away.
-* Rightful ownership (presence uncontested).
-* Hidden entrance / hard to find.
-* Share in profits and danger.
+* **Teamwork**: Mark XP at the end of the episode if the team worked together to accomplish their shared goals.
 
-#### HQ Rooms & Facility Upgrades (Via Home Improvements)
-* **Lounge**: Chilling out/serious discussions grants 1 banked XP usable only to pay for Defy Fate at session end.
-* **Library**: `+1 forward` to Research on mundane topics at HQ.
-* **Occult Library**: `+1 forward` to Research on supernatural topics at HQ.
-* **Magical Laboratory**: `+1 forward` to ritual, spell, or alchemical rolls made at HQ.
-* **Protective Wards**: Monsters cannot enter (powerful monsters must perform special rituals to bypass).
-* **Consecrated Ground**: First scene at HQ per episode generates zero Doom.
-* **Armory**: Stockpile of rare monster-slaying weapons. Roll `+Cohesion` when requesting a specific weapon: on 10+ you have it; on 7–9 you have it with 1 use or needing repair.
-* **Infirmary**: Pick an extra option when performing First Aid at HQ.
-* **Defenses**: Integrated perimeter defenses: take +1 to Mix It Up at HQ.
-* **Workshop**: Dedicated space for building and repairing firearms, vehicles, and tech.
-* **Garage**: Large garage with a variety of vehicles ready.
-* **Dungeon**: Magically warded solitary confinement holding 1 entity (even incorporeal).
-* **Magical Armory**: *(Req: Armory & Magical Lab)*. Spend 2 `[gear]` to obtain restricted, military-grade, or magical equipment.
-* **The Cleaner**: Access to high-end cleanup concierge. Roll `+Cohesion` after a chaotic incident:
-  * `10+`: All mundane and supernatural evidence is scrubbed.
-  * `7–9`: Most evidence is cleared, but GM holds one remaining lead over you.
-  * `Miss`: GM advances a countdown clock.
+### Emotions
 
-### 5.5 Group Reputation Tags
-* Charitable, Chaotic, Connected, Cursed, Dangerous, Innovative, Magical, Professional, Trustworthy, Wealthy.
+* **The Hangout**: Mark XP when the group spends a scene doing something mundane together (eating, karaoke, watching movies) to recover from stress.
+* **The Heart-to-Heart**: Mark XP when two or more characters share a vulnerability, secret, or fear during a scene without judgment.
+* **The Rescue**: Mark XP when the group abandons a tactical advantage or objective to save a member who is in danger (leaving no one behind).
+* **The Right Thing**: Mark XP when the group collectively chooses to forgo payment or profit to do "the right thing".
 
----
+### Actions
 
-## 6. Equipment & Tag Tables
+* **The Plan Comes Together**: Mark XP when the group executes a complex plan where at least three different characters directly contributed a different type of move to the outcome.
+* **The Pivot**: Mark XP when the plan goes wrong, but the group successfully improvises a new solution without arguing or fracturing.
+* **The Big Score**: Mark XP when the group takes a significant step closer to beating their nemesis
+* **The Defense**: Mark XP when the group defends their resources, community, or the innocent from an external threat.
 
-### 6.1 Weapons
+The Group also marks XP through the Connections move, and in The First Episode (see [../advancement.md](../advancement.md)).
 
-| Category | Weapon | Damage | Tags / Special |
-| :--- | :--- | :--- | :--- |
-| **Melee / Unarmed** | Unarmed, Knife, Sword | Base | — |
-| **Melee (Heavy)** | Claymore / Large Weapon | +1 untyped | `+clumsy` |
-| **Small Arms** | Pistol, SMG | Base | — |
-| **Long Arms** | Shotgun | +1 untyped | `+loud` |
-| **Military Long Arms**| Assault Rifle | +1 untyped | `+target`, `+military` |
-| **Sniper** | Sniper Rifle | +1 Tough | `+military`, `+clumsy`, `+far` |
-| **Heavy / Ordinance** | Molotov Cocktail | Base | `+area`, `+fire`, `+dangerous` |
-| **Heavy / Ordinance** | Hand Grenade | +1 untyped | `+area`, `+piercing` |
-| **Heavy / Ordinance** | Flamethrower | +1 Tough | `+fire`, `+dangerous`, `+military` |
-| **Heavy / Ordinance** | Machine Gun | +2 untyped | `+target`, `+mounted`, `+military` |
-| **Heavy / Ordinance** | Rocket Launcher | +2 Tough | `+fire`, `+far`, `+slow`, `+clumsy`, `+military` |
+## Group Advances
 
-### 6.2 Armor
+XP (Spend **7** to advance)
 
-| Armor Type | Mechanical Effect |
-| :--- | :--- |
-| **Regular Clothing** | No mechanical benefit. |
-| **Armored Jacket / Trenchcoat** | `+1 None` (untyped) Stress box. |
-| **Body Armor** | `+1 Tough` Stress box. |
-| **Tactical Gear** | `+1 Any` Wound box. |
-| **Military Armor** | Flat damage reduction: `-1` to any damage taken. |
+* ☐ **Getting Along**: Advance Cohesion from -1 to 0
+* ☐ **Gear Pool**: *(Requires Cohesion 0 and Armory or Workshop)* The group manages a shared pool for `[gear]` instead of each team member having their own pools
+* ☐ **Teamwork**: Advance Cohesion from 0 to 1
+* ☐ **Knowledge Pool**: *(Requires Cohesion 1 and Library or Occult Library)* A shared pool for `[intel]`
+* ☐ **Well-Oiled Machine**: Advance Cohesion to 2
+* ☐ **Momentum Pool**: *(Requires Cohesion 2)* You have a pool of Momentum.
+* ☐ **Rolling Start**: You start with 1 `[momentum]`
+* ☐ **Dreamwork**: Advance Cohesion from 2 to 3
 
-### 6.3 Vehicles
+* ☐ **Base Income**: At the start of each episode, you gain a resource: an `[intel]`, a `[gear]` or a `[credit]`. If you have Gear Pool or Knowledge Pool, the resources are in the pool. If you do not, then the team decides who has them.
+* ☐ You start with 2 resources
+* ☐ You start with 3 resources
+* ☐ You start with 4 resources
 
-| Vehicle Type | Capacity | Tags / Special |
-| :--- | :--- | :--- |
-| **Sports Bike** | 1 person | `+fast`, `+exposed` |
-| **Chopper** | 1 person | `+looks`, `+exposed` |
-| **Car** | 2–4 people | Standard |
-| **Sports Car** | 2 people | `+fast` |
-| **Van** | 4–6 people | Standard |
-| **Ambulance** | 4–6 people | Standard |
-| **Armored Personnel Carrier (APC)** | 6–10 people | `+armored`, `+military` |
-| **Helicopter** | 4–6 people | Flight |
+The HQ advance, Home Improvements (☐☐☐☐) and the HQ rooms are also Group advances; see [HQ](#hq) below.
 
-### 6.4 Item & Equipment Property Tags
-* `+armored`: Passengers are shielded from external damage by the chassis.
-* `+clumsy`: Cumbersome and unwieldy; difficult to maneuver in tight spaces.
-* `+dangerous`: Failed rolls (or mixed 7–9 results) risk direct self-harm or catastrophic misfires.
-* `+exposed`: Passengers directly absorb damage directed at the vehicle.
-* `+far`: Ineffective at close range; requires standoff distance.
-* `+fast`: Gain +1 forward to outrun any vehicle lacking the `+fast` tag.
-* `+fire`: Sets combustible materials and targets on fire.
-* `+looks`: Distinctive styling grants +1 to appropriate social interaction rolls.
-* `+loud`: Emits high noise; cannot be suppressed or silenced by mundane accessories.
-* `+military`: Military-grade equipment. Possession or display attracts serious legal and institutional heat.
-* `+mounted`: Weapon must be anchored on a tripod or fixed vehicle mount before firing.
-* `+slow`: Weapon requires a dedicated action to reload after each discharge.
-* `+target`: Can engage 1 additional target per instance of this tag; all targets take identical damage.
-* `+piercing`: Bypasses armor protection.
-* `+unreliable`: Prone to jams, malfunctions, or triggering complications on a mixed success.
+## Momentum
+
+The Momentum pool starts at 0 for each episode. A single `[gear]` or `[intel]` can be exchanged for a `[momentum]` at the end of a scene in which the party made significant progress towards solving the mystery. You cannot hold more than `Cohesion+2` Momentum. Momentum can be spent for the following options:
+* Ignore the damage from a single attack
+* Deal your damage to a target that you cannot otherwise affect
+* Hold +1 playbook hold
+
+## HQ
+
+☐ **HQ**: You take control of a location to be your team's headquarters. Choose one of the below or tell the GM about a suitable location from an earlier episode:
+* An abandoned warehouse
+* A top floor apartment … in a bad part of town
+* A shipping container or two
+* A bar or club
+* A boring 3 bed, 2 bath in suburbia
+* Another location: ____________________
+
+And pick two of the following options:
+* It has some security
+* It is relatively anonymous
+* The neighbors aren't suspicious. Yet.
+* It has someone who looks after it when you're not there
+* You are the rightful owner and your presence is uncontested
+* Your location, or its entrance, is hard to find
+* You share in the profits, and the danger
+
+☐☐☐☐ **Home Improvements**: Pick another option above for HQ. For each Home Improvement, you can also buy a special room.
+
+### Rooms
+
+* ☐ **Lounge**: When you chill out at HQ, have a heart to heart or serious discussion, note down one XP that can only be used at the end of this session to pay for Defy Fate.
+* ☐ **Library**: When you hit the books, take `+1 forward` to Research on normal topics at HQ.
+* ☐ **Occult Library**: Your Library has occult tomes and grimoires, take `+1 forward` to Research about supernatural topics as well.
+* ☐ **Magical Laboratory**: When you perform magical rituals, spells or other supernatural effects that could be helped by access to the right potions, chemicals, artifacts or mystical tomes, take `+1 forward` on the roll if performed in the Lab.
+* ☐ **Protective Wards**: Your haven is safe from monsters: they cannot enter. Powerful monsters might be able to do something special to evade the wards, but not easily.
+* ☐ **Consecrated Ground**: The first scene at HQ per episode does not generate any Doom.
+* ☐ **Armory**: You have a stockpile of rare monster-killing weapons and items. If you need a particular special weapon, roll `+Cohesion`. On a `10+` you have it. On a `7–9` you have it, but only one use or it needs work to fix it.
+* ☐ **Infirmary**: Pick an additional option for First Aid.
+* ☐ **Defenses**: Your HQ has its own built-in defense and security systems. You roll at +1 to Mix It Up at HQ.
+* ☐ **Workshop**: You have a space for building and repairing guns, cars and other technology.
+* ☐ **Garage**: You have a large garage with a variety of vehicles at your disposal.
+* ☐☐ **Dungeon**: This room is magically and spiritually warded such that any creature, including incorporeal ones, cannot get out. There is only space for one creature in each dungeon.
+* ☐ **Magical Armory**: *(requires Armory and Magical Lab)* You have a secret space between the Armory and Lab where the "good stuff" is kept. In the Magical Armory you can spend 2 `[gear]` to get a (likely temporary) restricted, military-grade or magical piece of equipment.
+* ☐ **The Cleaner**: You have a "Cleaner" or "Concierge" on speed-dial (think Charon from John Wick, or Mr Kaplan from The Blacklist). When you leave a scene of supernatural or criminal chaos and don't want it tracked back to you, roll `+Cohesion`. On a `10+`, the scene is scrubbed of all natural and supernatural evidence. On a `7–9`, most of it is gone, but there might have been that one thing that was missed. The GM will hold this over you. On a miss, the GM will advance a countdown clock.
+
+## Reputation
+
+The Group is known for its successes and failures:
+* **Charitable**: You are known to look after others, even to your own detriment
+* **Chaotic**: You are known to cause chaos where you show up
+* **Connected**: You are known to be well connected with powerful and/or dangerous allies
+* **Cursed**: You are known to be haunted, cursed, doomed or otherwise have a collective dark fate
+* **Dangerous**: You are known to be dangerous
+* **Innovative**: You are known to come up with new and clever solutions
+* **Magical**: You are known, amongst the supernatural, to be highly magical
+* **Professional**: You are known to be professional and capable
+* **Trustworthy**: You are known to be trustworthy with secrets and tasks
+* **Wealthy**: You are known to have great resources
+
+Equipment, tags, weapons, armor and vehicles: see [../equipment.md](../equipment.md).

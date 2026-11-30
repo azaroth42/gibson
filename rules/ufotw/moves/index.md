@@ -2,21 +2,30 @@
 
 The basic moves, available to every character regardless of playbook.
 
+There are twelve basic moves, two per statistic:
+
 | | |
 |---|---|
-| [act-under-pressure.md](act-under-pressure.md) | +Cool to act despite an imminent threat |
-| [act-as-one.md](act-as-one.md) | +Cohesion, once, for the whole team under pressure |
-| [assess.md](assess.md) | +Sharp to study a situation. Ask from a closed list, take +1 forward |
-| [assist.md](assist.md) | +Cohesion to help. They take +1, deal +1, or regain stress |
-| [connections.md](connections.md) | When another player tells a story about their past, you were there too |
-| [declare-a-contact.md](declare-a-contact.md) | Name someone you know, now. Triggers Connections |
-| [defy-fate.md](defy-fate.md) | End of episode: roll to push back a countdown clock |
-| [everything-sucks.md](everything-sucks.md) | +Gravity when you are in an inescapable bind and need luck |
-| [fast-talk.md](fast-talk.md) | +Style to manipulate an NPC, or +Tough if you mean the threat |
-| [fight-another-day.md](fight-another-day.md) | +Tough when you are out of boxes and take damage. A miss is death |
-| [first-aid.md](first-aid.md) | +Cool to patch someone up. Pick two, or three on a 10+ |
-| [hit-the-streets.md](hit-the-streets.md) | +Style to go to a Contact for what you need |
-| [i-know-this.md](i-know-this.md) | Spend [intel] to have already learnt it |
-| [ive-got-that.md](ive-got-that.md) | Spend [gear] to already have the right equipment |
-| [mix-it-up.md](mix-it-up.md) | +Tough to attack. Damage, more damage, or avoid retribution |
-| [research.md](research.md) | +Sharp to consult accumulated knowledge. Ask from a closed list |
+| [mix-it-up.md](mix-it-up.md) | Mix It Up: Deal damage to an enemy (`+Tough`) |
+| [fight-another-day.md](fight-another-day.md) | Fight Another Day: Survive after being knocked out (`+Tough`) |
+| [act-under-pressure.md](act-under-pressure.md) | Act Under Pressure: Resolve a dangerous situation (`+Cool`) |
+| [first-aid.md](first-aid.md) | First Aid: Heal yourself or another character (`+Cool`) |
+| [research.md](research.md) | Research: Provide information about something (`+Sharp`) |
+| [assess.md](assess.md) | Assess: Perceive what is around you (`+Sharp`) |
+| [fast-talk.md](fast-talk.md) | Fast Talk: Convince someone to do something (`+Style`) |
+| [hit-the-streets.md](hit-the-streets.md) | Hit the Streets: Get something from someone you know (`+Style`) |
+| [everything-sucks.md](everything-sucks.md) | Everything Sucks: Rely on fate to escape from a situation (`+Gravity`) |
+| [defy-fate.md](defy-fate.md) | Defy Fate: Reduce your dark fate countdown clock (`+Gravity`) |
+| [assist.md](assist.md) | Assist: Help another character (`+Cohesion`) |
+| [act-as-one.md](act-as-one.md) | Act As One: Act Under Pressure as a team (`+Cohesion`) |
+
+There are also four special moves that do not require a roll:
+
+| | |
+|---|---|
+| [declare-a-contact.md](declare-a-contact.md) | Declare a Contact: Once per episode, declare someone you know. |
+| [connections.md](connections.md) | Connections: When triggered through another move, create a connection with another character |
+| [i-know-this.md](i-know-this.md) | I Know This!: Spend an [intel] to know something |
+| [ive-got-that.md](ive-got-that.md) | I’ve Got That!: Spend a [gear] to have the right piece of equipment |
+
+Every character can use all of these moves, as detailed in the files linked above.

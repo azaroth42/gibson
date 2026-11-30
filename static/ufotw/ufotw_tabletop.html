@@ -28,10 +28,15 @@
             bottom: 0;
             left: 0;
             right: 0;
+            background-color: white; /* shown when no map image is selected */
             background-size: contain;
             background-repeat: no-repeat;
             background-position: center;
             z-index: 0;
+        }
+
+        #map-container.has-map {
+            background-color: transparent;
         }
 
         .token {
@@ -46,6 +51,12 @@
             z-index: 10;
         }
 
+        .token, .clock-token {
+            transform-origin: center center;
+        }
+        .token.dragging, .clock-token.dragging {
+            transition: transform 0.25s ease;
+        }
         .token:active {
             cursor: grabbing;
         }
@@ -88,6 +99,38 @@
             text-overflow: ellipsis;
         }
 
+        /* Hold paddocks: one per active character, dragged next to that player */
+        .paddock {
+            position: absolute;
+            z-index: 8;
+            cursor: grab;
+        }
+        .paddock:active { cursor: grabbing; }
+        .paddock-inner {
+            background: rgba(13, 17, 23, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 12px;
+            padding: 6px 8px 8px;
+            transform-origin: center center;
+        }
+        /* Turn smoothly only while being dragged across to another edge */
+        .paddock.dragging .paddock-inner {
+            transition: transform 0.25s ease;
+        }
+        .paddock-name {
+            font-family: system-ui, sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            color: #e2e8f0;
+            text-align: center;
+            margin-bottom: 4px;
+            text-shadow: 0 1px 2px #000;
+        }
+        .paddock-pens {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+        }
         /* Countdown Clocks */
         .clock-token {
             position: absolute;
@@ -119,48 +162,48 @@
             text-align: center;
         }
 
-        .nav-bar {
+        /* Just a small back button, so the projected table stays clear */
+        .nav-back {
             position: fixed;
-            top: 12px;
-            left: 12px;
+            top: 8px;
+            left: 8px;
             z-index: 100;
-            background: rgba(15, 23, 42, 0.85);
-            border: 1px solid #9d4edd;
-            padding: 8px 14px;
-            border-radius: 6px;
+            width: 30px;
+            height: 30px;
             display: flex;
-            gap: 12px;
-            font-family: system-ui, sans-serif;
-            font-size: 0.85em;
-        }
-
-        .nav-bar a {
+            align-items: center;
+            justify-content: center;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid #9d4edd;
+            border-radius: 6px;
             color: #c77dff;
+            font-family: system-ui, sans-serif;
+            font-size: 18px;
+            line-height: 1;
             text-decoration: none;
-            font-weight: bold;
+            opacity: 0.6;
         }
-
-        .nav-bar a:hover {
+        .nav-back:hover {
+            opacity: 1;
             color: #fff;
-            text-decoration: underline;
         }
     </style>
 </head>
 <body>
-    <div class="nav-bar">
-        <a href="/">&larr; Dashboard</a>
-        <a href="/ufotw/select-map">Select Map</a>
-        <a href="/static/ufotw/gm_panel.html">GM Panel</a>
-    </div>
+    <a class="nav-back" href="/" title="Back to the Dashboard" aria-label="Back to the Dashboard">&larr;</a>
 
     <div id="table-surface">
         <div id="map-container"></div>
         <div id="tokens-layer"></div>
+        <div id="paddocks-layer"></div>
         <div id="clocks-layer"></div>
     </div>
 
+    <script src="/static/ufotw/hold.js"></script>
     <script>
         let characters = {};
+        let holdNames = {};   // playbook -> its hold's name (Sorcery, Destiny, ...)
+        let group = null;     // The Group: shared Gear, Intel and Momentum pools
         let clocks = {};
         let mapImage = null;
         let ws = null;
@@ -168,17 +211,32 @@
         const tableSurface = document.getElementById('table-surface');
         const mapContainer = document.getElementById('map-container');
         const tokensLayer = document.getElementById('tokens-layer');
+        const paddocksLayer = document.getElementById('paddocks-layer');
         const clocksLayer = document.getElementById('clocks-layer');
+
+        // Show the selected map, or a plain white table when there is none
+        function setMap(image) {
+            mapImage = image || null;
+            mapContainer.style.backgroundImage = mapImage ? `url('/static/maps/${mapImage}')` : 'none';
+            mapContainer.classList.toggle('has-map', !!mapImage);
+        }
 
         async function init() {
             // Load map state
             try {
                 const rMap = await fetch('/api/ufotw/gamestate');
                 const gData = await rMap.json();
-                if (gData.map_image) {
-                    mapImage = gData.map_image;
-                    mapContainer.style.backgroundImage = `url('/static/maps/${mapImage}')`;
-                }
+                setMap(gData.map_image);
+            } catch (e) { console.error(e); }
+
+            // Hold names come from each playbook's start-of-episode move
+            try {
+                holdNames = playbookHoldNames(await (await fetch('/ufotw/reference-moves')).json());
+            } catch (e) { console.error(e); }
+
+            // The Group's shared pools
+            try {
+                group = await (await fetch('/api/ufotw/group')).json();
             } catch (e) { console.error(e); }
 
             // Load characters
@@ -218,9 +276,11 @@
                 } else if (data.type === 'clock_delete') {
                     delete clocks[data.payload.id];
                     renderClocks();
+                } else if (data.type === 'group_update') {
+                    group = data.payload;
+                    renderPaddocks();
                 } else if (data.type === 'gamestate_update') {
-                    mapImage = data.payload.map_image;
-                    mapContainer.style.backgroundImage = mapImage ? `url('/static/maps/${mapImage}')` : 'none';
+                    setMap(data.payload.map_image);
                 }
             };
 
@@ -231,7 +291,8 @@
 
         function renderCharacters() {
             tokensLayer.innerHTML = '';
-            Object.values(characters).forEach(c => {
+            // Characters not in play this season (toggled on the GM panel) have no token.
+            Object.values(characters).filter(c => c.active !== false).forEach(c => {
                 const token = document.createElement('div');
                 token.className = 'token';
                 token.id = `char-token-${c.id}`;
@@ -247,8 +308,8 @@
                 token.innerHTML = `
                     <div class="token-circle" ondblclick="window.open('/static/ufotw/ufotw_sheet.html?id=${c.id}', '_blank')" title="Double-click to open character sheet">
                         <div class="token-boxes">
-                            <div>S: ${c.stress}/6</div>
-                            <div>W: ${c.wounds}/4</div>
+                            <div>S: ${c.stress}/${Math.max(6, (c.stress_types || []).length)}</div>
+                            <div>W: ${c.wounds}/${Math.max(4, (c.wound_types || []).length)}</div>
                             ${critStatus ? `<div>${critStatus}</div>` : ''}
                         </div>
                     </div>
@@ -256,14 +317,174 @@
                 `;
 
                 enableDrag(token, (x, y) => {
+                    token.classList.remove('dragging');
+                    c.x = Math.round(x); c.y = Math.round(y);
                     fetch(`/ufotw/characters/${c.id}`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ x: Math.round(x), y: Math.round(y) })
                     });
-                });
+                }, { onMove: () => { token.classList.add('dragging'); orientToken(token); } });
 
                 tokensLayer.appendChild(token);
+            });
+            renderPaddocks();
+        }
+
+        // Which table edge a paddock is nearest to, and how to turn it so that player reads it the right way up.
+        function edgeRotation(el) {
+            const W = tableSurface.clientWidth, H = tableSurface.clientHeight;
+            const cx = (parseInt(el.style.left) || 0) + el.offsetWidth / 2;
+            const cy = (parseInt(el.style.top) || 0) + el.offsetHeight / 2;
+            const edges = [['bottom', H - cy, 0], ['top', cy, 180], ['left', cx, 90], ['right', W - cx, -90]];
+            return edges.reduce((a, b) => (b[1] < a[1] ? b : a))[2];
+        }
+
+        function orientPaddock(el) {
+            el.querySelector('.paddock-inner').style.transform = `rotate(${edgeRotation(el)}deg)`;
+        }
+
+        // Keep a paddock fully on the table.
+        function clampToTable(el) {
+            const W = tableSurface.clientWidth, H = tableSurface.clientHeight;
+            el.style.left = `${Math.max(0, Math.min(W - el.offsetWidth, parseInt(el.style.left) || 0))}px`;
+            el.style.top = `${Math.max(0, Math.min(H - el.offsetHeight, parseInt(el.style.top) || 0))}px`;
+        }
+
+        // Paddocks are updated in place (never rebuilt), so they don't re-animate on every change.
+        const paddockEls = {};   // 'char-<id>' or 'group' -> element
+
+        function upsertPaddock(key, html, saved, save) {
+            let el = paddockEls[key];
+            if (!html) {   // nothing to show (e.g. the Group has no shared hold)
+                if (el) { el.remove(); delete paddockEls[key]; }
+                return null;
+            }
+            if (!el) {
+                el = document.createElement('div');
+                el.className = 'paddock';
+                el.id = `paddock-${key}`;
+                el.innerHTML = '<div class="paddock-inner"></div>';
+                paddocksLayer.appendChild(el);
+                paddockEls[key] = el;
+                enableDrag(el, () => {
+                    el.classList.remove('dragging');
+                    clampToTable(el);
+                    orientPaddock(el);
+                    orientTokens();
+                    save(parseInt(el.style.left), parseInt(el.style.top));
+                }, { onMove: () => { el.classList.add('dragging'); orientPaddock(el); orientTokens(); } });
+            }
+            if (el._html !== html) {
+                el.querySelector('.paddock-inner').innerHTML = html;
+                el._html = html;
+            }
+            if (!el.classList.contains('dragging') && saved.x != null && saved.y != null) {
+                el.style.left = `${saved.x}px`;
+                el.style.top = `${saved.y}px`;
+            }
+            return el;
+        }
+
+        function renderPaddocks() {
+            const H = tableSurface.clientHeight;
+            const keep = new Set();
+            const unplaced = [];
+            Object.values(characters).filter(c => c.active !== false)
+                .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+                .forEach(c => {
+                    const key = `char-${c.id}`;
+                    keep.add(key);
+                    const el = upsertPaddock(key, paddockHtml(c, holdNames), { x: c.hold_x, y: c.hold_y }, (x, y) => {
+                        c.hold_x = x; c.hold_y = y;   // keep locally until the server's update arrives
+                        fetch(`/ufotw/characters/${c.id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ hold_x: x, hold_y: y })
+                        });
+                    });
+                    if (c.hold_x == null || c.hold_y == null) unplaced.push(el);
+                });
+            if (group) {
+                keep.add('group');
+                const el = upsertPaddock('group', groupPaddockHtml(group), { x: group.hold_x, y: group.hold_y }, (x, y) => {
+                    group.hold_x = x; group.hold_y = y;
+                    fetch('/api/ufotw/group', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ hold_x: x, hold_y: y })
+                    });
+                });
+                if (el && (group.hold_x == null || group.hold_y == null)) unplaced.push(el);
+            }
+            Object.keys(paddockEls).filter(k => !keep.has(k)).forEach(k => { paddockEls[k].remove(); delete paddockEls[k]; });
+            // Paddocks not yet placed line up along the bottom edge, to be dragged to each player
+            let nextX = 20;
+            unplaced.filter(el => !el.classList.contains('dragging')).forEach(el => {
+                el.style.left = `${nextX}px`;
+                el.style.top = `${H - el.offsetHeight - 12}px`;
+                nextX += el.offsetWidth + 16;
+            });
+            Object.values(paddockEls).forEach(el => {
+                if (el.classList.contains('dragging')) return;
+                clampToTable(el);
+                orientPaddock(el);
+            });
+            orientTokens();
+        }
+
+        // ---- Character tokens and clocks face their player too ----
+        // Near the owner's paddock: turn the same way as that paddock. Else near a table edge: face that edge.
+        // Else upright. A clock's owner is the character it is named after ("Samantha's Dark Fate").
+        const NEAR_PADDOCK_PX = 150;   // gap between a token's centre and the paddock's edge
+        const NEAR_EDGE_PX = 170;      // distance from a token's centre to the table edge
+
+        function paddockRotation(el) {
+            const m = /rotate\((-?\d+)deg\)/.exec(el.querySelector('.paddock-inner').style.transform || '');
+            return m ? parseInt(m[1]) : 0;
+        }
+
+        function gapToRect(x, y, r) {
+            const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
+            return Math.hypot(dx, dy);
+        }
+
+        function tokenOwnerPaddocks(token) {
+            if (token.id.startsWith('char-token-')) {
+                const el = paddockEls[`char-${token.id.slice('char-token-'.length)}`];
+                return el ? [el] : [];
+            }
+            const clock = clocks[token.id.slice('clock-token-'.length)];
+            const m = clock && /^(.+?)['’]s\b/.exec(clock.name || '');
+            const owner = m && Object.values(characters).find(c => c.active !== false && (c.name || '').toLowerCase() === m[1].trim().toLowerCase());
+            if (owner) return paddockEls[`char-${owner.id}`] ? [paddockEls[`char-${owner.id}`]] : [];
+            return Object.values(paddockEls);   // unowned clocks follow whichever paddock they sit by
+        }
+
+        function tokenRotation(token) {
+            const surface = tableSurface.getBoundingClientRect();
+            const x = (parseInt(token.style.left) || 0) + token.offsetWidth / 2;
+            const y = (parseInt(token.style.top) || 0) + token.offsetHeight / 2;
+            let best = null;
+            tokenOwnerPaddocks(token).forEach(el => {
+                const r = el.querySelector('.paddock-inner').getBoundingClientRect();
+                const rect = { left: r.left - surface.left, right: r.right - surface.left, top: r.top - surface.top, bottom: r.bottom - surface.top };
+                const gap = gapToRect(x, y, rect);
+                if (gap <= NEAR_PADDOCK_PX && (!best || gap < best.gap)) best = { gap, rot: paddockRotation(el) };
+            });
+            if (best) return best.rot;
+            const W = tableSurface.clientWidth, H = tableSurface.clientHeight;
+            const edges = [[H - y, 0], [y, 180], [x, 90], [W - x, -90]].filter(([d]) => d <= NEAR_EDGE_PX);
+            return edges.length ? edges.reduce((a, b) => (b[0] < a[0] ? b : a))[1] : 0;
+        }
+
+        function orientToken(token) {
+            token.style.transform = `rotate(${tokenRotation(token)}deg)`;
+        }
+
+        function orientTokens() {
+            document.querySelectorAll('.token, .clock-token').forEach(t => {
+                if (!t.classList.contains('dragging')) orientToken(t);
             });
         }
 
@@ -288,6 +509,8 @@
                 `;
 
                 enableDrag(token, (x, y) => {
+                    token.classList.remove('dragging');
+                    k.x = Math.round(x); k.y = Math.round(y);
                     fetch(`/api/ufotw/clocks/${k.id}`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
@@ -295,11 +518,13 @@
                     });
                 }, {
                     onClick: (e) => handleClockClick(e, k.id),
-                    onDblClick: (e) => handleClockDblClick(e, k.id)
+                    onDblClick: (e) => handleClockDblClick(e, k.id),
+                    onMove: () => { token.classList.add('dragging'); orientToken(token); }
                 });
 
                 clocksLayer.appendChild(token);
             });
+            orientTokens();
         }
 
         function renderClockSegments(filled) {
@@ -412,6 +637,7 @@
                     e.preventDefault();
                     element.style.left = `${origX + dx}px`;
                     element.style.top = `${origY + dy}px`;
+                    if (clickOptions.onMove) clickOptions.onMove();
                 }
             }
 
@@ -433,6 +659,9 @@
                 }
             }
         }
+
+        // Re-face paddocks if the projected window changes size
+        window.addEventListener('resize', () => { document.querySelectorAll('.paddock').forEach(orientPaddock); orientTokens(); });
 
         init();
     </script>
