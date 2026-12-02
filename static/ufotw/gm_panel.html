@@ -808,6 +808,8 @@
                 } else if (msg.type === 'gamestate_update') {
                     doom = msg.payload.doom || 0;
                     document.getElementById('doom-val').textContent = doom;
+                } else if (msg.type === 'clock_update' || msg.type === 'clock_delete') {
+                    loadClocks();
                 } else if (msg.type === 'voice_command') {
                     addVoiceResult(msg.payload);
                 }

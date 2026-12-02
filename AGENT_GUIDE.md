@@ -266,7 +266,9 @@ The server (`gibson/voice.py`) asks the local LLM (MTPLX, OpenAI-compatible, `GI
 `http://127.0.0.1:8888/v1/chat/completions`; model = whatever the server serves unless `GIBSON_LLM_MODEL` is set;
 Qwen3.6-35B-A3B recommended) to extract `{character, field, gain|spend|set, amount}` changes under a
 JSON schema whose enums are the active characters and their pools (playbook hold, Power, Plan, other named pools,
-Intel, Gear, XP, plus the game's Doom). The LLM never does arithmetic: code checks each change (no overspending,
+Intel, Gear, XP), the game's Doom, the countdown clocks (field "Segments", 0–6) and "Other" (anything else, which is
+reported as not changeable instead of being forced onto the nearest listed value). A clock only changes if the
+command says "clock" or names the clock itself, so "Vivian's …" can't move Vivian's Dark Fate by accident. The LLM never does arithmetic: code checks each change (no overspending,
 playbook hold max 6) and applies it, then broadcasts `character_update` / `gamestate_update` and a `voice_command`
 message `{text, speaker, changes, applied, rejected, error, llm_s}`. The GM panel shows a log and a box for typing
 commands; the tabletop shows a toast.

@@ -14,6 +14,7 @@ const HOLD_COLORS = {
     Data: '#3b82f6', Blood: '#dc2626', Rage: '#ea580c', Sorcery: '#7c3aed',
     // other pools
     Power: '#f59e0b', Plan: '#10b981', Intel: '#0891b2', Gear: '#78716c', Momentum: '#84cc16',
+    Doom: '#991b1b',
 };
 const HOLD_EXTRA_COLORS = ['#e11d48', '#84cc16', '#06b6d4', '#d946ef', '#f97316', '#6366f1', '#65a30d', '#be185d'];
 

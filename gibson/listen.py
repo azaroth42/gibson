@@ -399,6 +399,7 @@ def main(argv=None):
     ap.add_argument("--no-commands", action="store_true", help="don't listen for 'Gibson, ...' commands")
     ap.add_argument("--require-done", action="store_true",
                     help="a command ends only when the speaker says 'done' (or after ~6 s of silence), never at a short pause")
+    ap.add_argument("--parent-pid", type=int, help=argparse.SUPPRESS)   # set by main.py --listen
     ap.add_argument("--dry-run-commands", action="store_true",
                     help="send commands to the app but don't change anything (the app reports what it would do)")
     args = ap.parse_args(argv)
@@ -452,6 +453,16 @@ def main(argv=None):
         stop.set()
         signal.signal(signal.SIGINT, signal.default_int_handler)
     signal.signal(signal.SIGINT, on_sigint)
+
+    if args.parent_pid:
+        # Started by main.py --listen: stop (cleanly) if the server goes away without stopping us, e.g. after a
+        # second Ctrl-C or a closed terminal. An orphaned listener would keep sending every command a second time.
+        def watch_parent():
+            while not stop.wait(2):
+                if os.getppid() != args.parent_pid:
+                    print("\n  the server has gone; stopping ...", flush=True)
+                    stop.set()
+        threading.Thread(target=watch_parent, daemon=True).start()
 
     try:
         if not args.no_asr:

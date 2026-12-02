@@ -340,10 +340,14 @@ class UFotWNoteAdd(BaseModel):
 class UFotWGameState(BaseModel):
     map_image: Optional[str] = None
     doom: int = 0
+    doom_x: Optional[int] = None   # tabletop position of the Doom paddock
+    doom_y: Optional[int] = None
 
 class UFotWGameStateUpdate(BaseModel):
     map_image: Optional[str] = None
     doom: Optional[int] = Field(default=None, ge=0)
+    doom_x: Optional[int] = None
+    doom_y: Optional[int] = None
 
 class UFotWGroup(BaseModel):
     """The Group: one shared record for the whole team."""

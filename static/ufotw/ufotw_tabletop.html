@@ -212,6 +212,7 @@
         let characters = {};
         let holdNames = {};   // playbook -> its hold's name (Sorcery, Destiny, ...)
         let group = null;     // The Group: shared Gear, Intel and Momentum pools
+        let gameState = null; // Doom and where its paddock sits
         let clocks = {};
         let mapImage = null;
         let ws = null;
@@ -234,6 +235,7 @@
             try {
                 const rMap = await fetch('/api/ufotw/gamestate');
                 const gData = await rMap.json();
+                gameState = gData;
                 setMap(gData.map_image);
             } catch (e) { console.error(e); }
 
@@ -288,7 +290,9 @@
                     group = data.payload;
                     renderPaddocks();
                 } else if (data.type === 'gamestate_update') {
+                    gameState = data.payload;
                     setMap(data.payload.map_image);
+                    renderPaddocks();
                 } else if (data.type === 'voice_command' && data.payload.applied.length) {
                     showVoiceToast(data.payload.applied);
                 }
@@ -436,6 +440,20 @@
                     });
                 });
                 if (el && (group.hold_x == null || group.hold_y == null)) unplaced.push(el);
+            }
+            if (gameState) {
+                // The GM's Doom pool, always shown (an empty pen at 0) so the table sees it grow.
+                keep.add('doom');
+                const el = upsertPaddock('doom', pensHtml('Doom', [{ name: 'Doom', value: gameState.doom || 0 }]),
+                    { x: gameState.doom_x, y: gameState.doom_y }, (x, y) => {
+                        gameState.doom_x = x; gameState.doom_y = y;
+                        fetch('/api/ufotw/gamestate', {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ doom_x: x, doom_y: y })
+                        });
+                    });
+                if (el && (gameState.doom_x == null || gameState.doom_y == null)) unplaced.push(el);
             }
             Object.keys(paddockEls).filter(k => !keep.has(k)).forEach(k => { paddockEls[k].remove(); delete paddockEls[k]; });
             // Paddocks not yet placed line up along the bottom edge, to be dragged to each player
