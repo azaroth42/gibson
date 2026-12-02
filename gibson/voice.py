@@ -27,8 +27,9 @@ PLAYBOOK_HOLD_MAX = 6
 CLOCK_SEGMENTS = 6
 
 SYSTEM = """You turn spoken game-master commands into changes to a Monster of the Week style game's numbers.
-The text comes from speech recognition, so expect mishearings: "spin"/"spent" mean "spend", "to"/"too" can
-mean "two", "for" can mean "four", and names may be misspelled (match them to the closest name listed).
+The text comes from speech recognition, so expect mishearings: "spin"/"spent" mean "spend", "said"/"sets"/"seek"/
+"sit" can mean "set", "to"/"too" can mean "two", "for" can mean "four", and names may be misspelled (match them to
+the closest name listed).
 
 Return every change the speaker asks for, in order. For each change:
 - what: the words the speaker used for the thing that changes (e.g. "destiny", "dark fate", "doom").

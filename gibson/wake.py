@@ -1,5 +1,12 @@
 """Spot "Gibson, <command>" in the live transcript and hand the command to the app.
 
+Two spotters, so a command is acted on quickly but never lost:
+- FastSpotter watches the fast streaming model's words (~2 s behind speech). When it hears "Gibson ... done" (or a
+  pause), it has the 30B model transcribe just that stretch of audio and sends the result straight away, about a
+  second after the command ends, however far behind the committed transcript is.
+- WakeSpotter watches the committed 30B words. The streaming model sometimes misses "Gibson", so this one catches
+  those commands, later. Both claim a command by the time of its wake word (Claims), so it is sent only once.
+
 WakeSpotter watches committed words (LiveTranscriber.on_word) and decides when a command has ended:
 a pause of `end_gap` s in the audio after its last word. Whether anyone is still talking comes from the
 fast streaming model (heard_after), not from the 30B model's uncommitted words, which on quiet audio are
@@ -9,6 +16,8 @@ thread, so the ASR loop never waits on the LLM.
 import queue
 import re
 import threading
+import time
+from difflib import SequenceMatcher
 
 import httpx
 
@@ -110,6 +119,115 @@ class WakeSpotter:
             if text:
                 self.log(f"\n  (command ended at {self.last_end:.1f}s, fired at {self.now:.1f}s audio time)")
                 self.on_command(text, self.speaker, self.wake_t)
+
+
+class Claims:
+    """Wake-word times of commands already sent, so the two spotters don't send the same command twice."""
+
+    def __init__(self, tol=2.0):
+        self.tol, self.times = tol, []
+
+    def claim(self, t):
+        """True (and remembered) if no command near time t was sent yet."""
+        if t is not None and any(abs(t - x) <= self.tol for x in self.times):
+            return False
+        if t is not None:
+            self.times = self.times[-50:] + [t]
+        return True
+
+
+def claimed_send(send, claims, log=print):
+    """Wrap a send(text, speaker, t) so a command whose wake word was already handled is dropped."""
+    def go(text, speaker=None, t=None):
+        if claims.claim(t):
+            send(text, speaker, t)
+        else:
+            log(f"\n  (already sent: {text!r})")
+    return go
+
+
+def is_wake(w):
+    return norm(w) in WAKE_WORDS
+
+
+def sounds_like_wake(w):
+    """Looser than is_wake, for the streaming model's rough words ("Gimpson", seen 2026-12-01). A false match only
+    costs one 30B pass: the fast spotter sends nothing unless the 30B also hears "Gibson"."""
+    n = norm(w)
+    return n in WAKE_WORDS or (5 <= len(n) <= 9 and SequenceMatcher(None, n, "gibson").ratio() >= 0.7)
+
+
+# The streaming model also writes "done" as "Don" (seen 2026-12-01).
+FAST_STOP_WORDS = STOP_WORDS | {"don"}
+
+
+class FastSpotter:
+    """Spot "Gibson ... done" in the streaming model's words and send the 30B's reading of that audio at once.
+
+    tr: the LiveTranscriber (stream_words(since), now, command_text(t0, t1)). Call tick() after each audio block.
+    Gaps as in WakeSpotter; times are audio seconds. The streaming model reports a word up to ~2 s late, so
+    silence only counts after stream_lag.
+    """
+
+    def __init__(self, tr, send, end_gap=1.6, short_gap=3.0, stream_lag=2.0, max_wait=8.0, max_words=30,
+                 require_done=False, log=print):
+        self.tr, self.send, self.log, self.max_words = tr, send, log, max_words
+        self.end_gap, self.short_gap, self.stream_lag, self.max_wait = end_gap, short_gap, stream_lag, max_wait
+        if require_done:
+            self.end_gap = self.short_gap = max_wait - 2.0
+        self.wake = None        # the streaming word "Gibson" of the command being collected
+        self.handled = -1.0     # audio time up to which commands are dealt with
+
+    def tick(self):
+        now = self.tr.now
+        words = [w for w in self.tr.stream_words(max(self.handled, now - 30)) if w["start"] > self.handled]
+        if self.wake is None:
+            self.wake = next((w for w in words if sounds_like_wake(w["text"])), None)
+            if self.wake is None:
+                return
+        # Walk the words after "Gibson" the way WakeSpotter does: the command ends at "done", at a pause (confirmed
+        # by someone speaking again, or by silence once the streaming model has had time to report speech), at
+        # another "Gibson", or after max_words / 12 s.
+        cmd, prev = [], self.wake["end"]
+        for w in words:
+            if w["start"] <= self.wake["start"]:
+                continue
+            if sounds_like_wake(w["text"]):
+                if cmd:
+                    return self._fire(cmd, prev)
+                self.wake, prev = w, w["end"]   # "Gibson ... Gibson, set ...": start from the later one
+                continue
+            if norm(w["text"]) in FAST_STOP_WORDS:
+                return self._fire(cmd, w["end"]) if cmd else self._drop(w["end"])
+            gap = self.end_gap if len(cmd) >= 3 else self.short_gap
+            if w["start"] - prev > gap:
+                return self._fire(cmd, prev) if cmd else self._drop(prev)
+            cmd.append(w)
+            prev = w["end"]
+            if len(cmd) >= self.max_words or prev - self.wake["end"] > 12:
+                return self._fire(cmd, prev)
+        gap = self.end_gap if len(cmd) >= 3 else self.short_gap
+        if now - self.stream_lag >= prev + gap or now - prev >= self.max_wait + self.stream_lag:
+            return self._fire(cmd, prev) if cmd else self._drop(prev)
+
+    def _drop(self, end):
+        self.log("\n  (fast: wake word, but no command followed)")
+        self.handled, self.wake = end, None
+
+    def _fire(self, after, end):
+        wake, self.wake, self.handled = self.wake, None, end
+        t = time.perf_counter()
+        text = self.tr.command_text(wake["start"], end)
+        took = time.perf_counter() - t
+        if text is None:
+            heard = " ".join(w["text"] for w in after)
+            self.log(f"\n  (fast: no 'Gibson' in the 30B reading of {heard!r}; leaving it to the transcript)")
+            return
+        if not text:
+            self.log("\n  (fast: the 30B heard 'Gibson' but nothing after it)")
+            return
+        self.log(f"\n  (fast: command ended at {end:.1f}s, sent at {self.tr.now:.1f}s audio time, 30B {took:.2f}s)")
+        self.send(text, wake["spk"], wake["start"])
 
 
 class CommandSender:

@@ -37,9 +37,11 @@ import os
 import numpy as np
 
 from .capture import ASR_SR, AudioCapture, FileSource, VideoCapture, list_devices, write_meta
-from .wake import CommandSender, WakeSpotter, app_terms
+from .wake import STOP_WORDS, Claims, CommandSender, FastSpotter, WakeSpotter, app_terms, claimed_send, is_wake
 
 WORDS_MODEL = "nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-NVFP4"
+# Smaller word models to compare against the 30B (--words-model); short names for the command line.
+WORDS_MODELS = {"30b": WORDS_MODEL, "parakeet": "mlx-community/parakeet-tdt-0.6b-v2", "qwen3-asr": "Qwen/Qwen3-ASR-1.7B-hf"}
 ANCHOR_MODEL = "mlx-community/nemotron-3.5-asr-streaming-0.6b"
 DIAR_MODEL = "mlx-community/Nemotron-3-Diarization"
 # NVIDIA's documented contextual prompt. Do NOT use mlx-audio's hotwords=, which leaks the term list
@@ -112,24 +114,43 @@ class LiveTranscriber:
     """
 
     def __init__(self, terms=(), step=1.5, window=12.0, gap=1.5, speculative=True, suppress_term_words=False, out_dir=None,
-                 on_word=None, on_utterance=None, clock=None, log=print):
+                 on_word=None, on_utterance=None, clock=None, highpass=100.0, context=None, max_defer=3.0,
+                 words_model=WORDS_MODEL, max_age=None, log=print):
         from mlx_audio.stt import load as load_stt
         from mlx_audio.vad import load as load_diar
 
         self.terms, self.step, self.window, self.gap = list(terms), step, window, gap
+        # context: start each 30B pass this many seconds before the last committed word (None: always `window` s
+        # back), so committed speech isn't decoded again every pass. max_defer: while captured audio is waiting,
+        # postpone a pass (up to this many seconds) and read the waiting audio first, so passes run on the freshest
+        # audio and a slow pass can't leave the loop further and further behind.
+        self.context, self.max_defer = context, max_defer
+        # max_age: commit a word once it is this many seconds old even if two passes haven't agreed on it yet
+        # (None: only when it is about to leave the window, ~10 s on far-field audio where passes often disagree).
+        self.max_age = max_age
+        self._last_pass_wall = step
         self.speculative = speculative
         self.suppress_term_words = suppress_term_words
         self.on_word, self.on_utterance, self.log = on_word, on_utterance, log
         self.clock = clock  # callable -> perf_counter() time of session t=0 (for delay stats)
         self.out_dir = Path(out_dir) if out_dir else None
+        # High-pass the audio the models hear (not the recording). On 2026-12-01 the projector added a 50-60 Hz
+        # hum ~25 dB above the room's floor, nearly all of the noise; speech above 200 Hz was 20-40 dB clear of it.
+        self._hp = self._hp_zi = None
+        if highpass:
+            from scipy.signal import butter, sosfilt_zi
+            self._hp = butter(4, highpass, "highpass", fs=ASR_SR, output="sos")
+            self._hp_zi = sosfilt_zi(self._hp) * 0.0
 
         log("loading models ...")
         t = time.perf_counter()
-        self.final_asr = load_stt(WORDS_MODEL, strict=True)
+        self.words_model = WORDS_MODELS.get(words_model, words_model)
+        self.final_asr = load_stt(self.words_model, strict=self.words_model == WORDS_MODEL)
+        self._kind = type(self.final_asr).__module__.split(".")[-2]   # nemotron_transcribe, parakeet, qwen3_asr
         self.stream_asr = load_stt(ANCHOR_MODEL)
         self.diar = load_diar(DIAR_MODEL, strict=True)
         self.diar.set_streaming_config("low")
-        self.final_asr.generate(np.zeros(ASR_SR * 4, np.float32))  # warm-up
+        self._words(np.zeros(ASR_SR * 4, np.float32), {})  # warm-up
         self.sess = self.stream_asr.create_speaker_streaming_session(self.diar, language="en-US")
         log(f"models ready in {time.perf_counter() - t:.0f}s")
 
@@ -152,6 +173,7 @@ class LiveTranscriber:
             self._words_fh = open(self.out_dir / "words.jsonl", "a")
             self._utt_fh = open(self.out_dir / "transcript.jsonl", "a")
             self._txt_fh = open(self.out_dir / "transcript.txt", "a")
+            self._pass_fh = open(self.out_dir / "passes.jsonl", "a")
 
     @property
     def now(self):
@@ -159,8 +181,12 @@ class LiveTranscriber:
 
     # ---- audio in ----
     def feed(self, block, behind_s=0.0):
-        """Add audio. `behind_s` (unconsumed capture backlog) only affects logging."""
+        """Add audio. `behind_s`: captured audio still waiting to be fed (s); a pass waits for it."""
         block = np.asarray(block, np.float32)
+        if self._hp is not None and len(block):
+            from scipy.signal import sosfilt
+            block, self._hp_zi = sosfilt(self._hp, block, zi=self._hp_zi)
+            block = block.astype(np.float32)
         self._buf = np.concatenate([self._buf, block])
         if len(self._buf) > 2 * self._keep:
             drop = len(self._buf) - self._keep
@@ -174,7 +200,11 @@ class LiveTranscriber:
         self._feed_rem = x
 
         if self.now >= self._next_pass:
+            if behind_s > 0.25 and self.now < self._next_pass + self.max_defer:
+                return   # newer audio is already waiting: read it first
+            t = time.perf_counter()
             self._pass(final=False)
+            self._last_pass_wall = time.perf_counter() - t
             self._next_pass = self.now + self.step
 
     def finish(self):
@@ -186,7 +216,7 @@ class LiveTranscriber:
             self._pass(final=True)
         self._close_utterance()
         if self.out_dir:
-            for fh in (self._words_fh, self._utt_fh, self._txt_fh):
+            for fh in (self._words_fh, self._utt_fh, self._txt_fh, self._pass_fh):
                 fh.close()
 
     def _add_tokens(self, deltas):
@@ -203,6 +233,34 @@ class LiveTranscriber:
                 out.append(dict(text=t.text.strip(), spk=spk, start=t.start, end=t.end))
         return [w for w in out if norm(w["text"])]
 
+    def stream_words(self, since):
+        """The streaming model's words {text, spk, start, end} that end after `since` (rough, but ~2 s behind)."""
+        return self._anchor_words(since)
+
+    def command_text(self, t0, t1):
+        """The 30B's words for a voice command spoken from t0 ("Gibson") to t1: the words after the wake word, up to
+        "done". None if the 30B doesn't hear the wake word (then it is probably not a command)."""
+        # From 1 s before "Gibson" (the streaming model's word times can be ~0.5 s off), and at least 3 s long: very
+        # short clips make the model echo the prompt. Words before the wake word are dropped below.
+        start = min(t0 - 1.0, t1 + 0.5 - 3.0)
+        a = max(0, int(start * ASR_SR) - self._buf_start)
+        b = max(0, int((t1 + 0.5) * ASR_SR) - self._buf_start)
+        clip = self._buf[a:b]
+        kw = dict(max_tokens=int(len(clip) / ASR_SR * 10) + 40)
+        if self.terms:
+            kw["prompt"] = PROMPT.format(", ".join(self.terms))
+        out = self._words(clip, kw)
+        hyp = self._strip_term_echo(strip_refusals([w for w in out.text.split() if norm(w)]))
+        wakes = [i for i, w in enumerate(hyp) if is_wake(w)]
+        if not wakes:
+            return None
+        cmd = []
+        for w in hyp[wakes[-1] + 1:]:
+            if norm(w).removesuffix("'s") in STOP_WORDS:
+                break
+            cmd.append(w)
+        return " ".join(cmd).strip(" ,.;:!?-")
+
     def heard_after(self, t):
         """Start time of the first word the streaming model heard after time t, or None (nobody talking)."""
         later = [x[1].start for x in self._toks if x[1].start > t and x[1].text.strip()]
@@ -212,6 +270,8 @@ class LiveTranscriber:
     def _pass(self, final):
         now = self.now
         ws = max(0.0, now - self.window)
+        if self.context is not None and self._committed:
+            ws = max(ws, min(self._committed[-1]["end"] - self.context, now - self.context))
         if len(self._toks) > 2000:
             self._toks = [x for x in self._toks if x[1].end >= ws - 10]
         anchors = [a for a in self._anchor_words(ws - 2) if a["end"] >= ws - 0.3]
@@ -224,15 +284,16 @@ class LiveTranscriber:
         s0 = int(ws * ASR_SR) - self._buf_start
         clip = self._buf[max(0, s0):]
         kw = dict(prompt=PROMPT.format(", ".join(self.terms))) if self.terms and now - ws >= 2.5 else {}
-        if self.speculative:
-            kw.update(speculative=True, num_draft_tokens=4)
         # Cap the output: fast speech is ~5 tokens/s. Without a cap a degenerate pass ("some, some, some, ...")
         # ran to the 16k-token default for ~2 minutes on 2026-12-01 and left the loop 140 s behind live.
         kw["max_tokens"] = int(self.window * 10) + 40
         t = time.perf_counter()
-        out = self.final_asr.generate(clip, **kw)
+        out = self._words(clip, kw)
         self.stats["passes"] += 1; self.stats["pass_s"] += time.perf_counter() - t
-        if out.finish_reason == "length":
+        if self.out_dir:
+            self._pass_fh.write(json.dumps(dict(t=round(now, 2), clip_s=round(len(clip) / ASR_SR, 2),
+                                                ms=round(1000 * (time.perf_counter() - t)), words=len(out.text.split()))) + "\n")
+        if getattr(out, "finish_reason", None) == "length":
             # Runaway repetition: ignore this pass; the next one covers the same audio.
             self.stats["runaway"] += 1
             self.log(f"\n  (ignored a runaway 30B pass: {' '.join(out.text.split()[:8])} ...)")
@@ -269,7 +330,10 @@ class LiveTranscriber:
             n = 0
             while n < min(len(new), len(self._pending)) and norm(new[n]) == norm(self._pending[n]):
                 n += 1
-            horizon = (now + self.step) - self.window + 1.0  # leaves the window before the next pass
+            # leaves the window before the next pass
+            horizon = (now + max(self.step, self._last_pass_wall)) - self.window + 1.0
+            if self.max_age is not None:
+                horizon = max(horizon, now - self.max_age)
             force = n
             for j in range(n, len(new)):
                 if new_own[j] is not None and new_own[j]["end"] < horizon:
@@ -281,6 +345,18 @@ class LiveTranscriber:
         self._pending = new[n:]
         if len(self._committed) > 600:
             self._committed = self._committed[-300:]
+
+    def _words(self, clip, kw):
+        """Run the word model on a clip. kw: prompt (context terms) and max_tokens, as the 30B takes them."""
+        if self._kind == "parakeet":   # no prompt, no token cap
+            import mlx.core as mx
+            return self.final_asr.generate(mx.array(clip))
+        if self._kind == "qwen3_asr":   # context terms go in the system prompt
+            sp = kw["prompt"].split("Context terms: ", 1)[1] if "prompt" in kw else None
+            return self.final_asr.generate(clip, language="English", system_prompt=sp, max_tokens=kw.get("max_tokens", 8192))
+        if self.speculative:
+            kw = dict(kw, speculative=True, num_draft_tokens=4)
+        return self.final_asr.generate(clip, **kw)
 
     def _strip_term_echo(self, hyp):
         """Drop runs of 3+ distinct context terms back to back (the prompt echoed into the transcript)."""
@@ -315,7 +391,7 @@ class LiveTranscriber:
             start = end = prev["end"] if prev else now
         delay = (time.perf_counter() - self.clock()) - end if self.clock and self.clock() else None
         w = dict(text=text, spk=spk, start=round(start, 2), end=round(end, 2),
-                 delay=round(delay, 2) if delay is not None else None)
+                 delay=round(delay, 2) if delay is not None else None, lag=round(now - end, 2))   # lag: in audio time
         self._committed.append(w)  # kept for alignment even when suppressed
         if suppress:
             self.stats["echo_words"] += 1
@@ -390,6 +466,13 @@ def main(argv=None):
     ap.add_argument("--terms-file", help="file of context terms, comma or newline separated")
     ap.add_argument("--step", type=float, default=1.5)
     ap.add_argument("--window", type=float, default=12.0)
+    ap.add_argument("--words-model", default="30b", help="word model: 30b, parakeet, qwen3-asr or a Hugging Face id")
+    ap.add_argument("--context", type=float, help="start each pass this many s before the last committed word "
+                    "(default: always --window s back)")
+    ap.add_argument("--max-age", type=float, help="commit a word once it is this many s old, agreed or not")
+    ap.add_argument("--max-defer", type=float, default=3.0, help="postpone a pass up to this long to read waiting audio first")
+    ap.add_argument("--highpass", type=float, default=100.0,
+                    help="cut hum and rumble below this many Hz before transcribing (0 = off; the recording is unfiltered)")
     ap.add_argument("--file", help="transcribe an audio file at real-time pace instead of the mic")
     ap.add_argument("--start", type=float, default=0.0)
     ap.add_argument("--duration", type=float)
@@ -397,6 +480,8 @@ def main(argv=None):
     ap.add_argument("--app", default=os.getenv("GIBSON_APP", "http://localhost:8000"),
                     help="GIBSON web app that applies voice commands (env GIBSON_APP)")
     ap.add_argument("--no-commands", action="store_true", help="don't listen for 'Gibson, ...' commands")
+    ap.add_argument("--no-fast-commands", action="store_true",
+                    help="only spot commands in the committed transcript (slower), not in the streaming words")
     ap.add_argument("--require-done", action="store_true",
                     help="a command ends only when the speaker says 'done' (or after ~6 s of silence), never at a short pause")
     ap.add_argument("--parent-pid", type=int, help=argparse.SUPPRESS)   # set by main.py --listen
@@ -445,8 +530,12 @@ def main(argv=None):
     write_meta(session, session=name, terms=terms, audio=src.meta(), video=video.meta() if video else None)
 
     tr, stop = None, threading.Event()
-    sender = CommandSender(args.app, dry_run=args.dry_run_commands, log=lambda m: print(m, flush=True)) if commands else None
-    spotter = WakeSpotter(sender.send, require_done=args.require_done, log=lambda m: print(m, flush=True)) if commands else None
+    say = lambda m: print(m, flush=True)
+    sender = CommandSender(args.app, dry_run=args.dry_run_commands, log=say) if commands else None
+    claims = Claims()
+    spotter = (WakeSpotter(claimed_send(sender.send, claims, say), require_done=args.require_done, log=say)
+               if commands else None)
+    fast = None
 
     def on_sigint(*_):  # first Ctrl-C: stop cleanly after the current step; second: abort
         print("\n  stopping ...", flush=True)
@@ -477,12 +566,18 @@ def main(argv=None):
                     spotter.word(w)
 
             tr = LiveTranscriber(terms, step=args.step, window=args.window, out_dir=session, on_word=show,
-                                 clock=lambda: src.t0)
+                                 clock=lambda: src.t0, highpass=args.highpass, context=args.context,
+                                 max_defer=args.max_defer, words_model=args.words_model,
+                                 max_age=args.max_age)
+            if commands and not args.no_fast_commands:
+                fast = FastSpotter(tr, claimed_send(sender.send, claims, say), require_done=args.require_done, log=say)
             last_note = time.time()
             for block in src.blocks():
                 if stop.is_set():
                     break
-                tr.feed(block)
+                tr.feed(block, src.backlog_s())
+                if fast:
+                    fast.tick()
                 if spotter:
                     spotter.tick(tr.now, tr.heard_after)
                 if time.time() - last_note > 30 and src.backlog_s() > 5:
@@ -514,7 +609,7 @@ def main(argv=None):
                     spotter.finish()
             except Exception:
                 traceback.print_exc()
-            meta["asr"] = dict(models=dict(words=WORDS_MODEL, anchors=ANCHOR_MODEL, diarization=DIAR_MODEL + " (low)"),
+            meta["asr"] = dict(models=dict(words=tr.words_model, anchors=ANCHOR_MODEL, diarization=DIAR_MODEL + " (low)"),
                                prompt=PROMPT, step=args.step, window=args.window, **tr.summary())
             print("\n\n" + json.dumps(meta["asr"], indent=1))
         write_meta(session, **meta)

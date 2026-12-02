@@ -262,6 +262,17 @@ the streaming model, which reports words up to ~1.9 s late, has had time to hear
 only "done" or ~6 s of silence end a command), drops re-committed duplicates, and posts the rest to
 `POST /ufotw/voice {text, speaker, dry_run}` on the app (`--app`, default `http://localhost:8000`; `--no-commands`,
 `--dry-run-commands`). At startup `listen.py` adds the app's active character names and hold pools to the context terms.
+On far-field table audio the committed words can be 7–11 s behind (consecutive 30B passes disagree, so words wait to
+be force-committed), so a second spotter, `FastSpotter`, watches the streaming model's rough words (~2 s behind) for
+"Gibson … done", has the 30B transcribe just that clip (~0.25 s), and sends it: ~1–2 s after "done", ~3.6 s after a
+pause. Nothing is sent unless the 30B also hears "Gibson". The committed-word spotter stays as a fallback (the
+streaming model sometimes misses "Gibson"); `Claims` drops a command whose wake word was already handled, so each
+command is sent once. `--no-fast-commands` turns the fast route off.
+
+The listener high-passes the audio the models hear at 100 Hz (`--highpass`, 0 = off; the recording is unfiltered):
+a projector's 50–60 Hz hum made the 30B invent text in quiet stretches. Experimental, off by default: `--max-age N`
+(force words after N s: faster on table audio but a little less accurate), `--context N` (shorter passes),
+`--words-model parakeet|qwen3-asr` (smaller word models, untested). Each session writes `passes.jsonl` (time per pass).
 The server (`gibson/voice.py`) asks the local LLM (MTPLX, OpenAI-compatible, `GIBSON_LLM_URL`, default
 `http://127.0.0.1:8888/v1/chat/completions`; model = whatever the server serves unless `GIBSON_LLM_MODEL` is set;
 Qwen3.6-35B-A3B recommended) to extract `{character, field, gain|spend|set, amount}` changes under a
