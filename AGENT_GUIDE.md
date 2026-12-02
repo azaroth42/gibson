@@ -251,6 +251,21 @@ table to `recordings/<session>/` (audio, optional video, `words.jsonl`, `transcr
 and options. The old in-server ASR (`gibson/asr.py`, `/api/transcribe`, `/api/asr/config`, the `/ws/audio/{char_id}`
 wake-word assistant and `static/audio_assistant.js`) has been removed.
 
+**Voice commands (UFotW).** `gibson/wake.py` watches the committed words for the wake word "Gibson", ends the
+command when the speaker says "done" or at a pause (1.6 s, 3 s if under 3 words; silence is only trusted once
+the streaming model, which reports words up to ~1.9 s late, has had time to hear it; `--require-done` makes
+only "done" or ~6 s of silence end a command), drops re-committed duplicates, and posts the rest to
+`POST /ufotw/voice {text, speaker, dry_run}` on the app (`--app`, default `http://localhost:8000`; `--no-commands`,
+`--dry-run-commands`). At startup `listen.py` adds the app's active character names and hold pools to the context terms.
+The server (`gibson/voice.py`) asks the local LLM (MTPLX, OpenAI-compatible, `GIBSON_LLM_URL`, default
+`http://127.0.0.1:8888/v1/chat/completions`; model = whatever the server serves unless `GIBSON_LLM_MODEL` is set;
+Qwen3.6-35B-A3B recommended) to extract `{character, field, gain|spend|set, amount}` changes under a
+JSON schema whose enums are the active characters and their pools (playbook hold, Power, Plan, other named pools,
+Intel, Gear, XP, plus the game's Doom). The LLM never does arithmetic: code checks each change (no overspending,
+playbook hold max 6) and applies it, then broadcasts `character_update` / `gamestate_update` and a `voice_command`
+message `{text, speaker, changes, applied, rejected, error, llm_s}`. The GM panel shows a log and a box for typing
+commands; the tabletop shows a toast.
+
 ---
 
 ## 9. Frontend Structure & UI Design

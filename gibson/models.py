@@ -308,6 +308,12 @@ class UFotWHoldEveryone(BaseModel):
     pool: str = Field(min_length=1, max_length=30)
     value: int = Field(ge=0)
 
+class UFotWVoiceCommand(BaseModel):
+    """Words after the wake word ("Gibson, ..."), from the live transcriber or typed in the GM panel."""
+    text: str = Field(min_length=1, max_length=500)
+    speaker: Optional[str] = None
+    dry_run: bool = False   # extract and check, but don't change anything
+
 class UFotWContactAdd(BaseModel):
     name: str
     description: Optional[str] = None

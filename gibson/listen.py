@@ -16,6 +16,10 @@ words.jsonl (every committed word), transcript.jsonl / transcript.txt (utterance
     python -m gibson.listen --session 2026-12-03-ufotw --terms-file rules/ufotw/terms.txt --video
     python -m gibson.listen --file some_episode.mp3 --start 600 --duration 300   # test on a recording
     python -m gibson.listen --list-devices
+
+Voice commands: words after "Gibson" ("Gibson, give Vivian two Destiny") are posted to the app's
+/ufotw/voice (--app, default http://localhost:8000), which has the local LLM interpret and apply them.
+The app's active characters and their hold pools are added to the context terms at startup.
 """
 import argparse
 import json
@@ -28,9 +32,12 @@ import traceback
 from difflib import SequenceMatcher
 from pathlib import Path
 
+import os
+
 import numpy as np
 
 from .capture import ASR_SR, AudioCapture, FileSource, VideoCapture, list_devices, write_meta
+from .wake import CommandSender, WakeSpotter, app_terms
 
 WORDS_MODEL = "nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-NVFP4"
 ANCHOR_MODEL = "mlx-community/nemotron-3.5-asr-streaming-0.6b"
@@ -60,6 +67,26 @@ def project(words, anchors):
         if own[j] is None:
             own[j] = own[j - 1] if j else next((o for o in own if o is not None), 0)
     return [anchors[o] for o in own]
+
+
+# On silence or noise the 30B model sometimes answers like a chat assistant ("I'm sorry, I cannot provide a
+# transcription as there is no audio input received. Please provide the audio file ..."). Drop such sentences.
+REFUSAL = re.compile(r"\b(provide (a|the) (transcription|audio file)|no (speech|audio) in the provided audio|no audio input"
+                     r"|cannot (process|transcribe) audio|I am text-based|contains only background noise"
+                     r"|audio (file|input) for transcription)", re.I)
+
+
+def strip_refusals(hyp):
+    out, sent = [], []
+    for w in hyp:
+        sent.append(w)
+        if w[-1] in ".?!":
+            if not REFUSAL.search(" ".join(sent)):
+                out += sent
+            sent = []
+    if sent and not REFUSAL.search(" ".join(sent)):
+        out += sent
+    return out
 
 
 def heard_nearby(word, k, anchors, radius=8):
@@ -117,7 +144,7 @@ class LiveTranscriber:
         self._pending = []
         self._next_pass = step
         self._utt = None
-        self.stats = dict(passes=0, skipped=0, pass_s=0.0, words=0, forced=0, echo_words=0, delays=[])
+        self.stats = dict(passes=0, skipped=0, runaway=0, pass_s=0.0, words=0, forced=0, echo_words=0, delays=[])
         self._term_words = {w for t in self.terms for w in map(norm, t.split()) if len(w) >= 4 and w not in TERM_STOP}
         self._term_toks = sorted(([norm(x) for x in t.split() if norm(x)] for t in self.terms), key=len, reverse=True)
         if self.out_dir:
@@ -176,6 +203,11 @@ class LiveTranscriber:
                 out.append(dict(text=t.text.strip(), spk=spk, start=t.start, end=t.end))
         return [w for w in out if norm(w["text"])]
 
+    def heard_after(self, t):
+        """Start time of the first word the streaming model heard after time t, or None (nobody talking)."""
+        later = [x[1].start for x in self._toks if x[1].start > t and x[1].text.strip()]
+        return min(later) if later else None
+
     # ---- 30B pass + LocalAgreement ----
     def _pass(self, final):
         now = self.now
@@ -194,9 +226,18 @@ class LiveTranscriber:
         kw = dict(prompt=PROMPT.format(", ".join(self.terms))) if self.terms and now - ws >= 2.5 else {}
         if self.speculative:
             kw.update(speculative=True, num_draft_tokens=4)
+        # Cap the output: fast speech is ~5 tokens/s. Without a cap a degenerate pass ("some, some, some, ...")
+        # ran to the 16k-token default for ~2 minutes on 2026-12-01 and left the loop 140 s behind live.
+        kw["max_tokens"] = int(self.window * 10) + 40
         t = time.perf_counter()
-        hyp = [w for w in self.final_asr.generate(clip, **kw).text.split() if norm(w)]
+        out = self.final_asr.generate(clip, **kw)
         self.stats["passes"] += 1; self.stats["pass_s"] += time.perf_counter() - t
+        if out.finish_reason == "length":
+            # Runaway repetition: ignore this pass; the next one covers the same audio.
+            self.stats["runaway"] += 1
+            self.log(f"\n  (ignored a runaway 30B pass: {' '.join(out.text.split()[:8])} ...)")
+            return
+        hyp = strip_refusals([w for w in out.text.split() if norm(w)])
         hyp = self._strip_term_echo(hyp)
         own = project(hyp, anchors)
         # Optional (off by default): drop a context-term word with nothing similar among the nearby streaming
@@ -306,7 +347,7 @@ class LiveTranscriber:
     def summary(self):
         s, d = self.stats, np.array(self.stats["delays"])
         out = dict(audio_s=round(self.now, 1), words=s["words"], forced_words=s["forced"], passes=s["passes"],
-                   skipped_silent=s["skipped"], echo_words_removed=s["echo_words"],
+                   skipped_silent=s["skipped"], runaway_passes=s["runaway"], echo_words_removed=s["echo_words"],
                    mean_pass_ms=round(1000 * s["pass_s"] / max(1, s["passes"])),
                    gpu_duty=round(s["pass_s"] / max(self.now, 1e-9), 3))
         if len(d):
@@ -319,8 +360,8 @@ def fmt_t(t):
     return f"{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:04.1f}"
 
 
-def load_terms(args):
-    terms = []
+def load_terms(args, first=()):
+    terms = list(first)
     if args.terms_file:
         for line in open(args.terms_file):
             if not line.lstrip().startswith("#"):
@@ -353,6 +394,13 @@ def main(argv=None):
     ap.add_argument("--start", type=float, default=0.0)
     ap.add_argument("--duration", type=float)
     ap.add_argument("--fast", action="store_true", help="with --file: don't pace to real time")
+    ap.add_argument("--app", default=os.getenv("GIBSON_APP", "http://localhost:8000"),
+                    help="GIBSON web app that applies voice commands (env GIBSON_APP)")
+    ap.add_argument("--no-commands", action="store_true", help="don't listen for 'Gibson, ...' commands")
+    ap.add_argument("--require-done", action="store_true",
+                    help="a command ends only when the speaker says 'done' (or after ~6 s of silence), never at a short pause")
+    ap.add_argument("--dry-run-commands", action="store_true",
+                    help="send commands to the app but don't change anything (the app reports what it would do)")
     args = ap.parse_args(argv)
 
     if args.list_devices:
@@ -363,7 +411,16 @@ def main(argv=None):
     if session.exists() and any(session.iterdir()) and not args.file:
         sys.exit(f"{session} already exists; choose another --session")
     session.mkdir(parents=True, exist_ok=True)
-    terms = load_terms(args)
+    commands = not args.no_commands and not args.no_asr
+    first = []
+    if commands:
+        try:
+            first = app_terms(args.app)
+            print(f"voice commands -> {args.app}  (terms from the app: {', '.join(first)})", flush=True)
+        except Exception as e:
+            print(f"warning: can't reach the app at {args.app} ({e}); commands will be sent there anyway", flush=True)
+            first = ["Gibson"]
+    terms = load_terms(args, first)
 
     if args.file:
         src = FileSource(args.file, start=args.start, duration=args.duration, realtime=not args.fast)
@@ -381,6 +438,8 @@ def main(argv=None):
     write_meta(session, session=name, terms=terms, audio=src.meta(), video=video.meta() if video else None)
 
     tr, stop = None, threading.Event()
+    sender = CommandSender(args.app, dry_run=args.dry_run_commands, log=lambda m: print(m, flush=True)) if commands else None
+    spotter = WakeSpotter(sender.send, require_done=args.require_done, log=lambda m: print(m, flush=True)) if commands else None
 
     def on_sigint(*_):  # first Ctrl-C: stop cleanly after the current step; second: abort
         print("\n  stopping ...", flush=True)
@@ -397,6 +456,8 @@ def main(argv=None):
                     cur[0] = w["spk"]
                     print(f"\n[{fmt_t(w['start'])}] {w['spk']}:", end="")
                 print(" " + w["text"], end="", flush=True)
+                if spotter:
+                    spotter.word(w)
 
             tr = LiveTranscriber(terms, step=args.step, window=args.window, out_dir=session, on_word=show,
                                  clock=lambda: src.t0)
@@ -405,6 +466,8 @@ def main(argv=None):
                 if stop.is_set():
                     break
                 tr.feed(block)
+                if spotter:
+                    spotter.tick(tr.now, tr.heard_after)
                 if time.time() - last_note > 30 and src.backlog_s() > 5:
                     print(f"\n  (catching up: {src.backlog_s():.0f}s behind live)", flush=True)
                     last_note = time.time()
@@ -430,12 +493,16 @@ def main(argv=None):
                     for block in src.blocks():  # anything captured but not yet consumed
                         tr.feed(block)
                 tr.finish()
+                if spotter:
+                    spotter.finish()
             except Exception:
                 traceback.print_exc()
             meta["asr"] = dict(models=dict(words=WORDS_MODEL, anchors=ANCHOR_MODEL, diarization=DIAR_MODEL + " (low)"),
                                prompt=PROMPT, step=args.step, window=args.window, **tr.summary())
             print("\n\n" + json.dumps(meta["asr"], indent=1))
         write_meta(session, **meta)
+        if sender:
+            sender.close()
         print(f"\nsaved {session}/")
 
 

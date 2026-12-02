@@ -14,6 +14,7 @@ import asyncio
 from gibson.db import init_db, get_db_pool
 from gibson.models import *
 from gibson.tunnel import connect_ngrok
+from gibson import voice
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -892,6 +893,90 @@ async def set_ufotw_hold_everyone(change: UFotWHoldEveryone):
     for c in chars:
         await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": c.model_dump()})
     return chars
+
+# Voice commands: "Gibson, give Vivian two Destiny" (gibson/listen.py posts the words after the wake word)
+async def _voice_state(conn, lock=False):
+    """Active characters, playbook hold names and Doom, as plain dicts for gibson.voice."""
+    rows = await conn.fetch(
+        "SELECT id, name, playbook, playbook_hold, intel, gear, xp, hold FROM ufotw_characters "
+        "WHERE active IS NOT FALSE ORDER BY id" + (" FOR UPDATE" if lock else ""))
+    chars = [dict(r) for r in rows]
+    for c in chars:
+        if not isinstance(c['hold'], dict):
+            c['hold'] = json.loads(c['hold'] or '{}')
+    moves = await conn.fetch("SELECT playbook, type, description FROM ufotw_reference_moves WHERE type = 'starting'")
+    hold_names = voice.hold_names_from_moves([dict(m) for m in moves])
+    gs = await conn.fetchrow("SELECT id, doom FROM ufotw_game_state ORDER BY id LIMIT 1" + (" FOR UPDATE" if lock else ""))
+    if not gs:
+        gs = await conn.fetchrow("INSERT INTO ufotw_game_state (map_image) VALUES (NULL) RETURNING id, doom")
+    return chars, hold_names, gs['id'], gs['doom'] or 0
+
+@app.post("/ufotw/voice")
+async def ufotw_voice_command(cmd: UFotWVoiceCommand):
+    """Interpret one spoken command with the local LLM and apply it. Every outcome is broadcast as a
+    voice_command message so the GM panel and tabletop can show what was heard and done."""
+    if not hasattr(app.state, "voice_lock"):
+        app.state.voice_lock = asyncio.Lock()
+    result = {"text": cmd.text, "speaker": cmd.speaker, "changes": [], "applied": [], "rejected": [],
+              "error": None, "llm_s": None, "dry_run": cmd.dry_run}
+    async with app.state.voice_lock:
+        try:
+            async with app.state.pool.acquire() as conn:
+                chars, hold_names, _, doom = await _voice_state(conn)
+            changes, result["llm_s"], result["model"] = await voice.extract_changes(cmd.text, chars, hold_names, doom)
+            result["changes"] = [voice.describe(ch) for ch in changes]
+        except Exception as e:
+            result["error"] = f"couldn't interpret the command: {e.__class__.__name__}: {e}"
+            changes = []
+        touched, doom_changed = {}, False
+        if changes:
+            async with app.state.pool.acquire() as conn:
+                async with conn.transaction():
+                    # Re-read under lock and apply in order, so "give 2 then spend 1" sees the first change.
+                    chars, hold_names, gs_id, doom = await _voice_state(conn, lock=True)
+                    for ch in changes:
+                        try:
+                            ops = voice.plan_change(ch, chars, hold_names, doom)
+                        except ValueError as e:
+                            result["rejected"].append(f"{voice.describe(ch)}: {e}")
+                            continue
+                        for c, key, new, summary in ops:
+                            if c is None:
+                                doom, doom_changed = new, True
+                            elif key == 'xp':
+                                c['xp'] = new
+                            elif key in HOLD_COLUMNS:
+                                c[HOLD_COLUMNS[key]] = new
+                            elif new:
+                                c['hold'][key] = new
+                            else:
+                                c['hold'].pop(key, None)
+                            if c is not None:
+                                touched[c['id']] = c
+                            result["applied"].append(summary)
+                    if not cmd.dry_run:
+                        for c in touched.values():
+                            await conn.execute(
+                                "UPDATE ufotw_characters SET playbook_hold = $1, intel = $2, gear = $3, xp = $4, hold = $5 "
+                                "WHERE id = $6", c['playbook_hold'], c['intel'], c['gear'], c['xp'], c['hold'], c['id'])
+                        if doom_changed:
+                            await conn.execute("UPDATE ufotw_game_state SET doom = $1 WHERE id = $2", doom, gs_id)
+                if not cmd.dry_run:
+                    updated = [await get_ufotw_character_internal(conn, cid) for cid in touched]
+                    gamestate = dict(await conn.fetchrow(
+                        "SELECT map_image, doom FROM ufotw_game_state WHERE id = $1", gs_id)) if doom_changed else None
+            if not cmd.dry_run:
+                for u in updated:
+                    await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": u.model_dump()})
+                if gamestate:
+                    await broadcast_ufotw_tabletop(app, {"type": "gamestate_update", "payload": gamestate})
+        elif not result["error"]:
+            result["error"] = "not a command I understood"
+    print(f"[voice] {cmd.speaker or '?'}: {cmd.text!r} -> {result['applied'] or result['rejected'] or result['error']}"
+          f" ({result['llm_s'] or 0:.1f}s)")
+    if not cmd.dry_run:
+        await broadcast_ufotw_tabletop(app, {"type": "voice_command", "payload": result})
+    return result
 
 @app.post("/ufotw/characters/{char_id}/contacts", response_model=UFotWCharacter)
 async def add_ufotw_contact(char_id: int, contact: UFotWContactAdd):

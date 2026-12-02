@@ -66,8 +66,9 @@
             height: 76px;
             border-radius: 50%;
             background: #1a202c;
-            border: 3px solid #9d4edd;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6), 0 0 12px rgba(157, 78, 221, 0.4);
+            /* ring and glow in the colour of the character's playbook hold (set per token as --glow) */
+            border: 3px solid var(--glow, #9d4edd);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6), 0 0 14px 3px var(--glow, rgba(157, 78, 221, 0.4));
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -187,6 +188,13 @@
             opacity: 1;
             color: #fff;
         }
+        .voice-toast {
+            position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 1000;
+            background: rgba(26, 32, 44, 0.92); color: #f7fafc; border: 2px solid #9d4edd; border-radius: 10px;
+            padding: 10px 20px; font-size: 1.3em; font-weight: bold; box-shadow: 0 0 18px rgba(157, 78, 221, 0.5);
+            transition: opacity 1s; pointer-events: none;
+        }
+        .voice-toast.fade { opacity: 0; }
     </style>
 </head>
 <body>
@@ -281,12 +289,24 @@
                     renderPaddocks();
                 } else if (data.type === 'gamestate_update') {
                     setMap(data.payload.map_image);
+                } else if (data.type === 'voice_command' && data.payload.applied.length) {
+                    showVoiceToast(data.payload.applied);
                 }
             };
 
             ws.onclose = () => {
                 setTimeout(setupWebSocket, 2000);
             };
+        }
+
+        // Briefly show what a voice command changed ("Vivian: Destiny 3 → 5"), so the table sees it happen.
+        function showVoiceToast(lines) {
+            const toast = document.createElement('div');
+            toast.className = 'voice-toast';
+            toast.textContent = lines.join('   ·   ');
+            document.body.appendChild(toast);
+            setTimeout(() => toast.classList.add('fade'), 4000);
+            setTimeout(() => toast.remove(), 5000);
         }
 
         function renderCharacters() {
@@ -306,7 +326,7 @@
                 if (c.kod) critStatus = ' <span style="color:#e53e3e">KO</span>';
 
                 token.innerHTML = `
-                    <div class="token-circle" ondblclick="window.open('/static/ufotw/ufotw_sheet.html?id=${c.id}', '_blank')" title="Double-click to open character sheet">
+                    <div class="token-circle" style="--glow:${holdColor(holdNames[c.playbook] || '')}" ondblclick="window.open('/static/ufotw/ufotw_sheet.html?id=${c.id}', '_blank')" title="Double-click to open character sheet">
                         <div class="token-boxes">
                             <div>S: ${c.stress}/${Math.max(6, (c.stress_types || []).length)}</div>
                             <div>W: ${c.wounds}/${Math.max(4, (c.wound_types || []).length)}</div>
