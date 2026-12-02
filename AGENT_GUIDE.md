@@ -251,6 +251,11 @@ table to `recordings/<session>/` (audio, optional video, `words.jsonl`, `transcr
 and options. The old in-server ASR (`gibson/asr.py`, `/api/transcribe`, `/api/asr/config`, the `/ws/audio/{char_id}`
 wake-word assistant and `static/audio_assistant.js`) has been removed.
 
+`python main.py --listen` starts the listener as a child process (in its own session, so a terminal Ctrl-C reaches
+only the server, which then sends it one SIGINT and waits for it to finish the transcript); pass listener options
+with `--listen-args "--session 2026-12-03-ufotw --video --require-done"`, or set `GIBSON_LISTEN=1` /
+`GIBSON_LISTEN_ARGS` when running `hypercorn main:app` directly.
+
 **Voice commands (UFotW).** `gibson/wake.py` watches the committed words for the wake word "Gibson", ends the
 command when the speaker says "done" or at a pause (1.6 s, 3 s if under 3 words; silence is only trusted once
 the streaming model, which reports words up to ~1.9 s late, has had time to hear it; `--require-done` makes

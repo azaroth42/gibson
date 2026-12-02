@@ -414,12 +414,18 @@ def main(argv=None):
     commands = not args.no_commands and not args.no_asr
     first = []
     if commands:
-        try:
-            first = app_terms(args.app)
-            print(f"voice commands -> {args.app}  (terms from the app: {', '.join(first)})", flush=True)
-        except Exception as e:
-            print(f"warning: can't reach the app at {args.app} ({e}); commands will be sent there anyway", flush=True)
-            first = ["Gibson"]
+        for attempt in range(20):   # when main.py starts us, the server may still be starting
+            try:
+                first = app_terms(args.app)
+                print(f"voice commands -> {args.app}  (terms from the app: {', '.join(first)})", flush=True)
+                break
+            except Exception as e:
+                if attempt == 19:
+                    print(f"warning: can't reach the app at {args.app} ({e}); commands will be sent there anyway",
+                          flush=True)
+                    first = ["Gibson"]
+                else:
+                    time.sleep(1)
     terms = load_terms(args, first)
 
     if args.file:

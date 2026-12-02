@@ -11,10 +11,40 @@ from contextlib import asynccontextmanager
 from hypercorn.asyncio import serve
 from hypercorn.config import Config
 import asyncio
+import shlex
+import signal
+import subprocess
+import sys
 from gibson.db import init_db, get_db_pool
 from gibson.models import *
 from gibson.tunnel import connect_ngrok
 from gibson import voice
+
+def start_listener():
+    """Start live transcription + voice commands (python -m gibson.listen) as a child process, if asked to
+    (python main.py --listen, or GIBSON_LISTEN=1). It runs in its own session so a Ctrl-C in the terminal
+    reaches only the server, which then stops the listener once, cleanly (a second SIGINT would abort it)."""
+    if os.environ.get("GIBSON_LISTEN", "").lower() not in ("1", "true", "yes"):
+        return None
+    extra = shlex.split(os.environ.get("GIBSON_LISTEN_ARGS", ""))
+    if "--terms-file" not in extra:
+        extra += ["--terms-file", "rules/ufotw/terms.txt"]
+    if "--app" not in extra:
+        extra += ["--app", f"http://127.0.0.1:{os.environ.get('PORT', '8000')}"]
+    cmd = [sys.executable, "-u", "-m", "gibson.listen", *extra]
+    print("starting listener:", " ".join(cmd[2:]), flush=True)
+    return subprocess.Popen(cmd, start_new_session=True)
+
+async def stop_listener(proc, timeout=120):
+    if not proc or proc.poll() is not None:
+        return
+    print("stopping listener (finishing the transcript) ...", flush=True)
+    proc.send_signal(signal.SIGINT)
+    try:
+        await asyncio.to_thread(proc.wait, timeout)
+    except subprocess.TimeoutExpired:
+        print("listener didn't stop in time; terminating it", flush=True)
+        proc.terminate()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -24,8 +54,10 @@ async def lifespan(app: FastAPI):
     app.state.tabletop_connections = []
     app.state.dw_tabletop_connections = []
     app.state.ufotw_tabletop_connections = []
+    listener = start_listener()   # it waits for the server to answer before fetching names and pools
     yield
     # Shutdown
+    await stop_listener(listener)
     await app.state.pool.close()
 
 async def broadcast_tabletop(app, message: dict):
@@ -1819,9 +1851,18 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Gibson Web Server")
     parser.add_argument("--ngrok", action="store_true", help="Start ngrok tunnel")
     parser.add_argument("--port", type=int, default=8000, help="Port to bind (default: 8000)")
+    parser.add_argument("--listen", action="store_true",
+                        help="also run live transcription + 'Gibson, ...' voice commands (python -m gibson.listen)")
+    parser.add_argument("--listen-args", default="",
+                        help='extra options for gibson.listen, e.g. "--session 2026-12-03-ufotw --video --require-done"')
     args, _ = parser.parse_known_args()
 
     port = int(os.environ.get("PORT", args.port))
+    os.environ["PORT"] = str(port)
+    if args.listen:
+        os.environ["GIBSON_LISTEN"] = "1"
+    if args.listen_args:
+        os.environ["GIBSON_LISTEN_ARGS"] = args.listen_args
     if args.ngrok or os.environ.get("USE_NGROK", "").lower() in ("1", "true", "yes"):
         connect_ngrok(port=port)
 
