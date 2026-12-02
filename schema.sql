@@ -318,6 +318,9 @@ CREATE TABLE IF NOT EXISTS ufotw_notes (
 
 -- UFotW: Cohesion and Momentum moved from each character to The Group; Doom pool; XP drives
 ALTER TABLE ufotw_game_state ADD COLUMN IF NOT EXISTS doom INTEGER DEFAULT 0 CHECK (doom >= 0);
+-- Tabletop position of the Doom paddock
+ALTER TABLE ufotw_game_state ADD COLUMN IF NOT EXISTS doom_x INTEGER;
+ALTER TABLE ufotw_game_state ADD COLUMN IF NOT EXISTS doom_y INTEGER;
 ALTER TABLE ufotw_characters DROP COLUMN IF EXISTS cohesion;
 ALTER TABLE ufotw_characters DROP COLUMN IF EXISTS momentum;
 ALTER TABLE ufotw_characters ADD COLUMN IF NOT EXISTS complication TEXT;

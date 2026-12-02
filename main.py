@@ -11,9 +11,41 @@ from contextlib import asynccontextmanager
 from hypercorn.asyncio import serve
 from hypercorn.config import Config
 import asyncio
+import shlex
+import weakref
+import signal
+import subprocess
+import sys
 from gibson.db import init_db, get_db_pool
 from gibson.models import *
 from gibson.tunnel import connect_ngrok
+from gibson import voice
+
+def start_listener():
+    """Start live transcription + voice commands (python -m gibson.listen) as a child process, if asked to
+    (python main.py --listen, or GIBSON_LISTEN=1). It runs in its own session so a Ctrl-C in the terminal
+    reaches only the server, which then stops the listener once, cleanly (a second SIGINT would abort it)."""
+    if os.environ.get("GIBSON_LISTEN", "").lower() not in ("1", "true", "yes"):
+        return None
+    extra = shlex.split(os.environ.get("GIBSON_LISTEN_ARGS", ""))
+    if "--terms-file" not in extra:
+        extra += ["--terms-file", "rules/ufotw/terms.txt"]
+    if "--app" not in extra:
+        extra += ["--app", f"http://127.0.0.1:{os.environ.get('PORT', '8000')}"]
+    cmd = [sys.executable, "-u", "-m", "gibson.listen", *extra, "--parent-pid", str(os.getpid())]
+    print("starting listener:", " ".join(cmd[2:]), flush=True)
+    return subprocess.Popen(cmd, start_new_session=True)
+
+async def stop_listener(proc, timeout=120):
+    if not proc or proc.poll() is not None:
+        return
+    print("stopping listener (finishing the transcript) ...", flush=True)
+    proc.send_signal(signal.SIGINT)
+    try:
+        await asyncio.to_thread(proc.wait, timeout)
+    except subprocess.TimeoutExpired:
+        print("listener didn't stop in time; terminating it", flush=True)
+        proc.terminate()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -23,8 +55,10 @@ async def lifespan(app: FastAPI):
     app.state.tabletop_connections = []
     app.state.dw_tabletop_connections = []
     app.state.ufotw_tabletop_connections = []
+    listener = start_listener()   # it waits for the server to answer before fetching names and pools
     yield
     # Shutdown
+    await stop_listener(listener)
     await app.state.pool.close()
 
 async def broadcast_tabletop(app, message: dict):
@@ -83,10 +117,25 @@ async def read_root(request: Request):
 
 ### Websocket endpoints
 
+# Every open WebSocket, so a shutdown can close them: Hypercorn's graceful shutdown otherwise waits forever for
+# connected pages (tabletop, GM panel, sheets) and Ctrl-C seems to do nothing.
+open_websockets = weakref.WeakSet()
+
+async def accept_websocket(websocket: WebSocket):
+    await websocket.accept()
+    open_websockets.add(websocket)
+
+async def close_websockets():
+    for ws in list(open_websockets):
+        try:
+            await ws.close(code=1001)   # "going away": the pages reconnect when the server is back
+        except Exception:
+            pass
+
 # IMPORTANT: Define specific routes before generic ones
 @app.websocket("/ws/tabletop")
 async def websocket_tabletop(websocket: WebSocket):
-    await websocket.accept()
+    await accept_websocket(websocket)
     app.state.tabletop_connections.append(websocket)
     try:
         while True:
@@ -102,7 +151,7 @@ async def websocket_tabletop(websocket: WebSocket):
 
 @app.websocket("/ws/dw/tabletop")
 async def websocket_dw_tabletop(websocket: WebSocket):
-    await websocket.accept()
+    await accept_websocket(websocket)
     app.state.dw_tabletop_connections.append(websocket)
     try:
         while True:
@@ -118,7 +167,7 @@ async def websocket_dw_tabletop(websocket: WebSocket):
 
 @app.websocket("/ws/ufotw/tabletop")
 async def websocket_ufotw_tabletop(websocket: WebSocket):
-    await websocket.accept()
+    await accept_websocket(websocket)
     if not hasattr(app.state, "ufotw_tabletop_connections"):
         app.state.ufotw_tabletop_connections = []
     app.state.ufotw_tabletop_connections.append(websocket)
@@ -135,7 +184,7 @@ async def websocket_ufotw_tabletop(websocket: WebSocket):
 
 @app.websocket("/ws/{char_id}")
 async def websocket_endpoint(websocket: WebSocket, char_id: int):
-    await websocket.accept()
+    await accept_websocket(websocket)
     pool = app.state.pool
     try:
         while True:
@@ -893,6 +942,104 @@ async def set_ufotw_hold_everyone(change: UFotWHoldEveryone):
         await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": c.model_dump()})
     return chars
 
+# Voice commands: "Gibson, give Vivian two Destiny" (gibson/listen.py posts the words after the wake word)
+async def _voice_state(conn, lock=False):
+    """Active characters, playbook hold names and Doom, as plain dicts for gibson.voice."""
+    rows = await conn.fetch(
+        "SELECT id, name, playbook, playbook_hold, intel, gear, xp, hold FROM ufotw_characters "
+        "WHERE active IS NOT FALSE ORDER BY id" + (" FOR UPDATE" if lock else ""))
+    chars = [dict(r) for r in rows]
+    for c in chars:
+        if not isinstance(c['hold'], dict):
+            c['hold'] = json.loads(c['hold'] or '{}')
+    moves = await conn.fetch("SELECT playbook, type, description FROM ufotw_reference_moves WHERE type = 'starting'")
+    hold_names = voice.hold_names_from_moves([dict(m) for m in moves])
+    gs = await conn.fetchrow("SELECT id, doom FROM ufotw_game_state ORDER BY id LIMIT 1" + (" FOR UPDATE" if lock else ""))
+    if not gs:
+        gs = await conn.fetchrow("INSERT INTO ufotw_game_state (map_image) VALUES (NULL) RETURNING id, doom")
+    clocks = [dict(r) for r in await conn.fetch(
+        "SELECT id, name, filled FROM ufotw_countdown_clocks ORDER BY id" + (" FOR UPDATE" if lock else ""))]
+    return chars, hold_names, gs['id'], gs['doom'] or 0, clocks
+
+@app.post("/ufotw/voice")
+async def ufotw_voice_command(cmd: UFotWVoiceCommand):
+    """Interpret one spoken command with the local LLM and apply it. Every outcome is broadcast as a
+    voice_command message so the GM panel and tabletop can show what was heard and done."""
+    if not hasattr(app.state, "voice_lock"):
+        app.state.voice_lock = asyncio.Lock()
+    result = {"text": cmd.text, "speaker": cmd.speaker, "changes": [], "applied": [], "rejected": [],
+              "error": None, "llm_s": None, "dry_run": cmd.dry_run}
+    async with app.state.voice_lock:
+        try:
+            async with app.state.pool.acquire() as conn:
+                chars, hold_names, _, doom, clocks = await _voice_state(conn)
+            changes, result["llm_s"], result["model"] = await voice.extract_changes(
+                cmd.text, chars, hold_names, doom, clocks)
+            result["changes"] = [voice.describe(ch) for ch in changes]
+        except Exception as e:
+            result["error"] = f"couldn't interpret the command: {e.__class__.__name__}: {e}"
+            changes = []
+        touched, doom_changed, clocks_touched = {}, False, {}
+        if changes:
+            async with app.state.pool.acquire() as conn:
+                async with conn.transaction():
+                    # Re-read under lock and apply in order, so "give 2 then spend 1" sees the first change.
+                    chars, hold_names, gs_id, doom, clocks = await _voice_state(conn, lock=True)
+                    for ch in changes:
+                        try:
+                            ops = voice.plan_change(ch, chars, hold_names, doom, clocks, said=cmd.text)
+                        except ValueError as e:
+                            result["rejected"].append(f"{voice.describe(ch)}: {e}")
+                            continue
+                        for kind, c, key, new, summary in ops:
+                            result["applied"].append(summary)
+                            if kind == 'doom':
+                                doom, doom_changed = new, True
+                                continue
+                            if kind == 'clock':
+                                c['filled'] = new
+                                clocks_touched[c['id']] = c
+                                continue
+                            if key == 'xp':
+                                c['xp'] = new
+                            elif key in HOLD_COLUMNS:
+                                c[HOLD_COLUMNS[key]] = new
+                            elif new:
+                                c['hold'][key] = new
+                            else:
+                                c['hold'].pop(key, None)
+                            touched[c['id']] = c
+                    if not cmd.dry_run:
+                        for c in touched.values():
+                            await conn.execute(
+                                "UPDATE ufotw_characters SET playbook_hold = $1, intel = $2, gear = $3, xp = $4, hold = $5 "
+                                "WHERE id = $6", c['playbook_hold'], c['intel'], c['gear'], c['xp'], c['hold'], c['id'])
+                        if doom_changed:
+                            await conn.execute("UPDATE ufotw_game_state SET doom = $1 WHERE id = $2", doom, gs_id)
+                        for k in clocks_touched.values():
+                            await conn.execute("UPDATE ufotw_countdown_clocks SET filled = $1 WHERE id = $2",
+                                               k['filled'], k['id'])
+                if not cmd.dry_run:
+                    updated = [await get_ufotw_character_internal(conn, cid) for cid in touched]
+                    gamestate = dict(await conn.fetchrow(
+                        "SELECT map_image, doom, doom_x, doom_y FROM ufotw_game_state WHERE id = $1", gs_id)) if doom_changed else None
+                    clock_rows = [dict(await conn.fetchrow("SELECT * FROM ufotw_countdown_clocks WHERE id = $1", cid))
+                                  for cid in clocks_touched]
+            if not cmd.dry_run:
+                for u in updated:
+                    await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": u.model_dump()})
+                if gamestate:
+                    await broadcast_ufotw_tabletop(app, {"type": "gamestate_update", "payload": gamestate})
+                for k in clock_rows:
+                    await broadcast_ufotw_tabletop(app, {"type": "clock_update", "payload": k})
+        elif not result["error"]:
+            result["error"] = "not a command I understood"
+    print(f"[voice] {cmd.speaker or '?'}: {cmd.text!r} -> {result['applied'] or result['rejected'] or result['error']}"
+          f" ({result['llm_s'] or 0:.1f}s)")
+    if not cmd.dry_run:
+        await broadcast_ufotw_tabletop(app, {"type": "voice_command", "payload": result})
+    return result
+
 @app.post("/ufotw/characters/{char_id}/contacts", response_model=UFotWCharacter)
 async def add_ufotw_contact(char_id: int, contact: UFotWContactAdd):
     pool = app.state.pool
@@ -998,14 +1145,14 @@ async def delete_ufotw_note(char_id: int, note_id: int):
 async def get_ufotw_gamestate():
     pool = app.state.pool
     async with pool.acquire() as conn:
-        row = await conn.fetchrow("SELECT map_image, doom FROM ufotw_game_state ORDER BY id LIMIT 1")
+        row = await conn.fetchrow("SELECT map_image, doom, doom_x, doom_y FROM ufotw_game_state ORDER BY id LIMIT 1")
         if not row:
-            row = await conn.fetchrow("INSERT INTO ufotw_game_state (map_image) VALUES (NULL) RETURNING map_image, doom")
+            row = await conn.fetchrow("INSERT INTO ufotw_game_state (map_image) VALUES (NULL) RETURNING map_image, doom, doom_x, doom_y")
         return dict(row)
 
 @app.put("/api/ufotw/gamestate", response_model=UFotWGameState)
 async def update_ufotw_gamestate(state: UFotWGameStateUpdate):
-    """Partial update: only the fields sent are changed (map_image, doom)."""
+    """Partial update: only the fields sent are changed (map_image, doom, doom_x, doom_y)."""
     pool = app.state.pool
     data = state.model_dump(exclude_unset=True)
     async with pool.acquire() as conn:
@@ -1016,7 +1163,7 @@ async def update_ufotw_gamestate(state: UFotWGameStateUpdate):
             sets = ", ".join(f"{k} = ${i}" for i, k in enumerate(data, start=1))
             await conn.execute(f"UPDATE ufotw_game_state SET {sets} WHERE id = ${len(data) + 1}",
                                *data.values(), row['id'])
-        res = dict(await conn.fetchrow("SELECT map_image, doom FROM ufotw_game_state WHERE id = $1", row['id']))
+        res = dict(await conn.fetchrow("SELECT map_image, doom, doom_x, doom_y FROM ufotw_game_state WHERE id = $1", row['id']))
         await broadcast_ufotw_tabletop(app, {"type": "gamestate_update", "payload": res})
         return res
 
@@ -1734,12 +1881,42 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Gibson Web Server")
     parser.add_argument("--ngrok", action="store_true", help="Start ngrok tunnel")
     parser.add_argument("--port", type=int, default=8000, help="Port to bind (default: 8000)")
+    parser.add_argument("--listen", action="store_true",
+                        help="also run live transcription + 'Gibson, ...' voice commands (python -m gibson.listen)")
+    parser.add_argument("--listen-args", default="",
+                        help='extra options for gibson.listen, e.g. "--session 2026-12-03-ufotw --video --require-done"')
     args, _ = parser.parse_known_args()
 
     port = int(os.environ.get("PORT", args.port))
+    os.environ["PORT"] = str(port)
+    if args.listen:
+        os.environ["GIBSON_LISTEN"] = "1"
+    if args.listen_args:
+        os.environ["GIBSON_LISTEN_ARGS"] = args.listen_args
     if args.ngrok or os.environ.get("USE_NGROK", "").lower() in ("1", "true", "yes"):
         connect_ngrok(port=port)
 
     config = Config()
     config.bind = [f"0.0.0.0:{port}"]
-    asyncio.run(serve(app, config))
+
+    async def run():
+        # Ctrl-C (or SIGTERM): close the pages' WebSockets, then shut down, which also stops the listener cleanly.
+        # A second Ctrl-C exits at once; the listener then notices the server has gone and stops by itself.
+        stopping = asyncio.Event()
+        def on_signal():
+            if stopping.is_set():
+                print("\nforced exit", flush=True)
+                os._exit(1)
+            print("\nshutting down (Ctrl-C again to force) ...", flush=True)
+            stopping.set()
+        loop = asyncio.get_running_loop()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            loop.add_signal_handler(sig, on_signal)
+
+        async def shutdown_trigger():
+            await stopping.wait()
+            await close_websockets()
+
+        await serve(app, config, shutdown_trigger=shutdown_trigger)
+
+    asyncio.run(run())

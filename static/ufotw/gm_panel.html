@@ -325,6 +325,18 @@
             <div id="hold-list"></div>
         </div>
 
+        <!-- Voice commands: "Gibson, give Vivian two Destiny" from the live transcriber (gibson/listen.py) or typed here -->
+        <div class="panel" style="grid-column: 1 / -1;">
+            <h2>Voice Commands</h2>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <span style="color:#a0aec0; white-space:nowrap;">Gibson,</span>
+                <input type="text" id="voice-input" placeholder="give Vivian two Destiny" style="margin:0; flex:1;"
+                    onkeydown="if (event.key === 'Enter') sendVoiceCommand()">
+                <button class="btn-primary" style="margin:0; white-space:nowrap;" onclick="sendVoiceCommand()">Send</button>
+            </div>
+            <div id="voice-log" style="margin-top:12px;"><div style="color:#718096; font-style:italic;">Nothing heard yet.</div></div>
+        </div>
+
         <!-- The Group Panel -->
         <div class="panel">
             <h2>The Group</h2>
@@ -636,6 +648,51 @@
 
         const fmtCohesion = v => (v > 0 ? `+${v}` : `${v}`);
 
+        // Voice command log: one row per command, newest first.
+        const voiceLog = [];
+        const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+        function addVoiceResult(r) {
+            voiceLog.unshift({ ...r, at: new Date() });
+            voiceLog.length = Math.min(voiceLog.length, 20);
+            document.getElementById('voice-log').innerHTML = voiceLog.map(v => {
+                const ok = v.applied.length > 0;
+                const lines = [
+                    ...v.applied.map(a => `<div style="color:#68d391;">&#10003; ${esc(a)}</div>`),
+                    ...v.rejected.map(a => `<div style="color:#fc8181;">&#10007; ${esc(a)}</div>`),
+                    ...(v.error ? [`<div style="color:#a0aec0;">${esc(v.error)}</div>`] : []),
+                ].join('');
+                return `<div class="list-item" style="display:block; ${ok ? '' : 'opacity:0.75;'}">
+                    <div style="display:flex; justify-content:space-between; gap:10px;">
+                        <span><strong>&ldquo;${esc(v.text)}&rdquo;</strong>${v.speaker ? ` <span style="color:#718096;">(${esc(v.speaker)})</span>` : ''}${v.dry_run ? ' <span style="color:#f6ad55;">dry run</span>' : ''}</span>
+                        <span style="color:#718096; font-size:0.8em; white-space:nowrap;">${v.at.toLocaleTimeString()}${v.llm_s ? ` · ${v.llm_s.toFixed(1)}s` : ''}</span>
+                    </div>
+                    <div style="font-size:0.9em; margin-top:4px;">${lines}</div>
+                </div>`;
+            }).join('');
+        }
+
+        async function sendVoiceCommand() {
+            const input = document.getElementById('voice-input');
+            const text = input.value.trim();
+            if (!text) return;
+            input.disabled = true;
+            try {
+                const res = await fetch('/ufotw/voice', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+                if (!res.ok) throw new Error(await res.text());
+                input.value = '';   // the result arrives as a voice_command message, like spoken ones
+            } catch (e) {
+                addVoiceResult({ text, applied: [], rejected: [], error: e.message });
+            } finally {
+                input.disabled = false;
+                input.focus();
+            }
+        }
+
         async function loadDoom() {
             try {
                 doom = (await (await fetch('/api/ufotw/gamestate')).json()).doom || 0;
@@ -748,6 +805,13 @@
                 if (msg.type === 'character_update') {
                     holdChars[msg.payload.id] = msg.payload;
                     renderHold();
+                } else if (msg.type === 'gamestate_update') {
+                    doom = msg.payload.doom || 0;
+                    document.getElementById('doom-val').textContent = doom;
+                } else if (msg.type === 'clock_update' || msg.type === 'clock_delete') {
+                    loadClocks();
+                } else if (msg.type === 'voice_command') {
+                    addVoiceResult(msg.payload);
                 }
             };
             ws.onclose = () => setTimeout(listenForCharacterUpdates, 2000);
