@@ -10,3 +10,4 @@ sounddevice
 soxr
 mlx-audio>=0.6.8
 rdflib
+scipy
