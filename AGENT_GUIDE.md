@@ -80,6 +80,8 @@ Both games feature:
 | ├── `sprawl/` | Sprawl frontend views (`sheet.html`, `tabletop.html`, `gm.html`, `advances.html`, `equipment.html`, `clocks.html`, `select-map.html`, `gm-character-manager.html`). |
 | ├── `dw/` | Dungeon World frontend views (`dw_sheet.html`, `dw_tabletop.html`, `gm_panel.html`, `dw_moves_editor.html`, `dw_clocks.html`, `dw_select_map.html`, `gm_character_manager.html`). |
 | └── `maps/` | Background map imagery for tabletop boards (cyberpunk alleys, docks, caverns, libraries). |
+| `gibson/offline.py` | After a session: high-quality offline transcription of `recordings/<session>/audio.flac` (30B BF16, offline diarizer preset, alternate passes for disagreement flags) into `recordings/<session>/offline/`. No server needed. |
+| `gibson/review.py`, `static/review/review.html` | Local review page (`python -m gibson.review <session>`) for correcting the offline transcript; saves `offline/review.json`, exports `corrected.txt`; `--score` rates each pass against the reviewed lines. |
 | `old/` | Deprecated migration and prototype scripts (`rebuild_tree.py`, `import_equipment.py`, etc.). Kept for historical reference. |
 
 ---

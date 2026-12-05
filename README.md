@@ -36,6 +36,22 @@ python -m gibson.listen --list-devices
 
 See the docstring at the top of `gibson/listen.py` for the pipeline and options.
 
+### After the Session: Offline Transcript and Review
+
+The live transcript is tuned for speed. Afterwards, a slower offline pass over the saved audio gives a better
+transcript, and a review page lets you fix what's left:
+
+```bash
+python -m gibson.offline recordings/2026-12-03-ufotw-real      # ~10 min per hour of audio; writes offline/
+python -m gibson.review recordings/2026-12-03-ufotw-real       # opens the review page; press ? for the keys
+python -m gibson.review recordings/2026-12-03-ufotw-real --score   # WER of each pass on the lines you've reviewed
+```
+
+The offline pass runs Transcribe-30B BF16 in ~2 min chunks, with the diarizer's offline preset, and compares it
+with alternate passes (45 s and 10 min chunks, and the live transcript). The review page highlights the words they
+disagree on. Corrections are saved to `offline/review.json` and exported as `offline/corrected.txt`. See the
+docstrings in `gibson/offline.py` and `gibson/review.py`.
+
 ### Installation
 
 1. **Install Dependencies**
