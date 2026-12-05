@@ -19,7 +19,8 @@ words.jsonl (every committed word), transcript.jsonl / transcript.txt (utterance
 
 Voice commands: words after "Gibson" ("Gibson, give Vivian two Destiny") are posted to the app's
 /ufotw/voice (--app, default http://localhost:8000), which has the local LLM interpret and apply them.
-The app's active characters and their hold pools are added to the context terms at startup.
+The app's active characters, their hold pools and playbooks, and the session terms entered on the GM panel
+are added to the context terms, and re-read every 20 s (so an NPC added mid-session is used from then on).
 """
 import argparse
 import json
@@ -113,6 +114,13 @@ class LiveTranscriber:
     Times are seconds since the session started.
     """
 
+    def set_terms(self, terms):
+        """Replace the context terms (e.g. the GM added an NPC mid-session); the next pass uses them."""
+        terms = list(terms)
+        self._term_words = {w for t in terms for w in map(norm, t.split()) if len(w) >= 4 and w not in TERM_STOP}
+        self._term_toks = sorted(([norm(x) for x in t.split() if norm(x)] for t in terms), key=len, reverse=True)
+        self.terms = terms
+
     def __init__(self, terms=(), step=1.5, window=12.0, gap=1.5, speculative=True, suppress_term_words=False, out_dir=None,
                  on_word=None, on_utterance=None, clock=None, highpass=100.0, context=None, max_defer=3.0,
                  words_model=WORDS_MODEL, max_age=None, log=print):
@@ -166,8 +174,7 @@ class LiveTranscriber:
         self._next_pass = step
         self._utt = None
         self.stats = dict(passes=0, skipped=0, runaway=0, pass_s=0.0, words=0, forced=0, echo_words=0, delays=[])
-        self._term_words = {w for t in self.terms for w in map(norm, t.split()) if len(w) >= 4 and w not in TERM_STOP}
-        self._term_toks = sorted(([norm(x) for x in t.split() if norm(x)] for t in self.terms), key=len, reverse=True)
+        self.set_terms(self.terms)
         if self.out_dir:
             self.out_dir.mkdir(parents=True, exist_ok=True)
             self._words_fh = open(self.out_dir / "words.jsonl", "a")
@@ -531,7 +538,7 @@ def main(argv=None):
 
     tr, stop = None, threading.Event()
     say = lambda m: print(m, flush=True)
-    sender = CommandSender(args.app, dry_run=args.dry_run_commands, log=say) if commands else None
+    sender = CommandSender(args.app, dry_run=args.dry_run_commands, session=name, log=say) if commands else None
     claims = Claims()
     spotter = (WakeSpotter(claimed_send(sender.send, claims, say), require_done=args.require_done, log=say)
                if commands else None)
@@ -569,6 +576,25 @@ def main(argv=None):
                                  clock=lambda: src.t0, highpass=args.highpass, context=args.context,
                                  max_defer=args.max_defer, words_model=args.words_model,
                                  max_age=args.max_age)
+            if commands:
+                # pick up terms changed while we run: session terms the GM adds on the GM panel, characters made
+                # active, an edited --terms-file. meta.json keeps every term used, for the offline pass.
+                def refresh_terms():
+                    used = list(terms)
+                    while not stop.wait(20):
+                        try:
+                            new = load_terms(args, app_terms(args.app))
+                        except Exception:
+                            continue
+                        if new != tr.terms:
+                            added = [t for t in new if t not in tr.terms]
+                            removed = [t for t in tr.terms if t not in new]
+                            tr.set_terms(new)
+                            say("\n  (context terms" + (": + " + ", ".join(added) if added else "")
+                                + (" − " + ", ".join(removed) if removed else "") + ")")
+                            used += [t for t in new if t not in used]
+                            write_meta(session, terms=used)
+                threading.Thread(target=refresh_terms, daemon=True).start()
             if commands and not args.no_fast_commands:
                 fast = FastSpotter(tr, claimed_send(sender.send, claims, say), require_done=args.require_done, log=say)
             last_note = time.time()

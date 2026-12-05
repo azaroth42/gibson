@@ -82,6 +82,7 @@ Both games feature:
 | └── `maps/` | Background map imagery for tabletop boards (cyberpunk alleys, docks, caverns, libraries). |
 | `gibson/offline.py` | After a session: high-quality offline transcription of `recordings/<session>/audio.flac` (30B BF16, offline diarizer preset, alternate passes for disagreement flags) into `recordings/<session>/offline/`. No server needed. |
 | `gibson/review.py`, `static/review/review.html` | Local review page (`python -m gibson.review <session>`) for correcting the offline transcript; saves `offline/review.json`, exports `corrected.txt`; `--score` rates each pass against the reviewed lines. |
+| `gibson/voice_bench.py`, `gibson/voice_bench_cases.json` | Benchmark voice-command extraction against an LLM server (`python -m gibson.voice_bench [--url] [--model] [--format json|canonical|both]`): 99 hand-labelled commands (typed, cut-off fragments, real 2026-12-03 table commands), plus 42 table-chatter lines from the gitignored `recordings/voice_bench_local_cases.json` when present, scored on resulting values via `voice.plan_change`. |
 | `old/` | Deprecated migration and prototype scripts (`rebuild_tree.py`, `import_equipment.py`, etc.). Kept for historical reference. |
 
 ---
@@ -271,19 +272,21 @@ pause. Nothing is sent unless the 30B also hears "Gibson". The committed-word sp
 streaming model sometimes misses "Gibson"); `Claims` drops a command whose wake word was already handled, so each
 command is sent once. `--no-fast-commands` turns the fast route off.
 
+Context terms for the speech model: `rules/ufotw/terms.txt` (moves and mechanics only) plus, from the app (`wake.app_terms`), the wake word, the active characters' names, playbooks and hold pools, Power/Plan/Intel/Gear/Doom/XP, and the GM's session terms (`ufotw_game_state.session_terms`, `GET/PUT /ufotw/voice/terms`, edited on the GM panel under Voice Commands). The listener re-reads them every 20 s (`LiveTranscriber.set_terms`), so an NPC added mid-session is used from then on; `meta.json` `terms` keeps every term used, for the offline pass.
+
 The listener high-passes the audio the models hear at 100 Hz (`--highpass`, 0 = off; the recording is unfiltered):
 a projector's 50–60 Hz hum made the 30B invent text in quiet stretches. Experimental, off by default: `--max-age N`
 (force words after N s: faster on table audio but a little less accurate), `--context N` (shorter passes),
 `--words-model parakeet|qwen3-asr` (smaller word models, untested). Each session writes `passes.jsonl` (time per pass).
 The server (`gibson/voice.py`) asks the local LLM (MTPLX, OpenAI-compatible, `GIBSON_LLM_URL`, default
-`http://127.0.0.1:8888/v1/chat/completions`; model = whatever the server serves unless `GIBSON_LLM_MODEL` is set;
+`http://127.0.0.1:8888/v1/chat/completions`; model = whatever the server serves unless `GIBSON_LLM_MODEL` is set (with LM Studio, the model it has loaded);
 Qwen3.6-35B-A3B recommended) to extract `{character, field, gain|spend|set, amount}` changes under a
 JSON schema whose enums are the active characters and their pools (playbook hold, Power, Plan, other named pools,
 Intel, Gear, XP), the game's Doom, the countdown clocks (field "Segments", 0–6) and "Other" (anything else, which is
 reported as not changeable instead of being forced onto the nearest listed value). A clock only changes if the
 command says "clock" or names the clock itself, so "Vivian's …" can't move Vivian's Dark Fate by accident. The LLM never does arithmetic: code checks each change (no overspending,
 playbook hold max 6) and applies it, then broadcasts `character_update` / `gamestate_update` and a `voice_command`
-message `{text, speaker, changes, applied, rejected, error, llm_s}`. The GM panel shows a log and a box for typing
+message `{text, speaker, changes, applied, rejected, error, llm_s}`. `GIBSON_LLM_FORMAT=canonical` (default `json`) asks instead for one short line per change, `"Vivian: spend 1 Destiny"`, constrained by a regex `pattern` built from the same names and parsed by `voice.parse_changes`: ~15 output tokens instead of ~60, and amounts aren't capped at 20. Each logged command records the `format`. The GM panel shows a log and a box for typing
 commands; the tabletop shows a toast.
 
 ---

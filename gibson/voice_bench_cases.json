@@ -1,0 +1,1186 @@
+{
+ "about": "Voice-command benchmark for python -m gibson.voice_bench. kind: typed (written test commands), fragment (commands cut off by a pause; must change nothing), table (commands the wake-word spotter actually sent during the 2026-12-03 table session, hand-labelled; table chatter it also sent is kept out of the repo, in recordings/voice_bench_local_cases.json, which voice_bench adds when present). accept: the acceptable expectations, each a list of [target, field, change, amount]; [] = nothing should change. Scored on the resulting values.",
+ "state": {
+  "characters": [
+   {
+    "id": 34,
+    "name": "Vivian",
+    "playbook": "The Chosen",
+    "playbook_hold": 3,
+    "intel": 0,
+    "gear": 1,
+    "xp": 3,
+    "hold": {
+     "Plan": 1
+    }
+   },
+   {
+    "id": 33,
+    "name": "Samantha",
+    "playbook": "The Witch",
+    "playbook_hold": 2,
+    "intel": 0,
+    "gear": 0,
+    "xp": 10,
+    "hold": {
+     "Power": 4,
+     "Plan": 1
+    }
+   },
+   {
+    "id": 32,
+    "name": "Clem",
+    "playbook": "The Investigator",
+    "playbook_hold": 1,
+    "intel": 1,
+    "gear": 0,
+    "xp": 15,
+    "hold": {
+     "Plan": 1
+    }
+   },
+   {
+    "id": 30,
+    "name": "Ernest",
+    "playbook": "The Mundane",
+    "playbook_hold": 2,
+    "intel": 0,
+    "gear": 1,
+    "xp": 13,
+    "hold": {
+     "Plan": 1
+    }
+   }
+  ],
+  "hold_names": {
+   "The Chosen": "Destiny",
+   "The Witch": "Sorcery",
+   "The Investigator": "Clues",
+   "The Mundane": "Luck"
+  },
+  "doom": 2,
+  "clocks": [
+   {
+    "id": 2,
+    "name": "Vivian's Dark Fate",
+    "filled": 1
+   },
+   {
+    "id": 3,
+    "name": "Samantha's Dark Fate",
+    "filled": 2
+   }
+  ]
+ },
+ "cases": [
+  {
+   "kind": "typed",
+   "text": "give Vivian two destiny",
+   "accept": [
+    [
+     [
+      "Vivian",
+      "Destiny",
+      "gain",
+      2
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "spend 3 power from Samantha",
+   "accept": [
+    [
+     [
+      "Samantha",
+      "Power",
+      "spend",
+      3
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "spin three power from Samantha.",
+   "accept": [
+    [
+     [
+      "Samantha",
+      "Power",
+      "spend",
+      3
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "give Vivien to Destiny",
+   "accept": [
+    [
+     [
+      "Vivian",
+      "Destiny",
+      "gain",
+      2
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "add one doom",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "gain",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "everyone holds three plan",
+   "accept": [
+    [
+     [
+      "Everyone",
+      "Plan",
+      "set",
+      3
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "give Clem one Intel",
+   "accept": [
+    [
+     [
+      "Clem",
+      "Intel",
+      "gain",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "add 3 intel to vivian",
+   "accept": [
+    [
+     [
+      "Vivian",
+      "Intel",
+      "gain",
+      3
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "give Clem one clue",
+   "accept": [
+    [
+     [
+      "Clem",
+      "Clues",
+      "gain",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "spend one luck from Ernest",
+   "accept": [
+    [
+     [
+      "Ernest",
+      "Luck",
+      "spend",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "spend two sorcery from Samantha",
+   "accept": [
+    [
+     [
+      "Samantha",
+      "Sorcery",
+      "spend",
+      2
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "give Vivian one gear",
+   "accept": [
+    [
+     [
+      "Vivian",
+      "Gear",
+      "gain",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "give everyone one gear",
+   "accept": [
+    [
+     [
+      "Everyone",
+      "Gear",
+      "gain",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "spend one gear from everyone",
+   "accept": [
+    [
+     [
+      "Everyone",
+      "Gear",
+      "spend",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "Vivian uses a destiny. Thanks Gibson.",
+   "accept": [
+    [
+     [
+      "Vivian",
+      "Destiny",
+      "spend",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "set Samantha's power to five",
+   "accept": [
+    [
+     [
+      "Samantha",
+      "Power",
+      "set",
+      5
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "Samantha spends all her power",
+   "accept": [
+    [
+     [
+      "Samantha",
+      "Power",
+      "set",
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "take away two doom",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "spend",
+      2
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "set Vivian's dark fate to three",
+   "accept": [
+    [
+     [
+      "Vivian's Dark Fate",
+      "Segments",
+      "set",
+      3
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "set Vivian's dark faith to three",
+   "accept": [
+    [
+     [
+      "Vivian's Dark Fate",
+      "Segments",
+      "set",
+      3
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "advance Vivian's clock by one",
+   "accept": [
+    [
+     [
+      "Vivian's Dark Fate",
+      "Segments",
+      "gain",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "tick Samantha's dark fate",
+   "accept": [
+    [
+     [
+      "Samantha's Dark Fate",
+      "Segments",
+      "gain",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "clear Samantha's dark fate",
+   "accept": [
+    [
+     [
+      "Samantha's Dark Fate",
+      "Segments",
+      "set",
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "Vivian's dark fate is now five",
+   "accept": [
+    [
+     [
+      "Vivian's Dark Fate",
+      "Segments",
+      "set",
+      5
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "set Vivian's destiny to three",
+   "accept": [
+    [
+     [
+      "Vivian",
+      "Destiny",
+      "set",
+      3
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "give Clem one in",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "give Clem",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "is my team helper",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "said are all going to be here",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "what do you think about the vampire",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "give Vivian a magic sword",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "set Vivian's stress to two",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "Ernest gets an XP and Clem gains two intel",
+   "accept": [
+    [
+     [
+      "Ernest",
+      "XP",
+      "gain",
+      1
+     ],
+     [
+      "Clem",
+      "Intel",
+      "gain",
+      2
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "typed",
+   "text": "give Vivian two destiny and spend 3 power from Samantha and add a doom",
+   "accept": [
+    [
+     [
+      "Vivian",
+      "Destiny",
+      "gain",
+      2
+     ],
+     [
+      "Samantha",
+      "Power",
+      "spend",
+      3
+     ],
+     [
+      "Game",
+      "Doom",
+      "gain",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "spend one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "Spend one.",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "spin one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "Spend one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "spent one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "use one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "spend two",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "remove one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "take away one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "take one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "minus one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "lose one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "give one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "add one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "give two",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "add one to",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "set to three",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "set to zero",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "spend one from",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "Spend one, Spend one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "give",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "spend",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "set Doom",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "add",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "plus one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "one more",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "Clem",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "spend one Clem",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "give Clem one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "fragment",
+   "text": "remove one from Vivian",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "set Clem's clues to three",
+   "accept": [
+    [
+     [
+      "Clem",
+      "Clues",
+      "set",
+      3
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "my Vivian's Destiny to two",
+   "accept": [
+    [
+     [
+      "Vivian",
+      "Destiny",
+      "set",
+      2
+     ]
+    ],
+    []
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "sit Vivian's Destiny two",
+   "accept": [
+    [
+     [
+      "Vivian",
+      "Destiny",
+      "set",
+      2
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "set Doom to one",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "set",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "set Doom to three",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "set",
+      3
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "sit Doom to the body",
+   "accept": [
+    [],
+    [
+     [
+      "Game",
+      "Doom",
+      "set",
+      2
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "set Doom to five. dog",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "set",
+      5
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "hit Ernest's luck to two",
+   "accept": [
+    [
+     [
+      "Ernest",
+      "Luck",
+      "set",
+      2
+     ]
+    ],
+    []
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "set Ernest's plan to one",
+   "accept": [
+    [
+     [
+      "Ernest",
+      "Plan",
+      "set",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "add one gear to Ernest",
+   "accept": [
+    [
+     [
+      "Ernest",
+      "Gear",
+      "gain",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "spend one clue from Clem",
+   "accept": [
+    [
+     [
+      "Clem",
+      "Clues",
+      "spend",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "remove one plan from",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "remove one plan. Vivian",
+   "accept": [
+    [
+     [
+      "Vivian",
+      "Plan",
+      "spend",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "remove two power. from Samantha",
+   "accept": [
+    [
+     [
+      "Samantha",
+      "Power",
+      "spend",
+      2
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "yeah, spin one plan from Clem",
+   "accept": [
+    [
+     [
+      "Clem",
+      "Plan",
+      "spend",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "spin one",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "Set Doom to four",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "set",
+      4
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "set Doom to forty",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "set",
+      40
+     ]
+    ],
+    []
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "six Doom to",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "set Doom to nine",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "set",
+      9
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "add one to Doom. Um. Oh, okay, yes, look at that. Double doom",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "gain",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "add nine to doom",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "gain",
+      9
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "take away fifteen Doom",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "add twenty to Doom",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "gain",
+      20
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "add hundred to doom",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "gain",
+      100
+     ]
+    ],
+    []
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "add ten thousand to Doom",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "gain",
+      10000
+     ]
+    ],
+    []
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "set Doom",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "Spend one plan",
+   "accept": [
+    []
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "spend one Doom",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "spend",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "set Doom to three",
+   "accept": [
+    [
+     [
+      "Game",
+      "Doom",
+      "set",
+      3
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "spend one Spend one gear from Ernest. Doom. Oh, what's going",
+   "accept": [
+    [
+     [
+      "Ernest",
+      "Gear",
+      "spend",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "set Ernest's gear to zero",
+   "accept": [
+    [
+     [
+      "Ernest",
+      "Gear",
+      "set",
+      0
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "set Samantha's power to one",
+   "accept": [
+    [
+     [
+      "Samantha",
+      "Power",
+      "set",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "Give Samantha one more power",
+   "accept": [
+    [
+     [
+      "Samantha",
+      "Power",
+      "gain",
+      1
+     ]
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "text": "sit Vivian's dark fate claw to three",
+   "accept": [
+    [
+     [
+      "Vivian's Dark Fate",
+      "Segments",
+      "set",
+      3
+     ]
+    ]
+   ]
+  }
+ ]
+}

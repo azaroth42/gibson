@@ -1,13 +1,15 @@
 # Context terms for live transcription (python -m gibson.listen --terms-file rules/ufotw/terms.txt).
-# Comma or newline separated; lines starting with # are ignored. Keep it to roughly 30 terms: names and
-# game words the speech model would otherwise misspell. Put this campaign's characters, NPCs and places first.
-
-# Campaign: player characters, NPCs, places (fill in)
+# Comma or newline separated; lines starting with # are ignored. Keep the total to roughly 30 terms: unused terms
+# are words the speech model may invent in quiet stretches.
+#
+# The listener already adds, from the app: "Gibson", the active characters' names, their playbooks (Chosen, Witch,
+# ...) and hold pools, Power, Plan, Intel, Gear, Doom, XP, and the session terms typed on the GM panel (this
+# session's NPCs, places, and story words like "Vampire" when the plot needs them). So list here only what holds
+# for every session.
 
 # Moves
 Mix It Up, Act Under Pressure, Defy Fate, Fast Talk, Hit the Streets, I Know This, I've Got That
 Act As One, Declare a Contact, Fight Another Day, Everything Sucks, First Aid
 
-# Playbooks and mechanics
-Chosen, Vampire, Werewolf, Psychic, Mastermind, Grifter, Investigator, Mundane
+# Mechanics
 Gravity, Momentum, with Advantage, with Disadvantage

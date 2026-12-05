@@ -8,6 +8,7 @@ from typing import Dict, List, Optional
 import os
 import re
 from contextlib import asynccontextmanager
+from datetime import datetime
 from hypercorn.asyncio import serve
 from hypercorn.config import Config
 import asyncio
@@ -942,6 +943,24 @@ async def set_ufotw_hold_everyone(change: UFotWHoldEveryone):
         await broadcast_ufotw_tabletop(app, {"type": "character_update", "payload": c.model_dump()})
     return chars
 
+@app.get("/ufotw/voice/terms", response_model=UFotWSessionTerms)
+async def get_ufotw_session_terms():
+    """Extra context terms for the live transcriber this session. gibson/listen.py polls this (with the active
+    characters, pools and playbooks), so terms added mid-session reach the speech model within ~20 s."""
+    async with app.state.pool.acquire() as conn:
+        row = await conn.fetchrow("SELECT session_terms FROM ufotw_game_state ORDER BY id LIMIT 1")
+    return UFotWSessionTerms(session_terms=(row and row["session_terms"]) or "")
+
+@app.put("/ufotw/voice/terms", response_model=UFotWSessionTerms)
+async def set_ufotw_session_terms(body: UFotWSessionTerms):
+    async with app.state.pool.acquire() as conn:
+        gs_id = await conn.fetchval("SELECT id FROM ufotw_game_state ORDER BY id LIMIT 1")
+        if gs_id is None:
+            await conn.execute("INSERT INTO ufotw_game_state (session_terms) VALUES ($1)", body.session_terms)
+        else:
+            await conn.execute("UPDATE ufotw_game_state SET session_terms = $1 WHERE id = $2", body.session_terms, gs_id)
+    return body
+
 # Voice commands: "Gibson, give Vivian two Destiny" (gibson/listen.py posts the words after the wake word)
 async def _voice_state(conn, lock=False):
     """Active characters, playbook hold names and Doom, as plain dicts for gibson.voice."""
@@ -969,12 +988,17 @@ async def ufotw_voice_command(cmd: UFotWVoiceCommand):
         app.state.voice_lock = asyncio.Lock()
     result = {"text": cmd.text, "speaker": cmd.speaker, "changes": [], "applied": [], "rejected": [],
               "error": None, "llm_s": None, "dry_run": cmd.dry_run}
+    if cmd.session:
+        app.state.voice_session = cmd.session
+    session = cmd.session or getattr(app.state, "voice_session", None)
+    trace, prompt, changes = {}, None, []
     async with app.state.voice_lock:
         try:
             async with app.state.pool.acquire() as conn:
                 chars, hold_names, _, doom, clocks = await _voice_state(conn)
-            changes, result["llm_s"], result["model"] = await voice.extract_changes(
-                cmd.text, chars, hold_names, doom, clocks)
+            req = voice.build_request(cmd.text, chars, hold_names, doom, clocks)
+            prompt = {m["role"]: m["content"] for m in req["messages"]}
+            changes, result["llm_s"], result["model"] = await voice.extract_changes(req, trace)
             result["changes"] = [voice.describe(ch) for ch in changes]
         except Exception as e:
             result["error"] = f"couldn't interpret the command: {e.__class__.__name__}: {e}"
@@ -1036,6 +1060,10 @@ async def ufotw_voice_command(cmd: UFotWVoiceCommand):
             result["error"] = "not a command I understood"
     print(f"[voice] {cmd.speaker or '?'}: {cmd.text!r} -> {result['applied'] or result['rejected'] or result['error']}"
           f" ({result['llm_s'] or 0:.1f}s)")
+    voice.log_command({"time": datetime.now().astimezone().isoformat(timespec="seconds"), "session": session,
+                       "t": cmd.t, **result, "model": trace.get("model"), "format": trace.get("format"),
+                       "extracted": changes,
+                       "raw": trace.get("raw"), "prompt": prompt}, session)
     if not cmd.dry_run:
         await broadcast_ufotw_tabletop(app, {"type": "voice_command", "payload": result})
     return result
