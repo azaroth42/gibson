@@ -313,6 +313,14 @@ class UFotWVoiceCommand(BaseModel):
     text: str = Field(min_length=1, max_length=500)
     speaker: Optional[str] = None
     dry_run: bool = False   # extract and check, but don't change anything
+    # The listener's session (recordings/<session>/) and when "Gibson" was said (seconds into its audio), so the
+    # command is logged next to the recording. Typed commands go to the last session the listener sent.
+    session: Optional[str] = Field(default=None, pattern=r"^[\w][\w.-]*$", max_length=100)
+    t: Optional[float] = None
+
+class UFotWSessionTerms(BaseModel):
+    """Extra context terms for live transcription this session (NPCs, places), comma or newline separated."""
+    session_terms: str = Field(default="", max_length=4000)
 
 class UFotWContactAdd(BaseModel):
     name: str

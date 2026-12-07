@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>$title</title><style>
+:root{--bg:#f8f9fa;--card:#fff;--text:#1f2937;--muted:#6b7280;--border:#e5e7eb}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;margin:0;padding:0 24px 24px}
+header,main{max-width:980px;margin:0 auto}
+header{position:sticky;top:0;background:var(--bg);padding:14px 0 10px;z-index:2}
+h1{font-size:1.15rem;margin:0 0 6px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.85rem}
+.bar button{border:1px solid var(--border);background:#fff;padding:3px 10px;border-radius:6px;cursor:pointer}
+.bar button.on{background:#1f2937;color:#fff} audio{height:30px;vertical-align:middle}
+.u{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 12px;margin-bottom:6px;display:grid;grid-template-columns:44px 64px 150px 1fr;gap:10px;align-items:baseline}
+.u.hide{display:none}
+.f{font-weight:700;font-size:.7rem;text-align:center;padding:2px 5px;border-radius:4px}
+.OOC{background:#e5e7eb;color:#374151} .IC{background:#dbeafe;color:#1e40af} .SYS{background:#ede9fe;color:#5b21b6} .Q{background:#fee2e2;color:#991b1b}
+.t{font-family:ui-monospace,Menlo,monospace;font-size:.8rem;color:var(--muted);cursor:pointer} .t:hover{color:#2563eb}
+.s{font-weight:600;font-size:.9rem}
+.e{background:#ffedd5;color:#9a3412;border-bottom:2px solid #f97316;padding:0 3px;border-radius:3px;cursor:help}
+.fx{border-bottom:2px dotted #16a34a;cursor:help}
+</style></head><body><header><h1>$title</h1><div class="bar">
+<button class="on" data-f="ALL">All</button><button data-f="IC">IC</button><button data-f="SYS">SYS</button><button data-f="OOC">OOC</button>
+<span>$counts</span>
+<span>· <span class="e">orange</span> probably misheard · <span class="fx">green</span> name or term fixed (hover for what was transcribed) · click a time to listen</span>
+<audio id="au" controls preload="none" src="review.m4a"></audio></div></header><main>
+$rows
+</main><script>
+document.querySelectorAll('.bar button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.bar button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.u').forEach(u => u.classList.toggle('hide', b.dataset.f !== 'ALL' && u.dataset.tag !== b.dataset.f));
+});
+const au = document.getElementById('au');
+document.querySelectorAll('.t').forEach(el => el.onclick = () => { au.currentTime = +el.dataset.t; au.play(); });
+</script></body></html>

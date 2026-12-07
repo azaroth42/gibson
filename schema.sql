@@ -321,6 +321,8 @@ ALTER TABLE ufotw_game_state ADD COLUMN IF NOT EXISTS doom INTEGER DEFAULT 0 CHE
 -- Tabletop position of the Doom paddock
 ALTER TABLE ufotw_game_state ADD COLUMN IF NOT EXISTS doom_x INTEGER;
 ALTER TABLE ufotw_game_state ADD COLUMN IF NOT EXISTS doom_y INTEGER;
+-- Extra context terms for live transcription this session (NPCs, places), comma or newline separated; the GM panel edits it
+ALTER TABLE ufotw_game_state ADD COLUMN IF NOT EXISTS session_terms TEXT DEFAULT '';
 ALTER TABLE ufotw_characters DROP COLUMN IF EXISTS cohesion;
 ALTER TABLE ufotw_characters DROP COLUMN IF EXISTS momentum;
 ALTER TABLE ufotw_characters ADD COLUMN IF NOT EXISTS complication TEXT;

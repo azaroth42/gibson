@@ -335,6 +335,17 @@
                 <button class="btn-primary" style="margin:0; white-space:nowrap;" onclick="sendVoiceCommand()">Send</button>
             </div>
             <div id="voice-log" style="margin-top:12px;"><div style="color:#718096; font-style:italic;">Nothing heard yet.</div></div>
+            <div style="margin-top:12px;">
+                <label for="session-terms" style="color:#a0aec0; font-size:0.9em;">Session terms for the transcriber
+                    <span style="color:#718096;">(this session's NPCs, places, story words; comma separated. Characters, pools and playbooks are added automatically. Used within ~20 s.)</span></label>
+                <div style="display:flex; gap:8px; align-items:center; margin-top:4px;">
+                    <input type="text" id="session-terms" placeholder="Rowan, the Provost, Thornfield Hall, Vampire" style="margin:0; flex:1;"
+                        oninput="document.getElementById('session-terms-status').textContent = ''"
+                        onkeydown="if (event.key === 'Enter') saveSessionTerms()">
+                    <button class="btn-primary" style="margin:0; white-space:nowrap;" onclick="saveSessionTerms()">Save</button>
+                    <span id="session-terms-status" style="color:#68d391; font-size:0.85em; min-width:4em;"></span>
+                </div>
+            </div>
         </div>
 
         <!-- The Group Panel -->
@@ -693,6 +704,32 @@
             }
         }
 
+        async function loadSessionTerms() {
+            try {
+                const r = await (await fetch('/ufotw/voice/terms')).json();
+                document.getElementById('session-terms').value = r.session_terms || '';
+            } catch (e) { console.error(e); }
+        }
+
+        async function saveSessionTerms() {
+            const input = document.getElementById('session-terms');
+            const status = document.getElementById('session-terms-status');
+            try {
+                const res = await fetch('/ufotw/voice/terms', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_terms: input.value })
+                });
+                if (!res.ok) throw new Error(await res.text());
+                status.style.color = '#68d391';
+                status.textContent = 'Saved';
+            } catch (e) {
+                status.style.color = '#fc8181';
+                status.textContent = 'Not saved';
+                console.error(e);
+            }
+        }
+
         async function loadDoom() {
             try {
                 doom = (await (await fetch('/api/ufotw/gamestate')).json()).doom || 0;
@@ -945,6 +982,7 @@
         loadHold();
         listenForCharacterUpdates();
         loadDoom();
+        loadSessionTerms();
     </script>
 
     <!-- In-Page Confirm Modal -->

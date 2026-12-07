@@ -31,15 +31,7 @@ The text comes from speech recognition, so expect mishearings: "spin"/"spent" me
 "sit" can mean "set", "to"/"too" can mean "two", "for" can mean "four", and names may be misspelled (match them to
 the closest name listed).
 
-Return every change the speaker asks for, in order. For each change:
-- what: the words the speaker used for the thing that changes (e.g. "destiny", "dark fate", "doom").
-- target: whose value or which clock. A character's name, "Everyone" for all characters, "Game" for Doom, or the
-  clock's full name for a countdown clock.
-- field: which value changes. For a countdown clock it is always "Segments".
-- change: "gain" (give, add, gains, plus, advance, tick, mark, fill, +), "spend" (spend, use, lose, take away,
-  remove, minus, -) or "set" (set to, has, make it, is at, is now).
-- amount: a whole number. "a"/"an"/"one" = 1; "tick"/"advance" with no number = 1. "clear", "empty", "reset" and
-  "spend all" mean set to 0.
+{format}
 
 Only use a field the speaker actually said (allowing for mishearings such as "in tell" for Intel). Never pick a
 field just because the target has it: "give Clem one in" names no field, so it is no change.
@@ -48,6 +40,35 @@ Intel and Gear are hold pools, not possessions: giving someone an object ("give 
 Stress, wounds, harm, stats, moves and items are not listed, so changes to them are "Other".
 If the speaker clearly asks to change something that is not listed, return that change with field "Other".
 If the text is not a command to change a value, or you can't tell who or what, return no changes."""
+
+FORMAT_JSON = """Return every change the speaker asks for, in order. For each change:
+- what: the words the speaker used for the thing that changes (e.g. "destiny", "dark fate", "doom").
+- target: whose value or which clock. A character's name, "Everyone" for all characters, "Game" for Doom, or the
+  clock's full name for a countdown clock.
+- field: which value changes. For a countdown clock it is always "Segments".
+- change: "gain" (give, add, gains, plus, advance, tick, mark, fill, +), "spend" (spend, use, lose, take away,
+  remove, minus, -) or "set" (set to, has, make it, is at, is now).
+- amount: a whole number. "a"/"an"/"one" = 1; "tick"/"advance" with no number = 1. "clear", "empty", "reset" and
+  "spend all" mean set to 0."""
+
+FORMAT_CANONICAL = """Return every change the speaker asks for, in order, each as one line "TARGET: CHANGE AMOUNT FIELD", e.g.
+"Vivian: gain 2 Destiny", "Game: spend 1 Doom", "Vivian's Dark Fate: set 3 Segments", "Everyone: gain 1 XP".
+- TARGET: whose value or which clock. A character's name, "Everyone" for all characters, "Game" for Doom, or the
+  clock's full name for a countdown clock.
+- CHANGE: "gain" (give, add, gains, plus, advance, tick, mark, fill, +), "spend" (spend, use, lose, take away,
+  remove, minus, -) or "set" (set to, has, make it, is at, is now).
+- AMOUNT: a whole number. "a"/"an"/"one" = 1; "tick"/"advance" with no number = 1. "clear", "empty", "reset" and
+  "spend all" mean set to 0.
+- FIELD: which value changes. For a countdown clock it is always "Segments"."""
+
+# Reply format (GIBSON_LLM_FORMAT, or the fmt argument of build_request):
+#   json       a JSON object per change {what, target, field, change, amount} (~60 tokens per change).
+#   canonical  one short line per change, "Vivian: spend 1 Destiny" (~15 tokens), under a regex built from the same
+#              names, so names still can't be invented; code parses it. Faster, and amounts aren't capped at 20.
+#              Benchmarked 2026-12-05 on 141 commands: fewer wrong changes (2 vs 6 on Qwen4 builds), but the 4-bit
+#              Qwen4 build misses more simple commands (returns nothing) in this format.
+FORMATS = ("json", "canonical")
+LLM_FORMAT = os.getenv("GIBSON_LLM_FORMAT", "json")
 
 
 def hold_names_from_moves(moves):
@@ -82,8 +103,19 @@ def character_fields(c, hold_names):
     return fields
 
 
-def build_request(text, chars, hold_names, doom, clocks=()):
-    """Chat request (with a response schema) for the LLM."""
+_RE_META = set("\\^$.|?*+()[]{}")
+
+
+def _rx(s):
+    """s as a literal in a JSON-schema pattern (only regex metacharacters escaped, which every engine accepts)."""
+    return "".join("\\" + ch if ch in _RE_META else ch for ch in s)
+
+
+def build_request(text, chars, hold_names, doom, clocks=(), fmt=None):
+    """Chat request (with a response schema) for the LLM. fmt: "json" or "canonical" (default GIBSON_LLM_FORMAT)."""
+    fmt = fmt or LLM_FORMAT
+    if fmt not in FORMATS:
+        raise ValueError(f"unknown voice command format {fmt!r} (use one of {', '.join(FORMATS)})")
     lines, all_fields = [], []
     for c in chars:
         f = character_fields(c, hold_names)
@@ -112,9 +144,14 @@ def build_request(text, chars, hold_names, doom, clocks=()):
         "required": ["changes"],
         "additionalProperties": False,
     }
+    if fmt == "canonical":
+        pattern = (f"^({'|'.join(map(_rx, targets))}): (gain|spend|set) [0-9]{{1,5}} "
+                   f"({'|'.join(map(_rx, fields))})$")
+        schema["properties"]["changes"]["items"] = {"type": "string", "pattern": pattern}
+    system = SYSTEM.replace("{format}", FORMAT_CANONICAL if fmt == "canonical" else FORMAT_JSON)
     user = "Current values:\n" + "\n".join(lines) + f"\n\nCommand: {text}"
     return {
-        "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}],
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "temperature": 0,
         "max_tokens": 300,
         "chat_template_kwargs": {"enable_thinking": False},
@@ -131,20 +168,78 @@ async def _model(client):
     if not _served["model"] or time.monotonic() - _served["at"] > 30:
         r = await client.get(LLM_URL.replace("/chat/completions", "/models"))
         r.raise_for_status()
-        _served.update(model=r.json()["data"][0]["id"], at=time.monotonic())
+        data = r.json()["data"]
+        model = data[0]["id"]
+        if len(data) > 1:
+            # LM Studio lists every model it has, loaded or not; its own API says which one is loaded
+            try:
+                r = await client.get(LLM_URL.split("/v1/")[0] + "/api/v0/models")
+                loaded = [m["id"] for m in r.json()["data"] if m.get("state") == "loaded" and m.get("type") != "embeddings"]
+                model = loaded[0] if loaded else model
+            except Exception:
+                pass
+        _served.update(model=model, at=time.monotonic())
     return _served["model"]
 
 
-async def extract_changes(text, chars, hold_names, doom, clocks=()):
-    """Ask the LLM. Returns (changes, seconds, model)."""
+def request_format(req):
+    return "canonical" if req["response_format"]["json_schema"]["schema"]["properties"]["changes"]["items"].get(
+        "type") == "string" else "json"
+
+
+_CANONICAL = re.compile(r"^(?P<target>.+): (?P<change>gain|spend|set) (?P<amount>\d+) (?P<field>.+)$")
+
+
+def parse_changes(content, req):
+    """The LLM's reply -> list of {what, target, field, change, amount}, for either format."""
+    changes = json.loads(content).get("changes", [])
+    if request_format(req) == "json":
+        return changes
+    out = []
+    for line in changes:
+        m = _CANONICAL.match(line.strip()) if isinstance(line, str) else None
+        if m:
+            out.append(dict(what=m["field"], target=m["target"], field=m["field"], change=m["change"],
+                            amount=int(m["amount"])))
+    return out
+
+
+async def extract_changes(req, trace=None):
+    """Ask the LLM with a request from build_request. Returns (changes, seconds, model).
+    trace (a dict), if given, gets the model and the LLM's raw reply as soon as they're known, so a log has them
+    even when the reply isn't valid JSON."""
     t = time.perf_counter()
+    trace = {} if trace is None else trace
     async with httpx.AsyncClient(timeout=LLM_TIMEOUT) as client:
-        req = build_request(text, chars, hold_names, doom, clocks)
-        req["model"] = await _model(client)
+        req = dict(req, model=await _model(client))
+        trace["model"] = req["model"]
+        trace["format"] = request_format(req)
         r = await client.post(LLM_URL, json=req)
         r.raise_for_status()
-    content = r.json()["choices"][0]["message"]["content"]
-    return json.loads(content).get("changes", []), time.perf_counter() - t, req["model"]
+    trace["raw"] = content = r.json()["choices"][0]["message"]["content"]
+    return parse_changes(content, req), time.perf_counter() - t, req["model"]
+
+
+LOG_ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "recordings")
+
+
+def log_path(session=None):
+    """Where a voice command is logged: the listener's session folder (recordings/<session>/voice.jsonl), or
+    recordings/voice-<date>.jsonl when no session is known (typed commands with no listener running)."""
+    if session:
+        return os.path.join(LOG_ROOT, session, "voice.jsonl")
+    return os.path.join(LOG_ROOT, f"voice-{time.strftime('%Y-%m-%d')}.jsonl")
+
+
+def log_command(entry, session=None):
+    """Append one command (prompt, raw LLM reply, outcome) as a JSON line. Never raises."""
+    path = log_path(session)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False, default=str) + "\n")
+    except OSError as e:
+        print(f"[voice] couldn't write the log {path}: {e}")
 
 
 def _says_clock(said, clock, chars):
@@ -158,6 +253,31 @@ def _says_clock(said, clock, chars):
     words = said.split()
     close = lambda w: any(x.startswith(w) or SequenceMatcher(None, w, x).ratio() >= 0.6 for x in words)
     return bool(own) and all(close(w) for w in own)   # "dark faith" still names "Dark Fate"
+
+
+# Other ways a field may be said or transcribed (the field's own name always counts).
+FIELD_WORDS = {"XP": ("experience", "exp"), "Intel": ("intelligence",)}
+EVERYONE = re.compile(r"\b(every(one|body)|each|y'?all|all (of )?(you|them|us|the (players|characters|hunters))"
+                      r"|party|team|group)\b")
+
+
+def _said_words(said):
+    """Words of the command, plus adjacent pairs run together ("in tell" -> "intell", "x p" -> "xp")."""
+    words = re.findall(r"[a-z0-9]+", re.sub(r"['’]s\b", "", (said or "").lower()))
+    return words + [a + b for a, b in zip(words, words[1:])]
+
+
+def _heard(name, said):
+    """Was name said, allowing for mishearings and plurals ("clue" for Clues, "Vivien" for Vivian)?"""
+    words = _said_words(said)
+    close = lambda w: any(x == w or (len(x) >= 3 and (x.startswith(w) or w.startswith(x)))
+                          or SequenceMatcher(None, w, x).ratio() >= 0.75 for x in words)
+    own = re.findall(r"[a-z0-9]+", name.lower())
+    return bool(own) and all(close(w) for w in own)
+
+
+def _says_field(said, field):
+    return any(_heard(n, said) for n in (field,) + FIELD_WORDS.get(field, ()))
 
 
 def plan_change(ch, chars, hold_names, doom, clocks=(), said=None):
@@ -184,6 +304,10 @@ def plan_change(ch, chars, hold_names, doom, clocks=(), said=None):
         if new > CLOCK_SEGMENTS:
             raise ValueError(f"{clock['name']} has only {CLOCK_SEGMENTS} segments")
         return [("clock", clock, "filled", new, f"{clock['name']}: {clock['filled']} → {new} of {CLOCK_SEGMENTS}")]
+    # Given a command that doesn't say what or who ("Gibson, spend one", cut off by a pause), the LLM still picks
+    # something, typically XP for Everyone. So the field, and the character or "everyone", must have been said.
+    if said is not None and not _says_field(said, field):
+        raise ValueError(f"the command didn't say which value to change (heard as {field})")
     if field == "Doom" or who == "Game":
         if field != "Doom":
             raise ValueError(f"the game has no {field}")
@@ -192,6 +316,8 @@ def plan_change(ch, chars, hold_names, doom, clocks=(), said=None):
     targets = chars if who == "Everyone" else [c for c in chars if c["name"] == who]
     if not targets:
         raise ValueError(f"no active character called {who}")
+    if said is not None and not (EVERYONE.search(said.lower()) if who == "Everyone" else _heard(who, said)):
+        raise ValueError(f"the command didn't say whose {field} (heard as {who})")
     ops = []
     for c in targets:
         fields = character_fields(c, hold_names)

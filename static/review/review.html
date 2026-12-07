@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transcript review</title>
+<style>
+  :root { --bg:#14161c; --panel:#1d2029; --line:#2c303c; --text:#e2e8f0; --muted:#8b93a5; --sel:#27304a; --accent:#63b3ed; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 -apple-system, "Segoe UI", sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:var(--panel); border-bottom:1px solid var(--line); padding:8px 14px; }
+  .bar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .bar h1 { font-size:15px; margin:0 8px 0 0; font-weight:600; }
+  button, select { background:#2a2f3d; color:var(--text); border:1px solid #3a4152; border-radius:5px; padding:3px 9px; font:inherit; font-size:13px; cursor:pointer; }
+  button:hover { background:#353c4e; }
+  #playbtn { width:34px; }
+  #clock { font-variant-numeric:tabular-nums; color:var(--muted); min-width:150px; }
+  #seek { flex:1; min-width:160px; }
+  .muted { color:var(--muted); font-size:13px; }
+  #saved { font-size:12px; color:var(--muted); min-width:70px; }
+  #saved.err { color:#fc8181; }
+  #speakers { display:flex; gap:8px; flex-wrap:wrap; margin-top:7px; }
+  .sp { display:flex; align-items:center; gap:5px; background:#232733; border:1px solid var(--line); border-radius:14px; padding:1px 8px 1px 5px; font-size:13px; }
+  .sp .dot { width:11px; height:11px; border-radius:50%; background:var(--c); }
+  .sp .key { color:var(--muted); font-size:11px; }
+  .sp input { background:transparent; border:none; color:var(--text); font:inherit; width:120px; padding:1px 2px; }
+  .sp input:focus { outline:1px solid var(--accent); border-radius:3px; }
+  .sp .n { color:var(--muted); font-size:11px; }
+  main { padding:6px 14px 60vh; max-width:1150px; }
+  .u { display:grid; grid-template-columns: 74px 128px 1fr 22px; gap:10px; padding:5px 8px; border-left:3px solid transparent; border-radius:4px; }
+  .u:hover { background:#1a1d26; }
+  .u.sel { background:var(--sel); border-left-color:var(--accent); }
+  .u.playing .time { color:var(--accent); }
+  .u .time { color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; padding-top:2px; cursor:pointer; }
+  .u .time:hover { text-decoration:underline; }
+  .u .spk { font-size:13px; font-weight:600; color:var(--c); cursor:pointer; padding-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .u .chk { color:#48bb78; text-align:center; visibility:hidden; }
+  .u.reviewed .chk { visibility:visible; }
+  .u.reviewed .txt { color:#c3cad8; }
+  .w { cursor:pointer; border-radius:3px; }
+  .w:hover { background:#2f3647; }
+  .w.f1 { border-bottom:1px dotted #b7950b; }
+  .w.f2 { background:rgba(221,107,32,.28); border-bottom:2px solid #dd6b20; }
+  .w.f3 { background:rgba(229,62,62,.32); border-bottom:2px solid #e53e3e; }
+  .u.reviewed .w.f1, .u.reviewed .w.f2, .u.reviewed .w.f3 { background:none; border-bottom:1px dotted #4a5163; }
+  .w.x { color:#9ae6b4; }
+  .w.now { background:var(--accent) !important; color:#0b1020; }
+  .ins { color:#f6ad55; cursor:pointer; font-weight:700; padding:0 1px; font-size:12px; vertical-align:super; }
+  .u.reviewed .ins { display:none; }
+  textarea { width:100%; background:#10131a; color:var(--text); border:1px solid var(--accent); border-radius:4px; font:inherit; padding:4px 6px; resize:none; overflow:hidden; }
+  main.f-unrev .u.reviewed { display:none; }
+  main.f-flag .u.reviewed, main.f-flag .u.noflag { display:none; }
+  #pop { position:absolute; z-index:10; background:#232838; border:1px solid #4a5163; border-radius:6px; padding:8px 10px; box-shadow:0 6px 24px rgba(0,0,0,.5); max-width:480px; display:none; font-size:14px; }
+  #pop .h { color:var(--muted); font-size:12px; margin-bottom:4px; }
+  #pop .opt { display:flex; gap:8px; align-items:baseline; padding:3px 4px; border-radius:4px; cursor:pointer; }
+  #pop .opt:hover { background:#2f3647; }
+  #pop .opt .src { color:var(--muted); font-size:11px; white-space:nowrap; }
+  #pop .opt .k { color:var(--muted); font-size:11px; }
+  #menu { position:absolute; z-index:10; background:#232838; border:1px solid #4a5163; border-radius:6px; padding:4px; display:none; }
+  #menu div { padding:3px 10px; cursor:pointer; border-radius:4px; font-size:13px; }
+  #menu div:hover { background:#2f3647; }
+  #help { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; z-index:20; }
+  #help .box { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:18px 24px; max-width:720px; font-size:14px; }
+  #help table { border-collapse:collapse; }
+  #help td { padding:2px 14px 2px 0; vertical-align:top; }
+  #help td:first-child { white-space:nowrap; color:var(--accent); font-family:ui-monospace, monospace; font-size:13px; }
+  #help h3 { margin:12px 0 4px; font-size:14px; color:var(--muted); }
+  .legend { display:inline-flex; gap:10px; align-items:center; font-size:12px; color:var(--muted); }
+  .legend span.w { cursor:default; padding:0 3px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1 id="title">Transcript review</h1>
+    <button id="playbtn" title="Play/pause (Space)">▶</button>
+    <span id="clock">0:00:00.0</span>
+    <input id="seek" type="range" min="0" max="1000" value="0">
+    <select id="rate" title="Speed ([ and ])">
+      <option value="0.6">0.6×</option><option value="0.75">0.75×</option><option value="0.9">0.9×</option>
+      <option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+    </select>
+    <label class="muted"><input type="checkbox" id="follow" checked> follow</label>
+    <select id="thresh" title="Which words count as flagged (for n / p, the filter and the count)">
+      <option value="1">flag: 1+ disagree</option><option value="2" selected>flag: 2+ disagree</option><option value="99">flag: all disagree</option>
+    </select>
+    <select id="filter" title="Show">
+      <option value="">all</option><option value="f-unrev">not reviewed</option><option value="f-flag">flagged, not reviewed</option>
+    </select>
+    <span id="progress" class="muted"></span>
+    <span id="saved"></span>
+    <button id="helpbtn">? keys</button>
+  </div>
+  <div class="bar" style="margin-top:6px">
+    <span class="legend">
+      <span>Alternates heard it differently:</span>
+      <span class="w f1">one</span><span class="w f2">two</span><span class="w f3">all</span>
+      <span><span class="ins">+</span> a pass heard words here that this one didn't</span>
+      <span class="w x">your change</span>
+      <span id="srcs"></span>
+    </span>
+  </div>
+  <div id="speakers"></div>
+</header>
+<main id="list"></main>
+<div id="pop"></div>
+<div id="menu"></div>
+<div id="help"><div class="box">
+  <b>Transcript review</b> <span class="muted">— edits save automatically. Click anywhere to close.</span>
+  <h3>Listening</h3>
+  <table>
+    <tr><td>Space</td><td>play / pause (plays the selected line if playback is elsewhere)</td></tr>
+    <tr><td>r</td><td>replay the selected line, stopping at its end</td></tr>
+    <tr><td>← / →</td><td>back / forward 3 s</td></tr>
+    <tr><td>[ / ]</td><td>slower / faster</td></tr>
+    <tr><td>click a word</td><td>play from that word (flagged words also show what the other passes heard)</td></tr>
+    <tr><td>click a time</td><td>play that line</td></tr>
+  </table>
+  <h3>Moving</h3>
+  <table>
+    <tr><td>↓ / ↑ &nbsp; j / k</td><td>next / previous line (turns off follow)</td></tr>
+    <tr><td>n / p</td><td>next / previous line with flagged words, not yet reviewed</td></tr>
+    <tr><td>f</td><td>toggle follow (the selection follows playback)</td></tr>
+  </table>
+  <h3>Correcting</h3>
+  <table>
+    <tr><td>Enter / e</td><td>edit the line's text; in the editor <b>Enter</b> saves it (and marks it reviewed), <b>Esc</b> cancels,
+      <b>Tab</b> plays/pauses, <b>Shift+Tab</b> goes back 3 s, <b>Alt+Enter</b> splits the line at the cursor</td></tr>
+    <tr><td>1 – 9</td><td>set the line's speaker (numbers as in the speaker list); click the speaker for more</td></tr>
+    <tr><td>v</td><td>mark reviewed as it is, and go to the next line</td></tr>
+    <tr><td>x</td><td>toggle reviewed</td></tr>
+    <tr><td>m</td><td>merge the line with the next one</td></tr>
+    <tr><td>Delete</td><td>empty the line (noise, nothing said); it's left out of the corrected transcript</td></tr>
+    <tr><td>⌘Z / Ctrl+Z</td><td>undo</td></tr>
+    <tr><td>in a word popup</td><td>1 – 9 or click to use a reading, Esc to keep the word</td></tr>
+  </table>
+</div></div>
+
+<script>
+const COLORS = ['#63b3ed','#f6ad55','#68d391','#fc8181','#b794f4','#f687b3','#4fd1c5','#faf089','#a3bffa','#fbd38d','#9ae6b4','#feb2b2'];
+let DOC, U, W, NAMES, SPEAKERS = [], ALTS_AT = new Map(), INS_AT = new Map(), NALT = 1;
+let THRESH = 2, sel = 0, editing = -1, follow = true, stopAt = null, dirty = false, saveTimer = null, undo = [];
+const $ = id => document.getElementById(id);
+const au = new Audio('/audio'); au.preload = 'auto';
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = t => { t = Math.max(0, t || 0); const h = Math.floor(t/3600), m = Math.floor(t%3600/60), s = (t%60).toFixed(1).padStart(4,'0'); return `${h}:${String(m).padStart(2,'0')}:${s}`; };
+const norm = w => w.toLowerCase().replace(/’/g,"'").replace(/[^a-z0-9']/g,'');
+const toks = text => text.split(/\s+/).filter(Boolean);
+
+async function init() {
+  DOC = await (await fetch('/api/doc')).json();
+  U = DOC.utterances; W = DOC.words; NAMES = DOC.names || {};
+  NALT = Math.max(1, (DOC.meta.alternates || []).length);
+  for (const [i1, i2, src, text] of DOC.alts) {
+    if (i1 === i2) { (INS_AT.get(i1) || INS_AT.set(i1, []).get(i1)).push({i1, i2, src, text}); continue; }
+    for (let i = i1; i < i2; i++) (ALTS_AT.get(i) || ALTS_AT.set(i, []).get(i)).push({i1, i2, src, text});
+  }
+  $('title').textContent = DOC.session;
+  $('srcs').textContent = `· primary ${DOC.meta.primary}; alternates ${(DOC.meta.alternates||[]).join(', ')}`;
+  document.title = 'Review · ' + DOC.session;
+  buildSpeakers();
+  renderAll();
+  sel = Math.max(0, U.findIndex(u => !u.reviewed));
+  select(sel, true);
+  au.addEventListener('loadedmetadata', () => { $('seek').max = Math.floor(au.duration * 10); });
+}
+
+// ---------- speakers ----------
+function buildSpeakers() {
+  const count = {};
+  for (const u of U) count[u.speaker] = (count[u.speaker] || 0) + toks(u.text).length;
+  const order = Object.keys(DOC.meta.speakers || {});
+  for (const s of [...Object.keys(count), ...Object.keys(NAMES)]) if (!order.includes(s)) order.push(s);
+  SPEAKERS = order;
+  $('speakers').innerHTML = SPEAKERS.map((s, k) =>
+    `<span class="sp" style="--c:${color(s)}"><span class="dot"></span>${k < 9 ? `<span class="key">${k+1}</span>` : ''}` +
+    `<input data-s="${esc(s)}" value="${esc(NAMES[s] || '')}" placeholder="${esc(s)}" title="Name for ${esc(s)}">` +
+    `<span class="n">${count[s] || 0}</span></span>`).join('') +
+    `<button id="addsp" title="A speaker the diarizer missed">+ speaker</button>`;
+  $('speakers').querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('change', () => { NAMES[inp.dataset.s] = inp.value.trim(); if (!NAMES[inp.dataset.s]) delete NAMES[inp.dataset.s]; renderAll(); queueSave(); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') inp.blur(); e.stopPropagation(); });
+  });
+  $('addsp').onclick = addSpeaker;
+}
+function addSpeaker() {
+  let n = 0; while (SPEAKERS.includes('extra_' + n)) n++;
+  const name = prompt('Name for the new speaker:'); if (!name) return null;
+  NAMES['extra_' + n] = name.trim(); buildSpeakers(); queueSave(); return 'extra_' + n;
+}
+const color = s => COLORS[Math.max(0, SPEAKERS.indexOf(s)) % COLORS.length];
+const label = s => NAMES[s] || s || '?';
+
+// ---------- rendering ----------
+function flagCount(u) {
+  let n = 0;
+  (u.idx || []).forEach(i => { if (i != null && (W[i][4] >= Math.min(THRESH, NALT) || insFlag(i))) n++; });
+  return n;
+}
+// words other passes heard before word i: count it when enough passes agree there's something
+const insFlag = i => INS_AT.has(i) && new Set(INS_AT.get(i).map(s => s.src)).size >= Math.min(THRESH, NALT);
+function rowHTML(u, k) {
+  const words = toks(u.text), idx = u.idx || [];
+  let html = '';
+  words.forEach((w, j) => {
+    const i = idx[j];
+    if (i == null) { html += `<span class="w x" data-j="${j}">${esc(w)}</span> `; return; }
+    if (INS_AT.has(i)) html += `<span class="ins" data-i="${i}" data-ins="1" title="other passes heard more here">+</span>`;
+    const d = W[i][4], f = d <= 0 ? '' : d >= NALT ? ' f3' : d >= 2 ? ' f2' : ' f1';
+    html += `<span class="w${f}" data-i="${i}" data-j="${j}">${esc(w)}</span> `;
+  });
+  if (!words.length) html = '<span class="muted">(empty)</span>';
+  const cls = ['u', u.reviewed ? 'reviewed' : '', k === sel ? 'sel' : '', flagCount(u) ? '' : 'noflag'].join(' ');
+  return `<div class="${cls}" data-k="${k}" style="--c:${color(u.speaker)}"><div class="time">${fmt(u.start)}</div>` +
+    `<div class="spk" title="${esc(u.speaker || '')}">${esc(label(u.speaker))}</div><div class="txt">${html}</div><div class="chk">✓</div></div>`;
+}
+function renderAll() { $('list').innerHTML = U.map(rowHTML).join(''); playingRow = null; nowSpan = null; progress(); }
+function renderRow(k) {
+  const el = rowEl(k); if (!el) return renderAll();
+  el.outerHTML = rowHTML(U[k], k); progress();
+}
+const rowEl = k => $('list').children[k];
+function progress() {
+  const done = U.filter(u => u.reviewed), tot = U.reduce((s, u) => s + (u.end - u.start), 0) || 1;
+  const mins = done.reduce((s, u) => s + (u.end - u.start), 0);
+  const flags = U.filter(u => !u.reviewed).reduce((s, u) => s + flagCount(u), 0);
+  $('progress').textContent = `${done.length}/${U.length} lines reviewed (${(100*mins/tot).toFixed(0)}% of speech) · ${flags} flagged words left`;
+}
+
+// ---------- selection & navigation ----------
+function visible(k) { const el = rowEl(k); return el && el.offsetParent !== null; }
+function select(k, scroll) {
+  if (k < 0 || k >= U.length) return;
+  rowEl(sel)?.classList.remove('sel');
+  sel = k; rowEl(sel)?.classList.add('sel');
+  if (scroll) rowEl(sel)?.scrollIntoView({block: 'center'});
+}
+function move(step) {
+  let k = sel + step;
+  while (k >= 0 && k < U.length && !visible(k)) k += step;
+  if (k >= 0 && k < U.length) select(k, true);
+}
+function nextFlag(step) {
+  for (let k = sel + step; k >= 0 && k < U.length; k += step)
+    if (!U[k].reviewed && flagCount(U[k])) { select(k, true); return; }
+}
+
+// ---------- audio ----------
+function play(from, until) {
+  if (from != null) au.currentTime = Math.max(0, from);
+  stopAt = until ?? null; au.play();
+}
+function toggle() {
+  if (!au.paused) { au.pause(); return; }
+  const u = U[sel], t = au.currentTime;
+  if (t < u.start - 0.5 || t > u.end + 0.5) play(u.start); else play();
+}
+function playLine(k) { select(k); play(U[k].start - 0.15, U[k].end + 0.3); }
+let playingRow = null, nowSpan = null;
+function tick() {
+  const t = au.currentTime;
+  $('clock').textContent = `${fmt(t)} / ${fmt(au.duration || 0)}`;
+  if (!seeking) $('seek').value = Math.floor(t * 10);
+  $('playbtn').textContent = au.paused ? '▶' : '❚❚';
+  if (stopAt != null && t >= stopAt) { au.pause(); stopAt = null; }
+  // the line being played
+  let lo = 0, hi = U.length - 1, k = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (U[m].start <= t + 0.05) { k = m; lo = m + 1; } else hi = m - 1; }
+  const row = k >= 0 ? rowEl(k) : null;
+  if (row !== playingRow) {
+    playingRow?.classList.remove('playing'); row?.classList.add('playing'); playingRow = row;
+    if (follow && !au.paused && k >= 0 && editing < 0) select(k, true);
+  }
+  // the word being played
+  let span = null;
+  if (row && k >= 0 && t <= U[k].end + 0.3) {
+    const idx = U[k].idx || [];
+    let best = null;
+    for (const i of idx) if (i != null && W[i][2] <= t + 0.02) best = i;
+    if (best != null) span = row.querySelector(`.w[data-i="${best}"]`);
+  }
+  if (span !== nowSpan) { nowSpan?.classList.remove('now'); span?.classList.add('now'); nowSpan = span; }
+  requestAnimationFrame(tick);
+}
+let seeking = false;
+$('seek').addEventListener('input', () => { seeking = true; au.currentTime = $('seek').value / 10; });
+$('seek').addEventListener('change', () => { seeking = false; });
+$('playbtn').onclick = () => toggle();
+$('rate').onchange = () => { au.playbackRate = parseFloat($('rate').value); };
+$('follow').onchange = () => { follow = $('follow').checked; };
+$('filter').onchange = () => { $('list').className = $('filter').value; };
+$('thresh').onchange = () => { THRESH = +$('thresh').value; renderAll(); select(sel); };
+function bumpRate(step) {
+  const r = $('rate'); r.selectedIndex = Math.min(r.options.length - 1, Math.max(0, r.selectedIndex + step)); r.onchange();
+}
+
+// ---------- changes (all go through change(), so they can be undone) ----------
+function change(k, n, items, structural) {
+  undo.push({k, removed: U.slice(k, k + n).map(u => structuredClone(u)), added: items.length});
+  if (undo.length > 300) undo.shift();
+  U.splice(k, n, ...items);
+  if (structural || items.length !== n) renderAll(); else items.forEach((_, j) => renderRow(k + j));
+  queueSave();
+}
+function doUndo() {
+  const op = undo.pop(); if (!op) return;
+  U.splice(op.k, op.added, ...op.removed); renderAll(); select(Math.min(op.k, U.length - 1), true); queueSave();
+}
+const withU = (k, patch) => change(k, 1, [Object.assign(structuredClone(U[k]), patch)]);
+
+// Keep each word's link to the machine word it came from (for timing and flags) when text is edited:
+// words that survive the edit unchanged keep their index, new words get none.
+function relink(oldText, oldIdx, newText) {
+  const a = toks(oldText).map(norm), b = toks(newText).map(norm), n = a.length, m = b.length;
+  const L = Array.from({length: n + 1}, () => new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    L[i][j] = a[i] === b[j] ? L[i+1][j+1] + 1 : Math.max(L[i+1][j], L[i][j+1]);
+  const out = new Array(m).fill(null);
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) { out[j] = oldIdx[i] ?? null; i++; j++; }
+    else if (L[i+1][j] >= L[i][j+1]) i++; else j++;
+  }
+  return out;
+}
+function setText(k, text, extra) {
+  const u = U[k];
+  text = toks(text).join(' ');
+  withU(k, Object.assign({text, idx: relink(u.text, u.idx || [], text)}, extra || {}));
+}
+
+// ---------- editing ----------
+function edit(k, caretAtWord) {
+  if (editing >= 0) return;
+  select(k); editing = k;
+  const txt = rowEl(k).querySelector('.txt');
+  const ta = document.createElement('textarea');
+  ta.value = U[k].text; txt.innerHTML = ''; txt.appendChild(ta);
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+  fit(); ta.addEventListener('input', fit);
+  ta.focus();
+  let pos = ta.value.length;
+  if (caretAtWord != null) { const w = toks(U[k].text); pos = w.slice(0, caretAtWord).join(' ').length + (caretAtWord ? 1 : 0); }
+  ta.setSelectionRange(pos, pos);
+  ta.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter' && e.altKey) { e.preventDefault(); splitAt(k, ta.value, ta.selectionStart); }
+    else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finishEdit(ta.value, true); move(1); }
+    else if (e.key === 'Escape') { e.preventDefault(); finishEdit(null); }
+    else if (e.key === 'Tab' && e.shiftKey) { e.preventDefault(); au.currentTime = Math.max(0, au.currentTime - 3); if (au.paused) play(); }
+    else if (e.key === 'Tab') { e.preventDefault(); toggle(); }
+  });
+  ta.addEventListener('blur', () => { if (editing === k) finishEdit(ta.value, false); });
+}
+function finishEdit(value, confirm) {
+  const k = editing; editing = -1;
+  if (value == null) { renderRow(k); return; }
+  const changed = toks(value).join(' ') !== U[k].text;
+  if (changed || (confirm && !U[k].reviewed)) setText(k, value, confirm ? {reviewed: true} : {});
+  else renderRow(k);
+  select(k);
+}
+function splitAt(k, value, caret) {
+  editing = -1;
+  const u = U[k];
+  const idx = relink(u.text, u.idx || [], toks(value).join(' '));
+  const before = toks(value.slice(0, caret)), after = toks(value.slice(caret));
+  if (!before.length || !after.length) { setText(k, value); return; }
+  const idxA = idx.slice(0, before.length), idxB = idx.slice(before.length);
+  const firstB = idxB.find(i => i != null), lastA = [...idxA].reverse().find(i => i != null);
+  let t = firstB != null ? W[firstB][2] : lastA != null ? W[lastA][3]
+        : u.start + (u.end - u.start) * before.length / (before.length + after.length);
+  t = Math.min(Math.max(t, u.start), u.end);
+  const a = Object.assign(structuredClone(u), {text: before.join(' '), idx: idxA, end: t, reviewed: false});
+  const b = Object.assign(structuredClone(u), {id: u.id + '.' + Date.now().toString(36), text: after.join(' '), idx: idxB, start: t, reviewed: false});
+  change(k, 1, [a, b], true);
+  select(k + 1, true);
+}
+function merge(k) {
+  if (k + 1 >= U.length) return;
+  const a = U[k], b = U[k + 1];
+  change(k, 2, [Object.assign(structuredClone(a), {text: (a.text + ' ' + b.text).trim(), idx: [...(a.idx||[]), ...(b.idx||[])],
+                                                   end: Math.max(a.end, b.end), reviewed: false})], true);
+  select(k, true);
+}
+
+// ---------- word popup: what the other passes heard ----------
+let popState = null;
+function showPop(k, i, isIns, anchor) {
+  const spans = isIns ? INS_AT.get(i) : ALTS_AT.get(i);
+  if (!spans || !spans.length) { hidePop(); return; }
+  const u = U[k], idx = u.idx || [];
+  // group identical readings of the same primary span
+  const groups = new Map();
+  for (const s of spans) {
+    const key = `${s.i1}:${s.i2}:${norm(s.text) ? s.text : ''}`;
+    if (!groups.has(key)) groups.set(key, {...s, srcs: []});
+    groups.get(key).srcs.push(s.src);
+  }
+  const opts = [...groups.values()];
+  const primaryOf = s => s.i1 === s.i2 ? '' : idx.map((x, j) => (x >= s.i1 && x < s.i2) ? toks(u.text)[j] : null).filter(Boolean).join(' ');
+  const pop = $('pop');
+  pop.innerHTML = `<div class="h">${isIns ? 'Other passes heard words here:' : 'This pass heard “' + esc(primaryOf(opts[0])) + '”. Others heard:'}</div>` +
+    opts.map((o, n) => `<div class="opt" data-n="${n}"><span class="k">${n + 1}</span><span>${o.text ? esc(o.text) : '<i class="muted">(nothing)</i>'}` +
+      `${!isIns && o.i2 - o.i1 > 1 ? ` <span class="muted">for “${esc(primaryOf(o))}”</span>` : ''}</span><span class="src">${o.srcs.join(', ')}</span></div>`).join('') +
+    `<div class="h" style="margin-top:6px">click or 1–${opts.length} to use · Esc to keep</div>`;
+  const r = anchor.getBoundingClientRect();
+  pop.style.left = Math.min(window.scrollX + r.left, window.scrollX + window.innerWidth - 500) + 'px';
+  pop.style.top = (window.scrollY + r.bottom + 6) + 'px';
+  pop.style.display = 'block';
+  popState = {k, opts};
+  pop.querySelectorAll('.opt').forEach(el => el.onclick = e => { e.stopPropagation(); useAlt(+el.dataset.n); });
+}
+function hidePop() { $('pop').style.display = 'none'; popState = null; }
+function useAlt(n) {
+  const {k, opts} = popState; const o = opts[n]; hidePop();
+  const u = U[k], words = toks(u.text), idx = [...(u.idx || [])];
+  const alt = toks(o.text);
+  let pos = idx.findIndex(x => x != null && x >= o.i1 && x < Math.max(o.i2, o.i1 + 1));
+  if (o.i1 === o.i2) {   // insertion before primary word i1
+    pos = idx.indexOf(o.i1); if (pos < 0) return;
+    words.splice(pos, 0, ...alt); idx.splice(pos, 0, ...alt.map(() => null));
+  } else {
+    if (pos < 0) return;
+    let end = pos; while (end < idx.length && idx[end] != null && idx[end] >= o.i1 && idx[end] < o.i2) end++;
+    words.splice(pos, end - pos, ...alt); idx.splice(pos, end - pos, ...alt.map(() => null));
+  }
+  withU(k, {text: words.join(' '), idx});
+}
+
+// ---------- speaker menu ----------
+function speakerMenu(k, anchor) {
+  const menu = $('menu');
+  menu.innerHTML = SPEAKERS.map((s, n) => `<div data-s="${esc(s)}" style="color:${color(s)}">${n < 9 ? (n + 1) + ' · ' : ''}${esc(label(s))}</div>`).join('') +
+    '<div data-new="1" class="muted">+ new speaker…</div>';
+  const r = anchor.getBoundingClientRect();
+  menu.style.left = (window.scrollX + r.left) + 'px'; menu.style.top = (window.scrollY + r.bottom + 2) + 'px'; menu.style.display = 'block';
+  menu.querySelectorAll('div').forEach(el => el.onclick = e => {
+    e.stopPropagation(); menu.style.display = 'none';
+    const s = el.dataset.new ? addSpeaker() : el.dataset.s;
+    if (s) withU(k, {speaker: s});
+  });
+}
+
+// ---------- events ----------
+$('list').addEventListener('click', e => {
+  const row = e.target.closest('.u'); if (!row) return;
+  const k = +row.dataset.k;
+  if (editing >= 0 && editing !== k) $('list').querySelector('textarea')?.blur();
+  hidePop(); $('menu').style.display = 'none';
+  if (e.target.closest('textarea')) return;
+  e.stopPropagation();
+  select(k);
+  if (e.target.classList.contains('time')) return playLine(k);
+  if (e.target.classList.contains('spk')) return speakerMenu(k, e.target);
+  const w = e.target.closest('.w, .ins');
+  if (w && w.dataset.i != null) {
+    const i = +w.dataset.i;
+    if (w.classList.contains('ins')) return showPop(k, i, true, w);
+    play(W[i][2] - 0.3);
+    if (W[i][4] > 0) showPop(k, i, false, w);
+    return;
+  }
+});
+$('list').addEventListener('dblclick', e => {
+  const row = e.target.closest('.u'); if (!row || e.target.closest('textarea')) return;
+  const w = e.target.closest('.w'); hidePop();
+  edit(+row.dataset.k, w ? +w.dataset.j : null);
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('#pop')) hidePop();
+  if (!e.target.closest('#menu')) $('menu').style.display = 'none';
+  if (e.target.closest('#help')) $('help').style.display = 'none';
+});
+$('helpbtn').onclick = e => { e.stopPropagation(); $('help').style.display = 'flex'; };
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+  if (popState) {
+    if (e.key === 'Escape') { hidePop(); e.preventDefault(); return; }
+    const n = parseInt(e.key); if (n >= 1 && n <= popState.opts.length) { useAlt(n - 1); e.preventDefault(); return; }
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); doUndo(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = sel;
+  switch (e.key) {
+    case ' ': e.preventDefault(); toggle(); break;
+    case 'r': playLine(k); break;
+    case 'ArrowDown': case 'j': e.preventDefault(); setFollow(false); move(1); break;
+    case 'ArrowUp': case 'k': e.preventDefault(); setFollow(false); move(-1); break;
+    case 'ArrowLeft': e.preventDefault(); au.currentTime = Math.max(0, au.currentTime - 3); break;
+    case 'ArrowRight': e.preventDefault(); au.currentTime += 3; break;
+    case 'n': setFollow(false); nextFlag(1); break;
+    case 'p': setFollow(false); nextFlag(-1); break;
+    case 'f': setFollow(!follow); break;
+    case '[': bumpRate(-1); break;
+    case ']': bumpRate(1); break;
+    case 'Enter': case 'e': e.preventDefault(); edit(k); break;
+    case 'x': withU(k, {reviewed: !U[k].reviewed}); break;
+    case 'v': withU(k, {reviewed: true}); setFollow(false); move(1); break;
+    case 'm': merge(k); break;
+    case 'Delete': case 'Backspace': e.preventDefault(); withU(k, {text: '', idx: [], reviewed: true}); break;
+    case '?': $('help').style.display = 'flex'; break;
+    case 'Escape': $('help').style.display = 'none'; break;
+    default: {
+      const n = parseInt(e.key);
+      if (n >= 1 && n <= 9 && SPEAKERS[n - 1]) withU(k, {speaker: SPEAKERS[n - 1]});
+    }
+  }
+});
+function setFollow(v) { follow = v; $('follow').checked = v; }
+
+// ---------- saving ----------
+function queueSave() { dirty = true; $('saved').textContent = 'unsaved'; clearTimeout(saveTimer); saveTimer = setTimeout(save, 800); }
+async function save() {
+  if (!dirty) return;
+  dirty = false; $('saved').textContent = 'saving…'; $('saved').className = '';
+  try {
+    const r = await fetch('/api/save', {method: 'POST', body: JSON.stringify({names: NAMES, utterances: U})});
+    if (!r.ok) throw new Error(r.status);
+    $('saved').textContent = 'saved ✓';
+  } catch (err) { dirty = true; $('saved').textContent = 'NOT saved'; $('saved').className = 'err'; saveTimer = setTimeout(save, 3000); }
+}
+window.addEventListener('pagehide', () => { if (dirty) navigator.sendBeacon('/api/save', JSON.stringify({names: NAMES, utterances: U})); });
+window.addEventListener('beforeunload', e => { if (dirty) { save(); e.preventDefault(); } });
+
+init().then(() => requestAnimationFrame(tick));
+</script>
+</body>
+</html>

@@ -233,16 +233,17 @@ class FastSpotter:
 class CommandSender:
     """Posts commands to the app's /ufotw/voice from a worker thread and prints what the app did."""
 
-    def __init__(self, app_url, dry_run=False, log=print):
+    def __init__(self, app_url, dry_run=False, session=None, log=print):
         self.url = app_url.rstrip("/") + "/ufotw/voice"
-        self.dry_run, self.log = dry_run, log
+        self.dry_run, self.session, self.log = dry_run, session, log   # the app logs commands in the session folder
         self.q = queue.Queue()
         self.thread = threading.Thread(target=self._run, daemon=True)
         self.thread.start()
 
     def send(self, text, speaker=None, t=None):
         self.log(f"\n  >> command{' (dry run)' if self.dry_run else ''}: {text!r}")
-        self.q.put(dict(text=text, speaker=speaker, dry_run=self.dry_run))
+        self.q.put(dict(text=text, speaker=speaker, dry_run=self.dry_run, session=self.session,
+                        t=round(t, 2) if t is not None else None))
 
     def close(self, timeout=30):
         self.q.put(None)
@@ -261,14 +262,32 @@ class CommandSender:
                     self.log(f"\n  << command failed: {e}")
 
 
+def split_terms(text):
+    """Comma- or newline-separated terms; lines starting with # are comments."""
+    return [t.strip() for line in (text or "").splitlines() if not line.lstrip().startswith("#")
+            for t in line.split(",") if t.strip()]
+
+
 def app_terms(app_url):
-    """Context terms from the running app: the wake word, active characters' names and their hold pools."""
+    """Context terms from the running app: the wake word, active characters' names, the session terms the GM
+    entered (NPCs, places), the characters' hold pools and their playbooks. Only what's at the table, so the
+    speech model isn't primed with words nobody will say (no "Vampire" without a Vampire)."""
     from .voice import COMMON_POOLS, hold_names_from_moves
     base = app_url.rstrip("/")
     chars = [c for c in httpx.get(base + "/ufotw/characters", timeout=5).json() if c.get("active", True)]
     names = hold_names_from_moves(httpx.get(base + "/ufotw/reference-moves", timeout=5).json())
+    try:
+        session = split_terms(httpx.get(base + "/ufotw/voice/terms", timeout=5).json().get("session_terms"))
+    except Exception:
+        session = []   # an older server without session terms
     pools = [names[c["playbook"]] for c in chars if c["playbook"] in names]
     for c in chars:
         pools += list((c.get("hold") or {}).keys())
-    terms = ["Gibson"] + [c["name"] for c in chars] + pools + COMMON_POOLS + ["Intel", "Gear", "Doom", "XP"]
-    return list(dict.fromkeys(terms))
+    playbooks = [re.sub(r"^The\s+", "", c["playbook"]) for c in chars if c.get("playbook")]
+    terms = (["Gibson"] + [c["name"] for c in chars] + session + pools + COMMON_POOLS + ["Intel", "Gear", "Doom", "XP"]
+             + playbooks)
+    seen, out = set(), []
+    for t in terms:
+        if t.lower() not in seen:
+            seen.add(t.lower()); out.append(t)
+    return out
