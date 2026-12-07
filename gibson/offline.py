@@ -23,6 +23,9 @@ Everything goes to <session>/offline/. Each model pass is cached there, so a rer
 Outputs (offline/): words.jsonl (one primary word per line: text, spk, start, end, d = alternates disagreeing),
 alts.jsonl (alternate readings: primary words i1..i2 read as text; i1 == i2 means words the primary lacks before
 word i1), transcript.jsonl / transcript.txt (utterances), meta.json, anchors.jsonl, passes/*.json (raw chunk text).
+
+--log then runs gibson.session_log: a local LLM fixes misheard names and game terms (code-checked) and writes a
+readable log tagged in-character / mechanics / table chatter (offline/session_log.html).
 """
 import argparse
 import gc
@@ -325,6 +328,8 @@ def main(argv=None):
     ap.add_argument("--terms-file", help="more context terms (names, places), one or more per line, comma-separated")
     ap.add_argument("--terms", help="more context terms, comma-separated")
     ap.add_argument("--redo", default="", help="rerun these cached steps: anchors, a pass name (e.g. bf16-120), or all")
+    ap.add_argument("--log", action="store_true",
+                    help="then make a readable session log with a local LLM (python -m gibson.session_log)")
     args = ap.parse_args(argv)
 
     session = Path(args.session)
@@ -420,6 +425,12 @@ def main(argv=None):
     log(f"\n{len(words)} words, {len(utts)} utterances, {len(speakers)} speakers -> {out}/")
     log("words where alternates disagree: " + ", ".join(f"{k} of {n_alt}: {v}" for k, v in agree.items()))
     log(f"review with:  python -m gibson.review {session}")
+    if args.log:
+        from . import session_log
+        log("")
+        session_log.run(session)
+    else:
+        log(f"readable log:  python -m gibson.session_log {session}")
 
 
 if __name__ == "__main__":

@@ -52,6 +52,22 @@ with alternate passes (45 s and 10 min chunks, and the live transcript). The rev
 disagree on. Corrections are saved to `offline/review.json` and exported as `offline/corrected.txt`. See the
 docstrings in `gibson/offline.py` and `gibson/review.py`.
 
+A local LLM (Qwen in LM Studio) can then turn the transcript into a readable log, an in-game transcript, and a
+summary with a cast list:
+
+```bash
+python -m gibson.session_log recordings/2026-12-03-ufotw-real --terms "Provost, Neve=Niamh=the fairy queen"
+python -m gibson.offline recordings/2026-12-03-ufotw-real --log      # or straight after transcribing
+```
+
+It fixes misheard names and game terms (only to a known name or term that sounds alike; code checks each fix),
+groups each speaker's lines into turns, and tags each turn in-character, mechanics or table chatter
+(`offline/session_log.html`; click a time to listen). The IC and mechanics turns go to `offline/in_game.txt`, and
+from those it writes `offline/session_summary.md`. The fixes work best when the session's NPC and place names are
+in the GM panel's session terms (or `--terms`). `Neve=Niamh=the fairy queen` says these are one character: one-word
+variants are replaced in the text, and the summary lists the character once. It doesn't correct other misheard words: the review page does that.
+See `gibson/session_log.py`.
+
 ### Installation
 
 1. **Install Dependencies**
