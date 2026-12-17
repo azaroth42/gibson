@@ -558,6 +558,15 @@
   </rdf:Property>
 
 
+  <rdf:Property rdf:ID="fictional_instance_of">
+    <rdfs:domain rdf:resource="#FictionalEntity"/>
+    <rdfs:range rdf:resource="#RealWorldEntity"/>
+    <owl:inverseOf rdf:resource="#has_fictional_instance"/>
+    <rdfs:label>fictional_instance_of</rdfs:label>
+    <rdfs:comment>Links a fictional entity to the real-world entity it is a version of, e.g. the Sears in the fiction to the real Sears, or a real person or place appearing in the fiction. Facts from the fiction go on the fictional entity, never on the real one.</rdfs:comment>
+  </rdf:Property>
+
+
 
 
   <!-- ===================================================================== -->
@@ -684,6 +693,14 @@
     <rdfs:range rdf:resource="#Agent"/>
     <owl:inverseOf rdf:resource="#has_move"/>
     <rdfs:label>move_of</rdfs:label>
+  </rdf:Property>
+
+
+  <rdf:Property rdf:ID="has_fictional_instance">
+    <rdfs:domain rdf:resource="#RealWorldEntity"/>
+    <rdfs:range rdf:resource="#FictionalEntity"/>
+    <owl:inverseOf rdf:resource="#fictional_instance_of"/>
+    <rdfs:label>has_fictional_instance</rdfs:label>
   </rdf:Property>
 
 
